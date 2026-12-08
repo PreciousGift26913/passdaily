@@ -24,7 +24,7 @@ export default function Home() {
           <div className="hero-actions"><a className="button button-primary" href="#daily-journey">Begin today's journey <span aria-hidden="true">→</span></a><a className="text-link" href="#our-purpose">Discover PASS Daily</a></div>
           <p className="hero-note">Come as you are. There is room to grow.</p>
         </div>
-        <aside className="hero-photo" style={{backgroundImage:"linear-gradient(180deg,rgba(20,42,30,.04),rgba(20,42,30,.78)),url('https://images.unsplash.com/photo-1777421389422-519764272b2f?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1800')}}><div className="hero-photo-caption"><span className="verse-label">OUR FOUNDATION · COLOSSIANS 2:6–7</span><p>Rooted in Christ.<br/><em>Established in faith.</em></p><small>A daily journey of knowing Him and becoming more like Him.</small></div></aside>
+        <aside className="hero-photo" style={{backgroundImage:"linear-gradient(180deg,rgba(20,42,30,.04),rgba(20,42,30,.78)),url('https://images.unsplash.com/photo-1777421389422-519764272b2f?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1800')"}}><div className="hero-photo-caption"><span className="verse-label">OUR FOUNDATION · COLOSSIANS 2:6–7</span><p>Rooted in Christ.<br/><em>Established in faith.</em></p><small>A daily journey of knowing Him and becoming more like Him.</small></div></aside>
       </section>
 
       <section className="section intro-section" id="our-purpose">
