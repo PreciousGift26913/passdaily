@@ -1,7 +1,6 @@
 import { PASS_LOGO_DATA } from "./pass-logo-data";
-import { PASS_LOGO_DATA } from "./pass-logo-data";
 const pathways = [
-  { number: "01", title: "The Word", text: "Read Scripture, follow a reading plan, and grow in biblical understanding.", href: "#the-word", label: "Explore the Word" },
+  { number: "01", title: "The Word", text: "Read Scripture, follow a reading plan, and grow in biblical understanding.", href: "/the-word", label: "Explore the Word" },
   { number: "02", title: "Messages", text: "Discover carefully curated teachings by topic and minister, connected to Scripture.", href: "#messages", label: "Explore messages" },
   { number: "03", title: "Prayer", text: "Build a deeper prayer life through guided journeys, prayer points, and reflection.", href: "#prayer", label: "Explore prayer" },
   { number: "04", title: "Community", text: "Grow alongside others through shared journeys, encouragement, and accountability.", href: "#community", label: "Find fellowship" },
@@ -48,9 +47,7 @@ export default function Home() {
         <div className="pathway-grid">{pathways.map((item) => <article className="pathway-card" key={item.number}><span className="card-number">{item.number}</span><h3>{item.title}</h3><p>{item.text}</p><a href={item.href}>{item.label} <span aria-hidden="true">→</span></a></article>)}</div>
       </section>
 
-      <section className="discipleship-strip" id="discipleship"><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey of following Jesus.</h2></div><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus. The PASS Daily discipleship journey will sit alongside every other growth pathway.</p><a href="/discipleship">Explore discipleship <span aria-hidden="true">→</span></a></section>
-
-      <section className="discipleship-strip" id="discipleship"><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey of following Jesus.</h2></div><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus. The PASS Daily discipleship journey will sit alongside every other growth pathway.</p><a href="/discipleship">Explore discipleship <span aria-hidden="true">→</span></a></section>
+      <section className="discipleship-strip" id="discipleship"><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey of following Jesus.</h2></div><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus. The PASS Daily discipleship journey will sit alongside every other growth pathway.</p><a href="#discipleship">Explore discipleship <span aria-hidden="true">→</span></a></section>
 
       <section className="feature-band" id="messages"><div><p className="eyebrow">PASS DAILY MESSAGES</p><h2>Timeless teachings.<br /><em>Grounded in the Word.</em></h2></div><div><p>Explore messages from ministers across generations, organised by topic and speaker. Each resource should point listeners back to Scripture and encourage a life of practical faith.</p><a className="button button-light" href="#community">Discover the vision <span aria-hidden="true">→</span></a></div></section>
 
