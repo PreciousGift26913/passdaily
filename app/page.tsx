@@ -24,7 +24,7 @@ export default function Home() {
           <div className="hero-actions"><a className="button button-primary" href="#daily-journey">Begin today's journey <span aria-hidden="true">→</span></a><a className="text-link" href="#our-purpose">Discover PASS Daily</a></div>
           <p className="hero-note">Come as you are. There is room to grow.</p>
         </div>
-        <aside className="verse-card"><span className="verse-label">OUR FOUNDATION</span><p className="verse">“Rooted and built up in him, strengthened in the faith...”</p><p className="verse-ref">COLOSSIANS 2:6–7</p><div className="verse-rule" /><p className="verse-caption">A daily journey of knowing Christ and becoming more like Him.</p></aside>
+        <aside className="hero-photo" style={{backgroundImage:"linear-gradient(180deg,rgba(20,42,30,.04),rgba(20,42,30,.78)),url('https://images.unsplash.com/photo-1777421389422-519764272b2f?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1800')}}><div className="hero-photo-caption"><span className="verse-label">OUR FOUNDATION · COLOSSIANS 2:6–7</span><p>Rooted in Christ.<br/><em>Established in faith.</em></p><small>A daily journey of knowing Him and becoming more like Him.</small></div></aside>
       </section>
 
       <section className="section intro-section" id="our-purpose">
@@ -42,19 +42,23 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="visual-story"><div className="visual-story-image" style={{backgroundImage:"url('https://images.unsplash.com/photo-1775204653609-61995122d8d2?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><span>GROW, ONE DAY AT A TIME</span></div><div className="visual-story-copy"><p className="eyebrow">A LIVING FAITH</p><h2>Let faith take shape in everyday life.</h2><p>From quiet moments in Scripture to meaningful fellowship with others, every step is part of a growing relationship with God.</p></div><div className="visual-story-image visual-story-community" style={{backgroundImage:"url('https://images.unsplash.com/photo-1729089049653-24312fdca908?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><span>GROW TOGETHER</span></div></section>
+
       <section className="section pathways" id="the-word">
         <div className="section-heading"><p className="eyebrow">GROW IN EVERY PART OF YOUR WALK</p><h2>Explore your growth pathways</h2><p>One connected experience, with God's Word at the centre.</p></div>
         <div className="pathway-grid">{pathways.map((item) => <article className="pathway-card" key={item.number}><span className="card-number">{item.number}</span><h3>{item.title}</h3><p>{item.text}</p><a href={item.href}>{item.label} <span aria-hidden="true">→</span></a></article>)}</div>
       </section>
 
-      <section className="discipleship-strip" id="discipleship"><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey of following Jesus.</h2></div><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus. The PASS Daily discipleship journey will sit alongside every other growth pathway.</p><a href="#discipleship">Explore discipleship <span aria-hidden="true">→</span></a></section>
+      <section className="discipleship-photo" id="discipleship"><div className="discipleship-photo-image" style={{backgroundImage:"linear-gradient(90deg,rgba(20,45,31,.82),rgba(20,45,31,.18)),url('https://images.unsplash.com/photo-1758613170846-e468188aee84?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey<br/>of following Jesus.</h2><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus.</p><a href="/discipleship">Explore discipleship <span aria-hidden="true">→</span></a></div></div></section>
+
+      <section className="discipleship-strip" id="discipleship-details"><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey of following Jesus.</h2></div><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus. The PASS Daily discipleship journey will sit alongside every other growth pathway.</p><a href="#discipleship">Explore discipleship <span aria-hidden="true">→</span></a></section>
 
       <section className="feature-band" id="messages"><div><p className="eyebrow">PASS DAILY MESSAGES</p><h2>Timeless teachings.<br /><em>Grounded in the Word.</em></h2></div><div><p>Explore messages from ministers across generations, organised by topic and speaker. Each resource should point listeners back to Scripture and encourage a life of practical faith.</p><a className="button button-light" href="#community">Discover the vision <span aria-hidden="true">→</span></a></div></section>
 
       <section className="section lower-grid">
-        <article id="prayer"><p className="eyebrow">A DEEPER PRAYER LIFE</p><h2>Make room for prayer.</h2><p>Guided prayer journeys, prayer resources, and a quiet place to reflect and record your personal walk with God.</p></article>
-        <article id="community"><p className="eyebrow">GROWING TOGETHER</p><h2>Faith was never meant to be lived alone.</h2><p>Shared reading journeys, encouragement, and accountable fellowship can help us keep growing in Christ.</p></article>
-        <article id="my-growth"><p className="eyebrow">YOUR PERSONAL JOURNEY</p><h2>Notice how you are growing.</h2><p>A personal space for reading progress, saved messages, notes, and private prayer reflections.</p></article>
+        <article id="prayer"><div className="lower-photo" style={{backgroundImage:"url('https://images.unsplash.com/photo-1777421389422-519764272b2f?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1800')"}}/><p className="eyebrow">A DEEPER PRAYER LIFE</p><h2>Make room for prayer.</h2><p>Guided prayer journeys, prayer resources, and a quiet place to reflect and record your personal walk with God.</p></article>
+        <article id="community"><div className="lower-photo" style={{backgroundImage:"url('https://images.unsplash.com/photo-1729089049653-24312fdca908?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}/><p className="eyebrow">GROWING TOGETHER</p><h2>Faith was never meant to be lived alone.</h2><p>Shared reading journeys, encouragement, and accountable fellowship can help us keep growing in Christ.</p></article>
+        <article id="my-growth"><div className="lower-photo" style={{backgroundImage:"url('https://images.unsplash.com/photo-1775204653609-61995122d8d2?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}/><p className="eyebrow">YOUR PERSONAL JOURNEY</p><h2>Notice how you are growing.</h2><p>A personal space for reading progress, saved messages, notes, and private prayer reflections.</p></article>
       </section>
 
       <footer><a className="brand footer-brand" href="#"><img className="brand-logo" src={PASS_LOGO_DATA} alt="PASS Daily" /></a><p>Plant a Spiritual Seed Daily.</p><small>© {new Date().getFullYear()} PASS Daily. Growing in Christ, one day at a time.</small></footer>
