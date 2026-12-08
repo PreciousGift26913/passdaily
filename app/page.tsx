@@ -50,9 +50,6 @@ export default function Home() {
       </section>
 
       <section className="discipleship-photo" id="discipleship"><div className="discipleship-photo-image" style={{backgroundImage:"linear-gradient(90deg,rgba(20,45,31,.82),rgba(20,45,31,.18)),url('https://images.unsplash.com/photo-1758613170846-e468188aee84?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey<br/>of following Jesus.</h2><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus.</p><a href="/discipleship">Explore discipleship <span aria-hidden="true">→</span></a></div></div></section>
-
-      <section className="discipleship-strip" id="discipleship-details"><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey of following Jesus.</h2></div><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus. The PASS Daily discipleship journey will sit alongside every other growth pathway.</p><a href="#discipleship">Explore discipleship <span aria-hidden="true">→</span></a></section>
-
       <section className="feature-band" id="messages"><div><p className="eyebrow">PASS DAILY MESSAGES</p><h2>Timeless teachings.<br /><em>Grounded in the Word.</em></h2></div><div><p>Explore messages from ministers across generations, organised by topic and speaker. Each resource should point listeners back to Scripture and encourage a life of practical faith.</p><a className="button button-light" href="#community">Discover the vision <span aria-hidden="true">→</span></a></div></section>
 
       <section className="section lower-grid">
