@@ -11,7 +11,7 @@ export default function Home() {
       <header className="site-header">
         <a className="brand" href="#" aria-label="PASS Daily home"><span className="brand-mark">P</span><span>PASS <b>DAILY</b></span></a>
         <nav aria-label="Main navigation">
-          <a href="#the-word">The Word</a><a href="#messages">Messages</a><a href="#prayer">Prayer</a><a href="#community">Community</a><a className="nav-cta" href="#my-growth">My Growth</a>
+          <a href="/the-word">The Word</a><a href="#messages">Messages</a><a href="#discipleship">Discipleship</a><a href="#prayer">Prayer</a><a href="#community">Community</a><a className="nav-cta" href="#my-growth">My Growth</a>
         </nav>
       </header>
 
