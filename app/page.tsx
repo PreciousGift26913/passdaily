@@ -1,4 +1,5 @@
 import { PASS_LOGO_DATA } from "./pass-logo-data";
+import { PASS_LOGO_DATA } from "./pass-logo-data";
 const pathways = [
   { number: "01", title: "The Word", text: "Read Scripture, follow a reading plan, and grow in biblical understanding.", href: "#the-word", label: "Explore the Word" },
   { number: "02", title: "Messages", text: "Discover carefully curated teachings by topic and minister, connected to Scripture.", href: "#messages", label: "Explore messages" },
@@ -49,6 +50,8 @@ export default function Home() {
 
       <section className="discipleship-strip" id="discipleship"><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey of following Jesus.</h2></div><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus. The PASS Daily discipleship journey will sit alongside every other growth pathway.</p><a href="/discipleship">Explore discipleship <span aria-hidden="true">→</span></a></section>
 
+      <section className="discipleship-strip" id="discipleship"><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A guided journey of following Jesus.</h2></div><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus. The PASS Daily discipleship journey will sit alongside every other growth pathway.</p><a href="/discipleship">Explore discipleship <span aria-hidden="true">→</span></a></section>
+
       <section className="feature-band" id="messages"><div><p className="eyebrow">PASS DAILY MESSAGES</p><h2>Timeless teachings.<br /><em>Grounded in the Word.</em></h2></div><div><p>Explore messages from ministers across generations, organised by topic and speaker. Each resource should point listeners back to Scripture and encourage a life of practical faith.</p><a className="button button-light" href="#community">Discover the vision <span aria-hidden="true">→</span></a></div></section>
 
       <section className="section lower-grid">
@@ -57,7 +60,7 @@ export default function Home() {
         <article id="my-growth"><p className="eyebrow">YOUR PERSONAL JOURNEY</p><h2>Notice how you are growing.</h2><p>A personal space for reading progress, saved messages, notes, and private prayer reflections.</p></article>
       </section>
 
-      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">P</span><span>PASS <b>DAILY</b></span></a><p>Plant a Spiritual Seed Daily.</p><small>© {new Date().getFullYear()} PASS Daily. Growing in Christ, one day at a time.</small></footer>
+      <footer><a className="brand footer-brand" href="#"><img className="brand-logo" src={PASS_LOGO_DATA} alt="PASS Daily" /></a><p>Plant a Spiritual Seed Daily.</p><small>© {new Date().getFullYear()} PASS Daily. Growing in Christ, one day at a time.</small></footer>
     </main>
   );
 }
