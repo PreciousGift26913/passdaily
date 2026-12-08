@@ -1,4 +1,5 @@
 import SiteHeader from "./components/site-header";
+import { PASS_LOGO_DATA } from "./pass-logo-data";
 const pathways = [
   { number: "01", title: "The Word", text: "Read Scripture, follow a reading plan, and grow in biblical understanding.", href: "/the-word", label: "Explore the Word" },
   { number: "02", title: "Messages", text: "Discover carefully curated teachings by topic and minister, connected to Scripture.", href: "#messages", label: "Explore messages" },
