@@ -28,7 +28,7 @@
 .home-site-header.is-scrolled nav{color:#526258;text-shadow:none}
 .home-site-header.is-scrolled nav a:hover{color:var(--green)}
 .home-site-header.is-scrolled .nav-cta{border-color:#9aaf9d;color:var(--green-dark)}
-.hero{position:relative;isolation:isolate;min-height:760px;padding:190px 10vw 105px;display:flex;align-items:center;background-image:linear-gradient(90deg,rgba(18,39,28,.82) 0%,rgba(18,39,28,.62) 48%,rgba(18,39,28,.28) 100%),url(https://images.unsplash.com/photo-1777421389422-519764272b2f?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1800);background-size:cover;background-position:center 48%;color:#fff}
+.hero{position:relative;isolation:isolate;min-height:760px;padding:190px 10vw 105px;display:flex;align-items:center;background-image:linear-gradient(90deg,rgba(18,39,28,.82) 0%,rgba(18,39,28,.62) 48%,rgba(18,39,28,.28) 100%),url(https://df6yevl24pl4a.cloudfront.net/filer_public_thumbnails/filer_public/e9/92/e992b217-bcb3-4b4c-bdac-8436f24d18e6/251117-roh-whats_so_wonderful_about_the_word.jpg__900x473_q90_crop_subsampling-2_upscale.jpg);background-size:cover;background-position:center 54%;color:#fff}
 .hero-copy{position:relative;z-index:1;max-width:760px}
 .hero .eyebrow{color:#e7c98e}
 .hero h1{color:#fff;font-size:clamp(50px,6.5vw,82px)}
