@@ -17,3 +17,26 @@
 
 /* Make the supplied square PASS Daily mark clearly visible */
 .site-header{min-height:104px;height:auto;padding-top:8px;padding-bottom:8px}.brand-logo{width:92px;height:92px;object-fit:contain;object-position:center}.site-header .brand{min-width:100px}.footer-brand .brand-logo{width:104px;height:104px}.word-header{min-height:100px}.word-header .brand-logo{width:86px;height:86px}@media(max-width:620px){.site-header{min-height:0;padding-top:8px;padding-bottom:8px}.brand-logo{width:78px;height:78px}.footer-brand .brand-logo{width:90px;height:90px}}
+
+/* Full-bleed home hero with an overlaid, scroll-aware navigation */
+.home-site-header{position:fixed;top:0;left:0;right:0;z-index:50;min-height:104px;height:auto;padding:8px 7vw;display:flex;align-items:center;justify-content:space-between;background:transparent;border-bottom:1px solid transparent;transition:background .25s ease,border-color .25s ease,box-shadow .25s ease,backdrop-filter .25s ease}
+.home-site-header .brand-logo{width:92px;height:92px;object-fit:contain;object-position:center}
+.home-site-header nav{display:flex;align-items:center;gap:30px;font-size:13px;font-weight:600;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.3)}
+.home-site-header nav a:hover{color:#ead19b}
+.home-site-header .nav-cta{border-color:rgba(255,255,255,.72);color:#fff}
+.home-site-header.is-scrolled{background:rgba(248,245,236,.97);border-bottom-color:var(--line);box-shadow:0 5px 24px rgba(26,48,33,.08);backdrop-filter:blur(12px)}
+.home-site-header.is-scrolled nav{color:#526258;text-shadow:none}
+.home-site-header.is-scrolled nav a:hover{color:var(--green)}
+.home-site-header.is-scrolled .nav-cta{border-color:#9aaf9d;color:var(--green-dark)}
+.hero{position:relative;isolation:isolate;min-height:760px;padding:190px 10vw 105px;display:flex;align-items:center;background-image:linear-gradient(90deg,rgba(18,39,28,.82) 0%,rgba(18,39,28,.62) 48%,rgba(18,39,28,.28) 100%),url(https://images.unsplash.com/photo-1777421389422-519764272b2f?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1800);background-size:cover;background-position:center 48%;color:#fff}
+.hero-copy{position:relative;z-index:1;max-width:760px}
+.hero .eyebrow{color:#e7c98e}
+.hero h1{color:#fff;font-size:clamp(50px,6.5vw,82px)}
+.hero h1 em{color:#e8cb92}
+.hero-intro{color:#f0eee7;max-width:650px}
+.hero-note{color:#e4e8df}
+.hero .button-primary{background:#e6c78c;color:#243b2d}
+.hero .button-primary:hover{background:#f0d9aa}
+.hero .text-link{color:#fff;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:900px){.home-site-header{padding-left:5vw;padding-right:5vw}.home-site-header nav{gap:15px}.hero{min-height:700px;padding:175px 7vw 85px}}
+@media(max-width:620px){.home-site-header{min-height:0;padding:8px 5vw;align-items:center;gap:10px;flex-direction:column}.home-site-header .brand-logo{width:76px;height:76px}.home-site-header nav{width:100%;overflow-x:auto;white-space:nowrap;padding:4px 0 8px;font-size:11px;gap:17px}.hero{min-height:720px;padding:220px 7vw 75px;background-position:58% center}.hero h1{font-size:48px}.hero-actions{align-items:flex-start;flex-direction:column;gap:16px}}
