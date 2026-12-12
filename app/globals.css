@@ -40,3 +40,13 @@
 .hero .text-link{color:#fff;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:900px){.home-site-header{padding-left:5vw;padding-right:5vw}.home-site-header nav{gap:15px}.hero{min-height:700px;padding:175px 7vw 85px}}
 @media(max-width:620px){.home-site-header{min-height:0;padding:8px 5vw;align-items:center;gap:10px;flex-direction:column}.home-site-header .brand-logo{width:76px;height:76px}.home-site-header nav{width:100%;overflow-x:auto;white-space:nowrap;padding:4px 0 8px;font-size:11px;gap:17px}.hero{min-height:720px;padding:220px 7vw 75px;background-position:58% center}.hero h1{font-size:48px}.hero-actions{align-items:flex-start;flex-direction:column;gap:16px}}
+
+
+/* YouVersion Bible reader integration */
+.pass-bible-reader{width:100%;min-height:680px;height: min(78vh, 900px);background:#fff;border:1px solid var(--line);border-radius:2px;overflow:visible}
+.pass-bible-reader> *{display:block;min-height:680px;height:100%}
+.reader-setup-message{margin-top:30px;background:#f0eee4;text-align:center;padding:55px 22px;border:1px solid #e2dfd3}
+.reader-setup-message h3{font-family:'Playfair Display',serif;font-size:26px;font-weight:500;margin:12px 0}
+.reader-setup-message p{max-width:570px;margin:0 auto 15px;color:var(--muted);font-size:13px;line-height:1.8}
+.reader-setup-message small{font-size:10px;color:var(--green);letter-spacing:.7px}
+@media(max-width:760px){.pass-bible-reader{min-height:650px;height:78vh}.pass-bible-reader> *{min-height:650px}}
