@@ -123,12 +123,13 @@ export default function PassDailyBibleReader() {
     setChapterData(null);
     setYvPassage(null);
 
+    const translation = selectedTranslation;
     async function loadBooks() {
       try {
         let nextBooks: Book[] = [];
-        if (selectedTranslation.provider === "youversion") {
+        if (translation.provider === "youversion") {
           if (!appKey) throw new Error("The YouVersion connection is not configured.");
-          const response = await fetch(`${YV_API}/bibles/${selectedTranslation.id}/index`, {
+          const response = await fetch(`${YV_API}/bibles/${translation.id}/index`, {
             headers: { "X-YVP-App-Key": appKey },
           });
           if (!response.ok) throw new Error("Books for this YouVersion edition could not be loaded.");
@@ -139,7 +140,7 @@ export default function PassDailyBibleReader() {
             chapters: (item.chapters || []).length,
           }));
         } else {
-          const response = await fetch(`${AO_API}/${selectedTranslation.id}/books.json`);
+          const response = await fetch(`${AO_API}/${translation.id}/books.json`);
           if (!response.ok) throw new Error("Books for this open edition could not be loaded.");
           const payload = await response.json();
           nextBooks = (payload.books || []).map((item: any) => ({
@@ -175,20 +176,21 @@ export default function PassDailyBibleReader() {
     setChapterData(null);
     setYvPassage(null);
 
+    const translation = selectedTranslation;
     async function loadChapter() {
       try {
-        if (selectedTranslation.provider === "youversion") {
+        if (translation.provider === "youversion") {
           if (!appKey) throw new Error("The YouVersion connection is not configured.");
           const passageId = `${bookId}.${chapterNumber}`;
           const response = await fetch(
-            `${YV_API}/bibles/${selectedTranslation.id}/passages/${encodeURIComponent(passageId)}?format=html&include_headings=true&include_notes=true`,
+            `${YV_API}/bibles/${translation.id}/passages/${encodeURIComponent(passageId)}?format=html&include_headings=true&include_notes=true`,
             { headers: { "X-YVP-App-Key": appKey } },
           );
           if (!response.ok) throw new Error("This passage could not be loaded from YouVersion. The edition may not be licensed for this app.");
           const payload = await response.json();
           if (active) setYvPassage(payload);
         } else {
-          const response = await fetch(`${AO_API}/${selectedTranslation.id}/${bookId}/${chapterNumber}.json`);
+          const response = await fetch(`${AO_API}/${translation.id}/${bookId}/${chapterNumber}.json`);
           if (!response.ok) throw new Error("This chapter could not be loaded from the open Bible source.");
           const payload = await response.json();
           if (active) setChapterData(payload);
