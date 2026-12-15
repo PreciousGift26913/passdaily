@@ -35,8 +35,8 @@ export default function PassDailyBibleReader() {
           showVerseNumbers={true}
           background="light"
         >
+          <BibleReader.Toolbar border="bottom" />
           <BibleReader.Content />
-          <BibleReader.Toolbar border="top" />
         </BibleReader.Root>
       </div>
     </YouVersionProvider>
