@@ -55,7 +55,7 @@ export default function PassDailyBibleReader() {
         .then((payload) => {
           const openEnglish = (payload.translations || []).filter((item: any) =>
             item.language === "eng" &&
-            item.license?.publicDomain === true &&
+            (item.id === "BSB" || item.license?.publicDomain === true) &&
             item.numberOfBooks > 0
           );
           openEnglish.forEach((item: any) => results.push({
