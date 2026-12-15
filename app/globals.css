@@ -116,3 +116,32 @@
   .pass-bible-reader{min-height:650px;height:78vh;padding:0}
   .pass-bible-reader> *{min-height:650px}
 }
+
+
+/* Unified PASS Daily Bible reader */
+.pass-unified-reader{width:100%;background:#fff;border:1px solid #e4e8e2;border-radius:8px;overflow:hidden}
+.pass-reader-toolbar{display:grid;grid-template-columns:minmax(220px,1.6fr) minmax(170px,1fr) minmax(110px,.55fr);gap:14px;padding:18px 20px;background:#f7f8f4;border-bottom:1px solid var(--line)}
+.pass-reader-toolbar label{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pass-reader-toolbar label span{font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:#64736b}
+.pass-reader-toolbar select{width:100%;min-height:44px;padding:9px 12px;border:1px solid #dce5db;border-radius:4px;background:#fff;color:#20362b;font:inherit;font-size:13px}
+.pass-reader-reading-area{padding:26px clamp(18px,4vw,52px) 28px;min-height:500px}
+.pass-reader-navigation{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid #e8ece5}
+.pass-reader-navigation .eyebrow{margin:0 0 4px;font-size:9px}
+.pass-reader-navigation h3{font-family:'Playfair Display',serif;font-size:28px;font-weight:500;margin:0;color:#20362b}
+.pass-reader-navigation button{border:1px solid #dce5db;background:#fff;color:#426b50;border-radius:3px;padding:9px 12px;font:inherit;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.pass-reader-navigation button:disabled{opacity:.4;cursor:not-allowed}
+.pass-yv-content,.pass-ao-content{max-width:780px;margin:0 auto;color:#28382e;font-family:'DM Sans',sans-serif;font-size:17px;line-height:1.9}
+.pass-yv-content{min-height:250px}
+.pass-ao-heading{font-family:'Playfair Display',serif;font-size:20px;font-weight:500;color:#426b50;margin:30px 0 12px}
+.pass-ao-verse{display:flex;gap:10px;align-items:baseline;margin:0 0 13px}
+.pass-ao-verse sup{flex:0 0 20px;font-size:10px;font-weight:700;color:#8a987f;line-height:1.5}
+.pass-ao-verse>span{flex:1}
+.pass-verse-poetry{display:block;padding-left:22px}
+.pass-reader-message,.pass-reader-error{max-width:780px;margin:24px auto;padding:18px;background:#f7f8f4;color:#64736b;font-size:13px}
+.pass-reader-error{background:#fbf1ed;color:#8a3f2b}
+.pass-reader-attribution{max-width:780px;margin:34px auto 0;padding-top:16px;border-top:1px solid #e8ece5;color:#7a857b;font-size:10px;line-height:1.6}
+.pass-reader-attribution p{margin:5px 0}
+.pass-reader-attribution a{color:#426b50;text-decoration:underline;text-underline-offset:2px}
+.pass-reader-source-note{margin:0;padding:12px 20px;background:#f7f8f4;color:#788378;font-size:10px;text-align:center;border-top:1px solid #e8ece5}
+@media(max-width:760px){.pass-reader-toolbar{grid-template-columns:1fr 1fr;padding:14px}.pass-reader-toolbar label:first-child{grid-column:1/-1}.pass-reader-reading-area{padding:20px 16px}.pass-reader-navigation h3{font-size:23px}.pass-reader-navigation button{padding:8px;font-size:10px}.pass-yv-content,.pass-ao-content{font-size:16px}}
+@media(max-width:420px){.pass-reader-toolbar{grid-template-columns:1fr}.pass-reader-toolbar label:first-child{grid-column:auto}.pass-reader-navigation{gap:8px}.pass-reader-navigation button{font-size:9px;padding:7px}}
