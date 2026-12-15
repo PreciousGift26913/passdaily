@@ -1,12 +1,17 @@
 "use client";
 
-// Preview build marker: deploy the current YouVersion reader integration from platform-foundation.
-
-import { YouVersionProvider, BibleReader } from "@youversion/platform-react-ui";
+import { useState } from "react";
+import {
+  YouVersionProvider,
+  BibleReader,
+  BibleVersionPicker,
+} from "@youversion/platform-react-ui";
 
 const appKey = process.env.NEXT_PUBLIC_YVP_APP_KEY;
 
 export default function PassDailyBibleReader() {
+  const [versionId, setVersionId] = useState(3034);
+
   if (!appKey) {
     return (
       <div className="reader-setup-message">
@@ -26,10 +31,26 @@ export default function PassDailyBibleReader() {
       permittedLanguageTags={["en"]}
     >
       <div className="pass-bible-reader">
+        <div className="pass-reader-version-bar">
+          <div className="pass-reader-version-copy">
+            <span className="eyebrow">CHOOSE YOUR TRANSLATION</span>
+            <p>Explore the English Bible versions available to PASS Daily.</p>
+          </div>
+          <BibleVersionPicker.Root
+            versionId={versionId}
+            onVersionChange={setVersionId}
+            background="light"
+            side="bottom"
+          >
+            <BibleVersionPicker.Trigger />
+            <BibleVersionPicker.Content />
+          </BibleVersionPicker.Root>
+        </div>
         <BibleReader.Root
           defaultBook="JHN"
           defaultChapter="3"
-          defaultVersionId={3034}
+          versionId={versionId}
+          onVersionChange={setVersionId}
           defaultFontSize={19}
           defaultLineSpacing={1.8}
           showVerseNumbers={true}
