@@ -1,5 +1,7 @@
 "use client";
 
+// Preview build marker: deploy the current YouVersion reader integration from platform-foundation.
+
 import { YouVersionProvider, BibleReader } from "@youversion/platform-react-ui";
 
 const appKey = process.env.NEXT_PUBLIC_YVP_APP_KEY;
