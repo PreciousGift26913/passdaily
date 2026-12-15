@@ -50,3 +50,24 @@
 .reader-setup-message p{max-width:570px;margin:0 auto 15px;color:var(--muted);font-size:13px;line-height:1.8}
 .reader-setup-message small{font-size:10px;color:var(--green);letter-spacing:.7px}
 @media(max-width:760px){.pass-bible-reader{min-height:650px;height:78vh}.pass-bible-reader> *{min-height:650px}}
+
+
+/* PASS Daily botanical Scripture-reading backdrop */
+.pass-bible-reader{
+  background-color:#dcebd3;
+  background-image:linear-gradient(180deg,rgba(245,249,235,.76),rgba(225,240,218,.70)),url('/pass-bible-botanical.svg');
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  border:1px solid #cbdcc6;
+  border-radius:8px;
+  padding:12px;
+}
+.pass-bible-reader> *{
+  background-color:rgba(250,252,244,.72)!important;
+  border-radius:6px;
+  backdrop-filter:blur(1.5px);
+}
+@media(max-width:760px){
+  .pass-bible-reader{padding:7px;background-position:62% center}
+}
