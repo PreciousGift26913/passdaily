@@ -71,3 +71,22 @@
 @media(max-width:760px){
   .pass-bible-reader{padding:7px;background-position:62% center}
 }
+
+
+/* English Bible translation selector */
+.pass-reader-version-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  padding:15px 18px;
+  margin-bottom:10px;
+  background:rgba(250,252,244,.94);
+  border:1px solid #cbdcc6;
+  border-radius:6px;
+}
+.pass-reader-version-copy .eyebrow{margin:0 0 5px;color:#456b4d;font-size:10px;letter-spacing:1.2px}
+.pass-reader-version-copy p{margin:0;color:#465449;font-size:13px;line-height:1.5}
+@media(max-width:620px){
+  .pass-reader-version-bar{align-items:flex-start;flex-direction:column;padding:13px}
+}
