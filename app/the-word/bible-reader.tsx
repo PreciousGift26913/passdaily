@@ -53,18 +53,26 @@ export default function PassDailyBibleReader() {
           return response.json();
         })
         .then((payload) => {
-          const openEnglish = (payload.translations || []).filter((item: any) =>
-            item.language === "eng" &&
-            (item.id === "BSB" || item.license?.publicDomain === true) &&
-            item.numberOfBooks > 0
-          );
+          const openEnglish = (payload.translations || []).filter((item: any) => {
+            const isEnglish =
+              item.language === "eng" ||
+              item.languageEnglishName === "English" ||
+              item.languageName === "English";
+            const license = item.license || {};
+            const isPublicDomain =
+              license.publicDomain === true || item.publicDomain === true;
+            const permitsReuse =
+              license.commercialUse === "allowed" &&
+              license.derivatives === "allowed";
+            return isEnglish && (isPublicDomain || permitsReuse) && item.numberOfBooks > 0;
+          });
           openEnglish.forEach((item: any) => results.push({
             key: `ao:${item.id}`,
             provider: "ao",
             id: item.id,
-            title: item.englishName || item.name,
-            abbreviation: item.shortName || item.id,
-            attribution: item.licenseNotice || undefined,
+            title: item.englishName || item.name || item.id,
+            abbreviation: item.shortName || item.abbreviation || item.id,
+            attribution: item.licenseNotice || item.licenseNotes || undefined,
             licenseUrl: item.licenseUrl || item.website || undefined,
           }));
         });
@@ -103,6 +111,7 @@ export default function PassDailyBibleReader() {
       setTranslations(unique);
       const preferred = unique.find((item) => item.key === selectedKey)
         || unique.find((item) => item.key === "youversion:3034")
+        || unique.find((item) => item.key === "ao:eng_kjv")
         || unique.find((item) => item.key === "ao:BSB")
         || unique[0];
       if (preferred) setSelectedKey(preferred.key);
