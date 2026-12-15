@@ -58,12 +58,14 @@ export default function PassDailyBibleReader() {
               item.language === "eng" ||
               item.languageEnglishName === "English" ||
               item.languageName === "English";
-            const license = item.license || {};
+            // AO Lab's current catalogue exposes these licence flags at the
+            // translation level. Keep nested-license support for older entries.
+            const license = item.license || item;
             const isPublicDomain =
               license.publicDomain === true || item.publicDomain === true;
             const permitsReuse =
-              license.commercialUse === "allowed" &&
-              license.derivatives === "allowed";
+              (license.commercialUse === "allowed" || item.commercialUse === "allowed") &&
+              (license.derivatives === "allowed" || item.derivatives === "allowed");
             return isEnglish && (isPublicDomain || permitsReuse) && item.numberOfBooks > 0;
           });
           openEnglish.forEach((item: any) => results.push({
