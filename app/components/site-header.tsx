@@ -24,7 +24,8 @@ export default function SiteHeader() {
         <a href="#discipleship">Discipleship</a>
         <a href="#prayer">Prayer</a>
         <a href="#community">Community</a>
-        <a className="nav-cta" href="/account">My Growth</a>
+        <a href="/account">My Growth</a>
+        <a className="nav-cta" href="/account/sign-up">Create account</a>
       </nav>
     </header>
   );
