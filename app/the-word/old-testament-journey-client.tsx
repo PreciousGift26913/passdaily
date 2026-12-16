@@ -5,7 +5,7 @@ import { milestoneAfterDay, planDays, weekThemes } from "./old-testament-plan";
 
 const STORAGE_KEY = "passdaily-old-testament-journey-v1";
 
-type SavedState = { completed: number[]; reflections: Record<number, string> };
+type SavedState = { completed: number[]; reflections: Record<number, string>; selectedWeek?: number; selectedDay?: number };
 
 const emptyState: SavedState = { completed: [], reflections: {} };
 
@@ -25,7 +25,19 @@ export default function OldTestamentJourneyClient() {
         setSaved({
           completed: Array.isArray(parsed.completed) ? parsed.completed : [],
           reflections: parsed.reflections && typeof parsed.reflections === "object" ? parsed.reflections : {},
+          selectedWeek: Number(parsed.selectedWeek) || 1,
+          selectedDay: Number(parsed.selectedDay) || 1,
         });
+        const restoredDay = planDays.find((day) => day.day === Number(parsed.selectedDay));
+        const restoredWeek = Number(parsed.selectedWeek);
+        if (restoredDay) {
+          setSelectedDay(restoredDay.day);
+          setSelectedWeek(restoredDay.week);
+        } else if (restoredWeek >= 1 && restoredWeek <= 32) {
+          setSelectedWeek(restoredWeek);
+          const firstDay = planDays.find((day) => day.week === restoredWeek);
+          if (firstDay) setSelectedDay(firstDay.day);
+        }
       }
     } catch {
       // The journey remains usable if browser storage is unavailable.
@@ -39,13 +51,20 @@ export default function OldTestamentJourneyClient() {
 
   const currentDay = planDays.find((day) => day.day === selectedDay) || planDays[0];
   const weekDays = useMemo(() => planDays.filter((day) => day.week === selectedWeek), [selectedWeek]);
+  const completedDays = new Set(saved.completed);
+  let nextUnlockedDay = 1;
+  while (nextUnlockedDay < 188 && completedDays.has(nextUnlockedDay)) nextUnlockedDay += 1;
   const completedCount = saved.completed.length;
   const progress = Math.round((completedCount / planDays.length) * 100);
+  const isCurrentDayComplete = completedDays.has(currentDay.day);
+  const isLocked = currentDay.day > nextUnlockedDay && !isCurrentDayComplete;
+  const laterDayCompleted = saved.completed.some((day) => day > currentDay.day);
 
   function persist(next: SavedState) {
-    setSaved(next);
+    const withPosition = { ...next, selectedWeek, selectedDay };
+    setSaved(withPosition);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(withPosition));
     } catch {
       setSavedNotice("Your browser could not save this change. You can still use the page while it remains open.");
       return;
@@ -55,18 +74,31 @@ export default function OldTestamentJourneyClient() {
   }
 
   function chooseWeek(week: number) {
-    setSelectedWeek(week);
     const first = planDays.find((day) => day.week === week);
-    if (first) setSelectedDay(first.day);
+    if (!first) return;
+    setSelectedWeek(week);
+    setSelectedDay(first.day);
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, selectedWeek: week, selectedDay: first.day })); } catch {}
+  }
+
+  function chooseDay(dayNumber: number) {
+    const day = planDays.find((item) => item.day === dayNumber);
+    if (!day) return;
+    setSelectedDay(dayNumber);
+    setSelectedWeek(day.week);
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, selectedWeek: day.week, selectedDay: dayNumber })); } catch {}
   }
 
   function toggleComplete(day: number) {
     const isComplete = saved.completed.includes(day);
+    if (!isComplete && day !== nextUnlockedDay) return;
+    if (isComplete && saved.completed.some((item) => item > day)) return;
     const completed = isComplete ? saved.completed.filter((item) => item !== day) : [...saved.completed, day].sort((a, b) => a - b);
     persist({ ...saved, completed });
   }
 
   function saveReflection() {
+    if (isLocked) return;
     persist({ ...saved, reflections: { ...saved.reflections, [selectedDay]: reflection } });
   }
 
@@ -74,15 +106,14 @@ export default function OldTestamentJourneyClient() {
     const nextDay = Math.min(188, Math.max(1, selectedDay + direction));
     const next = planDays.find((day) => day.day === nextDay);
     if (!next) return;
-    setSelectedDay(nextDay);
-    setSelectedWeek(next.week);
+    chooseDay(nextDay);
   }
 
   return (
     <main className="ot-journey-page">
       <header className="ot-journey-header">
+        <a href="/" className="ot-header-brand"><img src="/pass-daily-logo.png" alt="PASS Daily" /><span>THE WORD</span></a>
         <a href="/the-word" className="ot-back-link">← Back to The Word</a>
-        <span className="ot-header-mark">PASS DAILY · THE WORD</span>
       </header>
 
       <section className="ot-journey-hero">
@@ -113,19 +144,16 @@ export default function OldTestamentJourneyClient() {
 
       <section className="ot-map-section" id="journey-map">
         <div className="ot-section-heading"><div><p className="eyebrow">THE JOURNEY MAP</p><h2>32 weeks through the story</h2></div><p>Choose a week to open its readings. Every step matters; move at a steady, meaningful pace.</p></div>
-        <div className="ot-week-grid">
-          {Array.from({ length: 32 }, (_, index) => index + 1).map((week) => {
-            const days = planDays.filter((day) => day.week === week);
-            const done = days.filter((day) => saved.completed.includes(day.day)).length;
-            return (
-              <button type="button" key={week} className={"ot-week-card" + (selectedWeek === week ? " is-selected" : "")} onClick={() => chooseWeek(week)} aria-pressed={selectedWeek === week}>
-                <span className="ot-week-number">WEEK {String(week).padStart(2, "0")}</span>
-                <strong>{weekThemes[week]}</strong>
-                <span className="ot-week-meta">{done}/{days.length} readings complete</span>
-                <span className="ot-week-mini-track"><i style={{ width: (days.length ? done / days.length * 100 : 0) + "%" }} /></span>
-              </button>
-            );
-          })}
+        <div className="ot-week-picker">
+          <label htmlFor="ot-week-select">Choose a week</label>
+          <select id="ot-week-select" value={selectedWeek} onChange={(event) => chooseWeek(Number(event.target.value))}>
+            {Array.from({ length: 32 }, (_, index) => index + 1).map((week) => {
+              const days = planDays.filter((day) => day.week === week);
+              const done = days.filter((day) => completedDays.has(day.day)).length;
+              return <option key={week} value={week}>Week {String(week).padStart(2, "0")} — {weekThemes[week]} ({done}/{days.length} complete)</option>;
+            })}
+          </select>
+          <p>Choose any week to review its readings and introductions. Future days remain locked until you complete the previous reading.</p>
         </div>
       </section>
 
@@ -134,26 +162,27 @@ export default function OldTestamentJourneyClient() {
         <div className="ot-reading-layout">
           <div className="ot-day-list" aria-label="Reading days for selected week">
             {weekDays.map((day) => (
-              <button type="button" key={day.day} onClick={() => setSelectedDay(day.day)} className={"ot-day-item" + (selectedDay === day.day ? " is-active" : "") + (saved.completed.includes(day.day) ? " is-done" : "")}>
+              <button type="button" key={day.day} onClick={() => chooseDay(day.day)} className={"ot-day-item" + (selectedDay === day.day ? " is-active" : "") + (completedDays.has(day.day) ? " is-done" : "") + (day.day > nextUnlockedDay && !completedDays.has(day.day) ? " is-locked" : "")}>
                 <span className="ot-day-number">{String(day.day).padStart(2, "0")}</span>
                 <span className="ot-day-copy"><strong>Day {day.day}</strong><small>{day.reading}</small></span>
-                {saved.completed.includes(day.day) ? <span className="ot-check" aria-label="Completed">✓</span> : <span className="ot-day-arrow">→</span>}
+                {completedDays.has(day.day) ? <span className="ot-check" aria-label="Completed">✓</span> : day.day > nextUnlockedDay ? <span className="ot-lock" aria-label="Locked">⌑</span> : <span className="ot-day-arrow">→</span>}
               </button>
             ))}
             <div className="ot-catchup-card"><span>✦</span><div><strong>Pause, Reflect & Catch Up</strong><p>Use this breathing space to catch up, revisit a passage, pray or record a God-shot. It is not an extra reading assignment.</p></div></div>
           </div>
 
           <article className="ot-day-detail">
-            <div className="ot-detail-topline"><span>WEEK {currentDay.week} · DAY {currentDay.day}</span><span>{saved.completed.includes(currentDay.day) ? "COMPLETED" : "YOUR NEXT STEP"}</span></div>
+            <div className="ot-detail-topline"><span>WEEK {currentDay.week} · DAY {currentDay.day}</span><span>{isCurrentDayComplete ? "COMPLETED" : isLocked ? "PREVIEW · LOCKED" : "YOUR NEXT STEP"}</span></div>
             <h3>{currentDay.title || "Today's Reading"}</h3>
-            <div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{currentDay.reading}</strong><a href="/the-word#reader">Open in the PASS Daily Bible reader ↗</a></div>
+            <div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{currentDay.reading}</strong>{!isLocked && <a href="/the-word#reader">Open in the PASS Daily Bible reader ↗</a>}</div>
             {currentDay.introduction ? (
               <div className="ot-introduction"><span className="ot-scripture-label">BEFORE YOU READ</span><p>{currentDay.introduction}</p></div>
             ) : (
               <div className="ot-introduction ot-introduction-pending"><span className="ot-scripture-label">A MOMENT BEFORE YOU READ</span><p>Take a quiet moment to begin. Read the assigned passages thoughtfully, notice what is happening in the text, and consider what they reveal about God. The short daily introduction for this day will be added as this journey is prepared week by week.</p></div>
             )}
-            <div className="ot-godshot"><label htmlFor="ot-godshot">YOUR GOD-SHOT</label><p>What did today's reading reveal to you about God?</p><textarea id="ot-godshot" value={reflection} onChange={(event) => setReflection(event.target.value)} placeholder="Write a sentence, a thought, or an observation..." rows={4} /><div className="ot-reflection-actions"><span>{savedNotice || "Private to this browser"}</span><button type="button" onClick={saveReflection}>Save reflection</button></div></div>
-            <div className="ot-complete-row"><button type="button" onClick={() => toggleComplete(currentDay.day)} className={saved.completed.includes(currentDay.day) ? "is-completed" : ""}>{saved.completed.includes(currentDay.day) ? "✓ Completed — mark as not completed" : "Mark this reading complete"}</button></div>
+            {!isLocked && <div className="ot-godshot"><label htmlFor="ot-godshot">YOUR GOD-SHOT</label>}<p>What did today's reading reveal to you about God?</p><textarea id="ot-godshot" value={reflection} onChange={(event) => setReflection(event.target.value)} placeholder="Write a sentence, a thought, or an observation..." rows={4} /><div className="ot-reflection-actions"><span>{savedNotice || "Private to this browser"}</span><button type="button" onClick={saveReflection}>Save reflection</button></div></div>}
+            {!isLocked && <div className="ot-complete-row"><button type="button" onClick={() => toggleComplete(currentDay.day)} className={isCurrentDayComplete ? "is-completed" : ""} disabled={isCurrentDayComplete && laterDayCompleted}>{isCurrentDayComplete ? (laterDayCompleted ? "✓ Completed — later days are already recorded" : "✓ Completed — mark as not completed") : "Mark this reading complete"}</button></div>}
+            {isLocked && <div className="ot-locked-note"><strong>This reading is waiting for you.</strong><p>You can review the passage and introduction now. Complete the previous reading to unlock this day and its personal reflection space.</p></div>}
             {milestoneAfterDay[currentDay.day] && <div className="ot-milestone"><span>✦</span><div><strong>{milestoneAfterDay[currentDay.day]}</strong><p>A moment to celebrate steady commitment to the Word. Keep going, one day at a time.</p></div></div>}
             <div className="ot-day-navigation"><button type="button" onClick={() => moveDay(-1)} disabled={currentDay.day === 1}>← Previous day</button><button type="button" onClick={() => moveDay(1)} disabled={currentDay.day === 188}>Next day →</button></div>
           </article>
