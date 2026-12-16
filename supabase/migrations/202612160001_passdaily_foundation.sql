@@ -241,6 +241,87 @@ create trigger reading_completion_sequence_guard
 before insert on public.reading_completions
 for each row execute procedure public.enforce_sequential_completion();
 
+create or replace function public.prevent_out_of_order_completion_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  removed_sequence integer;
+begin
+  select sequence_day into removed_sequence
+  from public.reading_plan_days
+  where id = old.plan_day_id;
+
+  if exists (
+    select 1
+    from public.reading_completions rc
+    join public.reading_plan_days later_day on later_day.id = rc.plan_day_id
+    where rc.enrollment_id = old.enrollment_id
+      and later_day.sequence_day > removed_sequence
+  ) then
+    raise exception 'You cannot undo this reading while later readings remain completed. Undo later readings first.';
+  end if;
+  return old;
+end;
+$;
+
+drop trigger if exists reading_completion_delete_guard on public.reading_completions;
+create trigger reading_completion_delete_guard
+before delete on public.reading_completions
+for each row execute procedure public.prevent_out_of_order_completion_delete();
+
+create or replace function public.validate_reading_reflection()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  target_sequence integer;
+  target_plan uuid;
+  enrolled_plan uuid;
+  enrolled_group uuid;
+begin
+  select d.sequence_day, d.plan_id
+    into target_sequence, target_plan
+  from public.reading_plan_days d
+  where d.id = new.plan_day_id;
+
+  select e.plan_id, e.group_id
+    into enrolled_plan, enrolled_group
+  from public.plan_enrollments e
+  where e.id = new.enrollment_id and e.user_id = new.user_id;
+
+  if target_plan is distinct from enrolled_plan then
+    raise exception 'This reflection does not belong to the enrolled reading plan.';
+  end if;
+
+  if target_sequence > 1 and not exists (
+    select 1
+    from public.reading_completions rc
+    join public.reading_plan_days prior_day on prior_day.id = rc.plan_day_id
+    where rc.enrollment_id = new.enrollment_id
+      and prior_day.sequence_day = target_sequence - 1
+  ) then
+    raise exception 'This reading is still locked. Complete the previous reading before saving a reflection.';
+  end if;
+
+  if new.visibility = 'group' and enrolled_group is null then
+    raise exception 'Group sharing is available only for a group reading programme.';
+  end if;
+
+  new.updated_at = now();
+  return new;
+end;
+$;
+
+drop trigger if exists reading_reflection_guard on public.reading_reflections;
+create trigger reading_reflection_guard
+before insert or update on public.reading_reflections
+for each row execute procedure public.validate_reading_reflection();
+
 alter table public.profiles enable row level security;
 alter table public.reading_plans enable row level security;
 alter table public.reading_plan_days enable row level security;
