@@ -23,9 +23,16 @@ export default function OldTestamentJourneyClient() {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as SavedState;
+        const previousCompletions = Array.isArray(parsed.completed) ? parsed.completed : [];
+        const sequentialCompletions: number[] = [];
+        for (let day = 1; day <= 188 && previousCompletions.includes(day); day += 1) sequentialCompletions.push(day);
+        const previousReflections = parsed.reflections && typeof parsed.reflections === "object" ? parsed.reflections : {};
+        const allowedReflections = Object.fromEntries(
+          Object.entries(previousReflections).filter(([day]) => Number(day) <= sequentialCompletions.length + 1),
+        );
         setSaved({
-          completed: Array.isArray(parsed.completed) ? parsed.completed : [],
-          reflections: parsed.reflections && typeof parsed.reflections === "object" ? parsed.reflections : {},
+          completed: sequentialCompletions,
+          reflections: allowedReflections,
           selectedWeek: Number(parsed.selectedWeek) || 1,
           selectedDay: Number(parsed.selectedDay) || 1,
         });
@@ -58,7 +65,7 @@ export default function OldTestamentJourneyClient() {
   const completedCount = saved.completed.length;
   const progress = Math.round((completedCount / planDays.length) * 100);
   const isCurrentDayComplete = completedDays.has(currentDay.day);
-  const isLocked = currentDay.day > nextUnlockedDay && !isCurrentDayComplete;
+  const isLocked = currentDay.day > nextUnlockedDay;
   const laterDayCompleted = saved.completed.some((day) => day > currentDay.day);
 
   function persist(next: SavedState) {
