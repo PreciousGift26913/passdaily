@@ -20,7 +20,7 @@
 
 /* Full-bleed home hero with an overlaid, scroll-aware navigation */
 .home-site-header{position:fixed;top:0;left:0;right:0;z-index:50;min-height:104px;height:auto;padding:8px 7vw;display:flex;align-items:center;justify-content:space-between;background:transparent;border-bottom:1px solid transparent;transition:background .25s ease,border-color .25s ease,box-shadow .25s ease,backdrop-filter .25s ease}
-.home-site-header .brand-logo{width:92px;height:92px;object-fit:contain;object-position:center}
+.home-site-header .brand-logo{width:132px;height:112px;object-fit:contain;object-position:center}
 .home-site-header nav{display:flex;align-items:center;gap:30px;font-size:13px;font-weight:600;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.3)}
 .home-site-header nav a:hover{color:#ead19b}
 .home-site-header .nav-cta{border-color:rgba(255,255,255,.72);color:#fff}
@@ -243,3 +243,25 @@
 @media(max-width:900px){.ot-week-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ot-journey-hero{padding-left:7vw;padding-right:7vw;gap:4vw}.ot-progress-section,.ot-map-section,.ot-reading-section{padding-left:7vw;padding-right:7vw}}
 @media(max-width:680px){.ot-journey-header{padding:0 6vw}.ot-header-mark{font-size:8px}.ot-journey-hero{grid-template-columns:1fr;padding:55px 7vw;gap:28px}.ot-hero-note{max-width:480px}.ot-hero-stats{gap:25px}.ot-week-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ot-week-card{min-height:135px;padding:13px}.ot-week-card.is-selected{padding:12px}.ot-section-heading,.ot-progress-heading{align-items:flex-start;flex-direction:column;gap:12px}.ot-reading-layout{grid-template-columns:1fr}.ot-day-list{display:grid;grid-template-columns:1fr 1fr}.ot-day-item{padding:10px;gap:8px}.ot-catchup-card{grid-column:1/-1}.ot-progress-section,.ot-map-section,.ot-reading-section{padding:48px 6vw}.ot-journey-promo{margin:30px 5vw;padding:24px;align-items:flex-start;flex-direction:column}.ot-promo-link{white-space:normal}}
 @media(max-width:420px){.ot-day-list{grid-template-columns:1fr}.ot-day-item{padding:12px}.ot-hero-stats{gap:20px}.ot-hero-stats strong{font-size:26px}.ot-reflection-actions{align-items:flex-start;flex-direction:column}}
+
+/* Journey navigation, progress locks and stronger PASS Daily branding */
+.ot-journey-header{min-height:88px;height:auto}
+.ot-header-brand{display:flex;align-items:center;gap:18px;min-width:0}
+.ot-header-brand img{display:block;width:150px;height:72px;object-fit:contain;object-position:left center}
+.ot-header-brand span{font-size:9px;letter-spacing:1.6px;font-weight:700;color:#7c897d}
+.ot-week-picker{max-width:760px;padding:24px;background:#fff;border:1px solid #e4e4d9;border-radius:4px}
+.ot-week-picker label{display:block;margin-bottom:9px;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;color:#71816f}
+.ot-week-picker select{width:100%;min-height:48px;padding:10px 14px;border:1px solid #d7dfd4;border-radius:3px;background:#fbfcf9;color:#20362b;font:inherit;font-size:13px}
+.ot-week-picker p{font-size:11px;line-height:1.7;color:#748075;margin:12px 0 0}
+.ot-day-item.is-locked{background:#f7f6f1;border-style:dashed;color:#7b8479}
+.ot-day-item.is-locked .ot-day-copy small{color:#8b9388}
+.ot-lock{font-size:17px;color:#a28a5f}
+.ot-locked-note{padding:18px;margin-top:16px;background:#f4f0e5;border:1px solid #e5dcc7;border-left:3px solid #b99a61}
+.ot-locked-note strong{font-family:'Playfair Display',serif;font-size:17px;font-weight:500;color:#6f5b38}
+.ot-locked-note p{font-size:11px;line-height:1.75;color:#6f7469;margin:6px 0 0}
+.ot-complete-row button:disabled{opacity:.65;cursor:not-allowed}
+.pass-reader-return{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 22px;background:#f1f4ed;border-bottom:1px solid #dfe7dc}
+.pass-reader-return a{font-size:11px;font-weight:700;color:#426b50;text-decoration:underline;text-underline-offset:3px}
+.pass-reader-return span{font-size:10px;color:#7a857b}
+@media(max-width:680px){.ot-journey-header{padding:8px 6vw;gap:10px}.ot-header-brand{gap:8px}.ot-header-brand img{width:112px;height:60px}.ot-week-picker{padding:18px}.pass-reader-return{align-items:flex-start;flex-direction:column;gap:4px}}
+@media(max-width:620px){.home-site-header .brand-logo{width:112px;height:92px}.home-site-header{min-height:92px;padding:4px 5vw}}
