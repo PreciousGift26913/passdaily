@@ -265,3 +265,22 @@
 .pass-reader-return span{font-size:10px;color:#7a857b}
 @media(max-width:680px){.ot-journey-header{padding:8px 6vw;gap:10px}.ot-header-brand{gap:8px}.ot-header-brand img{width:112px;height:60px}.ot-week-picker{padding:18px}.pass-reader-return{align-items:flex-start;flex-direction:column;gap:4px}}
 @media(max-width:620px){.home-site-header .brand-logo{width:112px;height:92px}.home-site-header{min-height:92px;padding:4px 5vw}}
+
+/* Stronger brand presence and warmer PASS Daily atmosphere */
+.home-site-header .brand{padding:5px 13px;background:rgba(248,245,236,.94);border:1px solid rgba(255,255,255,.65);border-radius:12px;box-shadow:0 8px 26px rgba(15,35,22,.12)}
+.home-site-header .brand-logo{width:158px;height:116px;object-fit:contain;object-position:center}
+.home-site-header.is-scrolled .brand{background:transparent;border-color:transparent;box-shadow:none;padding-left:0}
+.hero{background-image:linear-gradient(90deg,rgba(17,38,27,.76),rgba(17,38,27,.25)),url('https://images.unsplash.com/photo-1504052434569-70ad5836ab65?auto=format&fit=crop&w=2000&q=85');background-size:cover;background-position:center 52%}
+.hero-welcome{display:flex;align-items:center;gap:14px;margin-top:22px}
+.hero-welcome .hero-note{margin:0}
+.pass-daily-welcome{display:flex;align-items:center;justify-content:center;gap:42px;padding:48px 10vw;background:linear-gradient(115deg,#f4eddd,#eef3e9 62%,#e2ebdf);border-top:1px solid #e8e1d1;border-bottom:1px solid #e0e6db}
+.pass-daily-welcome>div{max-width:590px}
+.pass-daily-welcome h2{font-family:'Playfair Display',serif;font-size:clamp(26px,3vw,38px);line-height:1.18;font-weight:500;margin:0 0 12px;color:#284232}
+.pass-daily-welcome>div>p:last-child{font-size:13px;line-height:1.85;color:#68766c;margin:0}
+.lion-mascot{display:flex;align-items:center;justify-content:center;flex:none}
+.lion-mascot svg{display:block;width:100%;height:100%;filter:drop-shadow(0 8px 9px rgba(72,48,25,.15))}
+.lion-mascot-small{width:76px;height:76px}
+.lion-mascot-large{width:164px;height:164px}
+.ot-hero-note .lion-mascot{margin:0 auto 10px}
+@media(max-width:900px){.home-site-header .brand-logo{width:142px;height:100px}.pass-daily-welcome{padding:42px 7vw;gap:24px}}
+@media(max-width:620px){.home-site-header{flex-direction:row;align-items:center;min-height:80px;padding:4px 4vw}.home-site-header .brand{padding:3px 8px}.home-site-header .brand-logo{width:112px;height:78px}.home-site-header nav{width:auto;max-width:62vw;overflow-x:auto;white-space:nowrap;padding:5px 0;font-size:10px;gap:14px}.hero{padding-top:170px}.hero-welcome{align-items:center}.hero-welcome .lion-mascot{width:58px;height:58px}.pass-daily-welcome{flex-direction:column;text-align:center;gap:10px;padding:34px 7vw}.lion-mascot-large{width:126px;height:126px}}
