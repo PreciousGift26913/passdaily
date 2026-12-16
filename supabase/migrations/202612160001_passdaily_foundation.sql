@@ -203,7 +203,7 @@ set search_path = public
 as $$
 declare
   target_sequence integer;
-  expected_sequence integer;
+  expected_plan uuid;
   target_plan uuid;
 begin
   select d.sequence_day, d.plan_id
@@ -211,11 +211,11 @@ begin
   from public.reading_plan_days d
   where d.id = new.plan_day_id;
 
-  select e.plan_id into expected_sequence
+  select e.plan_id into expected_plan
   from public.plan_enrollments e
   where e.id = new.enrollment_id;
 
-  if target_plan is distinct from expected_sequence then
+  if target_plan is distinct from expected_plan then
     raise exception 'This reading does not belong to the enrolled plan.';
   end if;
 
@@ -265,7 +265,7 @@ create policy "published_plan_days_read" on public.reading_plan_days for select 
 
 drop policy if exists "groups_read_open_or_member" on public.group_programmes;
 create policy "groups_read_open_or_member" on public.group_programmes for select using (
-  status in ('registration','active') or public.is_group_member(id)
+  created_by = auth.uid() or status in ('registration','active') or public.is_group_member(id)
 );
 drop policy if exists "groups_create_own" on public.group_programmes;
 create policy "groups_create_own" on public.group_programmes for insert with check (created_by = auth.uid());
