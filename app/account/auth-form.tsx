@@ -2,9 +2,29 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "../../lib/supabase/client";
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
+import { getFirebaseAuth } from "../../lib/firebase/client";
 
 type AuthFormProps = { mode: "sign-in" | "sign-up" };
+
+function friendlyError(error: unknown) {
+  const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
+  switch (code) {
+    case "auth/email-already-in-use": return "An account already exists with this email address. Please sign in instead.";
+    case "auth/invalid-email": return "Please enter a valid email address.";
+    case "auth/weak-password": return "Please choose a stronger password with at least 8 characters.";
+    case "auth/invalid-credential": return "The email address or password is incorrect. Please try again.";
+    case "auth/too-many-requests": return "There have been too many attempts. Please wait a little and try again.";
+    case "auth/network-request-failed": return "We couldn't connect. Check your internet connection and try again.";
+    default: return error instanceof Error ? error.message : "Something went wrong. Please try again.";
+  }
+}
 
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
@@ -21,32 +41,27 @@ export default function AuthForm({ mode }: AuthFormProps) {
     setMessage("");
     setError("");
     try {
-      const supabase = createClient();
+      const auth = getFirebaseAuth();
       if (mode === "sign-up") {
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { display_name: name.trim() },
-            emailRedirectTo: window.location.origin + "/auth/callback?next=/account",
-          },
-        });
-        if (signUpError) throw signUpError;
-        if (data.session) {
-          router.push("/account");
-          router.refresh();
-        } else {
-          setMessage("Check your email for a confirmation link. Once confirmed, you can sign in to continue your PASS Daily journey.");
-        }
+        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        if (name.trim()) await updateProfile(credential.user, { displayName: name.trim() });
+        await sendEmailVerification(credential.user);
+        await signOut(auth);
+        setMessage("Your account has been created. Please check your email and verify your address before signing in.");
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-        if (signInError) throw signInError;
+        const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+        if (!credential.user.emailVerified) {
+          await sendEmailVerification(credential.user);
+          await signOut(auth);
+          setMessage("Please verify your email address first. We've sent you another verification link.");
+          return;
+        }
         const next = new URLSearchParams(window.location.search).get("next");
         router.push(next && next.startsWith("/") ? next : "/account");
         router.refresh();
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
+      setError(friendlyError(caught));
     } finally {
       setBusy(false);
     }
