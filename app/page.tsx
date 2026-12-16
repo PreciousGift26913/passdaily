@@ -1,6 +1,5 @@
 import SiteHeader from "./components/site-header";
 import { PASS_LOGO_DATA } from "./pass-logo-data";
-import LionMascot from "./components/lion-mascot";
 const pathways = [
   { number: "01", title: "The Word", text: "Read Scripture, follow a reading plan, and grow in biblical understanding.", href: "/the-word", label: "Explore the Word" },
   { number: "02", title: "Messages", text: "Discover carefully curated teachings by topic and minister, connected to Scripture.", href: "#messages", label: "Explore messages" },
@@ -18,8 +17,8 @@ export default function Home() {
           <p className="eyebrow">PLANT A SPIRITUAL SEED DAILY</p>
           <h1>Rooted in the Word.<br /><em>Growing</em> every day.</h1>
           <p className="hero-intro">A place to encounter God's Word, understand His truth, grow in prayer, and live out your faith — one day at a time.</p>
-          <div className="hero-actions"><a className="button button-primary" href="#daily-journey">Begin today's journey <span aria-hidden="true">→</span></a><a className="text-link" href="#our-purpose">Discover PASS Daily</a></div>
-          <div className="hero-welcome"><LionMascot size="small" /><p className="hero-note">Come as you are. There is room to grow.</p></div>
+          <div className="hero-actions"><a className="button button-primary" href="#daily-journey">Begin today's journey <span aria-hidden="true">→</span></a><a className="text-link" href="/account/sign-up">Create a free account</a></div>
+          <div className="hero-welcome"><p className="hero-note">Come as you are. There is room to grow.</p></div>
         </div>
       </section>
 
@@ -38,7 +37,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="pass-daily-welcome"><LionMascot size="large" /><div><p className="eyebrow">A WORD OF ENCOURAGEMENT</p><h2>Keep planting. Keep growing.</h2><p>Small, faithful steps in God’s Word can shape a life rooted in Him. You do not have to rush; simply keep coming back to the Word.</p></div></section>
+      <section className="pass-daily-welcome"><div><p className="eyebrow">A WORD OF ENCOURAGEMENT</p><h2>Keep planting. Keep growing.</h2><p>Small, faithful steps in God’s Word can shape a life rooted in Him. You do not have to rush; simply keep coming back to the Word.</p></div></section>
 
       <section className="visual-story"><div className="visual-story-image" style={{backgroundImage:"url('https://images.unsplash.com/photo-1775204653609-61995122d8d2?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><span>GROW, ONE DAY AT A TIME</span></div><div className="visual-story-copy"><p className="eyebrow">A LIVING FAITH</p><h2>Let faith take shape in everyday life.</h2><p>From quiet moments in Scripture to meaningful fellowship with others, every step is part of a growing relationship with God.</p></div><div className="visual-story-image visual-story-community" style={{backgroundImage:"url('https://images.unsplash.com/photo-1729089049653-24312fdca908?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><span>GROW TOGETHER</span></div></section>
 
