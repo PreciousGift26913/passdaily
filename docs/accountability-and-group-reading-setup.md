@@ -15,8 +15,8 @@ The initial schema is in `supabase/migrations/202612160001_passdaily_foundation.
 4. In **Project Settings → API**, locate the Project URL and the publishable/anon client key.
 5. Add these as environment variables in Vercel for the `platform-foundation` Preview environment:
    - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-6. Do not put the service-role key in browser code or share it in chat. We do not need it for the initial client authentication.
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+6. In Supabase **Authentication → URL Configuration**, add the PASS Daily preview URL as a Site URL for testing and add the exact callback URL `https://YOUR-PREVIEW-DOMAIN/auth/callback` to the Redirect URLs list. Add the production callback later, only when the account flow is ready for production.\n7. Do not put the service-role key in browser code or share it in chat. We do not need it for the initial client authentication.
 
 Do not change Production environment variables or the `main` branch during this setup.
 
