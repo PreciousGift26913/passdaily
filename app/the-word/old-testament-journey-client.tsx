@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { milestoneAfterDay, planDays, weekThemes } from "./old-testament-plan";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
+import LionMascot from "../components/lion-mascot";
 
 const STORAGE_KEY = "passdaily-old-testament-journey-v1";
 
@@ -137,7 +138,7 @@ export default function OldTestamentJourneyClient() {
           <small>*Most weeks have six reading days and a pause, reflect and catch-up day. The final week has two reading days.</small>
           <a href="#journey-map" className="ot-primary-link">Explore the journey <span>↓</span></a>
         </div>
-        <aside className="ot-hero-note">
+        <aside className="ot-hero-note"><LionMascot size="small" />
           <span className="ot-note-kicker">A GENTLE REMINDER</span>
           <p>“It is not a competition. Make room for the Word, and keep growing.”</p>
           <small>Come as you are. Take the next step.</small>
