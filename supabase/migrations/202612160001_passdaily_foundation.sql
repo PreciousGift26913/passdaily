@@ -36,7 +36,8 @@ create table if not exists public.reading_plans (
   title text not null,
   description text,
   track_support text not null default 'both' check (track_support in ('individual','group','both')),
-  duration_days integer not null check (duration_days > 0),
+  reading_days integer not null check (reading_days > 0),
+  calendar_days integer not null check (calendar_days >= reading_days),
   is_published boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -45,12 +46,14 @@ create table if not exists public.reading_plan_days (
   id uuid primary key default gen_random_uuid(),
   plan_id uuid not null references public.reading_plans(id) on delete cascade,
   sequence_day integer not null check (sequence_day > 0),
+  calendar_day_offset integer not null check (calendar_day_offset >= 0),
   week_number integer not null check (week_number > 0),
   reading_reference text not null,
   title text,
   introduction text,
   is_pause_day boolean not null default false,
-  unique (plan_id, sequence_day)
+  unique (plan_id, sequence_day),
+  unique (plan_id, calendar_day_offset)
 );
 
 create table if not exists public.group_programmes (
