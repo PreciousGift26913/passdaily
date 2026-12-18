@@ -449,3 +449,15 @@ footer.pass-brand-footer small{color:#49634c!important}
 .pass-scripture-results .pass-more-results{margin-top:10px}
 .home-site-header .nav-cta{max-width:220px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:620px){.pass-scripture-search,.pass-scripture-results{padding:12px}.pass-scripture-search button{padding:9px 13px}}
+
+.pass-version-picker{min-width:0;display:grid;align-content:start;gap:6px}
+.pass-version-picker .pass-version-search-label{font-size:11px;color:#64736b;font-weight:600;margin-top:3px}
+.pass-version-matches{max-height:245px;overflow-y:auto;border:1px solid #cbdcc7;border-radius:6px;background:white;padding:6px}
+.pass-version-matches p{margin:5px 8px 7px;font-size:11px;color:#526258}
+.pass-version-matches button{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;border:0;border-bottom:1px solid #e3e9e0;padding:9px;text-align:left;background:#fff;color:#254332;cursor:pointer;font:inherit}
+.pass-version-matches button:last-child{border-bottom:0}
+.pass-version-matches button:hover,.pass-version-matches button[aria-pressed=true]{background:#edf4e8}
+.pass-version-matches button strong{font-size:13px}
+.pass-version-matches button span{grid-column:1/-1;font-size:12px;color:#526258}
+.pass-version-matches button small{grid-column:2;grid-row:1;font-size:10px;color:#68766c}
+@media(max-width:900px){.pass-version-picker{grid-column:1/-1}}

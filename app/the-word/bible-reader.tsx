@@ -22,6 +22,15 @@ const bookAliases: Record<string,string[]> = {
  GAL:["gal"], EPH:["eph"], PHP:["phil","php"], COL:["col"],"1TH":["1thess"],"2TH":["2thess"],"1TI":["1tim"],"2TI":["2tim"], PHM:["philem"], HEB:["heb"], JAS:["james","jas"],"1PE":["1pet"],"2PE":["2pet"],"1JN":["1john","1jn"],"2JN":["2john","2jn"],"3JN":["3john","3jn"], REV:["rev","revelation"]
 };
 const normalizeBook=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]/g,"");
+function versionNames(t:Translation){
+ const title=String(t.title||"");
+ const initials=title.split(/[^a-zA-Z0-9]+/).filter(Boolean).map(word=>word[0]).join("");
+ return [t.abbreviation,title,String(t.id),initials].map(v=>normalizeBook(String(v||"")));
+}
+function findVersions(items:Translation[],query:string){
+ const term=normalizeBook(query);
+ return items.filter(t=>!term||versionNames(t).some(n=>n.includes(term)));
+}
 function parseReference(value:string,books:Book[]):PassageSelection|null{
  const m=value.trim().match(/^(.+?)\s*(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?$/i);
  if(!m)return null;
@@ -71,7 +80,7 @@ export default function PassDailyBibleReader() {
   const searchRequest=useRef<AbortController|null>(null);
   const locationRef=useRef({bookId,chapterNumber});
   locationRef.current={bookId,chapterNumber};
-  const filteredTranslations=useMemo(()=>{const term=versionQuery.trim().toLowerCase();return translations.filter(t=>!term||[t.title,t.abbreviation,t.id].some(v=>String(v).toLowerCase().includes(term)))},[translations,versionQuery]);
+  const filteredTranslations=useMemo(()=>findVersions(translations,versionQuery),[translations,versionQuery]);
 
   const selectedTranslation = useMemo(
     () => translations.find((item) => item.key === selectedKey),
@@ -299,6 +308,19 @@ export default function PassDailyBibleReader() {
   function changeVersion(key:string){
     searchRequest.current?.abort();setSelectedKey(key);setSearchResults([]);setSearchMessage("");setSearchToken("");setSearchBusy(false);setVersionQuery("");
   }
+  function searchVersion(query:string){
+    setVersionQuery(query);
+    const term=normalizeBook(query);
+    if(term.length<2)return;
+    const matches=findVersions(translations,query);
+    const exact=matches.filter(t=>versionNames(t).some(n=>n===term));
+    // An exact unique version can be opened immediately. Ambiguous abbreviations
+    // retain an explicit result list so a different edition is never guessed.
+    if(exact.length===1)changeVersion(exact[0].key);
+  }
+  function submitVersionSearch(){
+    if(filteredTranslations.length===1)changeVersion(filteredTranslations[0].key);
+  }
   async function searchScripture(more=false){
     const q=(more?submittedQuery:scriptureQuery).trim();
     if(!q||!selectedTranslation||loadingBooks)return;
@@ -337,17 +359,17 @@ export default function PassDailyBibleReader() {
     <div className="pass-unified-reader">
       <div className="pass-reader-return"><a href="/the-word/old-testament-journey#daily-reading">← Back to my Old Testament reading plan</a><span>Your selected week and day are saved on this device.</span></div>
       <div className="pass-reader-toolbar">
-        <label>
-          <span>Bible translation</span>
-          <input type="search" aria-label="Search Bible translations" placeholder="Find a version (NIV, KJV…)" value={versionQuery} onChange={e=>setVersionQuery(e.target.value)} disabled={loadingVersions}/>
-          <select aria-label="Choose Bible translation" value={selectedKey} onChange={(event) => changeVersion(event.target.value)} disabled={loadingVersions}>
-            {selectedTranslation&&!filteredTranslations.some(t=>t.key===selectedKey)&&<option value={selectedKey}>{selectedTranslation.abbreviation} — {selectedTranslation.title} (current)</option>}
-            {filteredTranslations.map((item) => (
-              <option key={item.key} value={item.key}>{item.abbreviation} — {item.title}</option>
-            ))}
+        <div className="pass-version-picker">
+          <label htmlFor="bible-version-select"><span>Bible translation</span></label>
+          <select id="bible-version-select" value={selectedKey} onChange={event=>changeVersion(event.target.value)} disabled={loadingVersions}>
+            {translations.map(item=><option key={item.key} value={item.key}>{item.abbreviation} — {item.title}</option>)}
           </select>
-          {versionQuery&&!filteredTranslations.length&&<small>No available translation matches this search.</small>}
-        </label>
+          <label htmlFor="bible-version-search" className="pass-version-search-label">Find a version</label>
+          <input id="bible-version-search" type="search" placeholder="NIV, KJV, Amplified…" value={versionQuery} onChange={e=>searchVersion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();submitVersionSearch()}}} disabled={loadingVersions}/>
+          {versionQuery.trim()&&<div className="pass-version-matches" aria-live="polite">
+            {!filteredTranslations.length?<p>No available version matches. Try its full name or another translation.</p>:<><p>{filteredTranslations.length} matching version{filteredTranslations.length===1?"":"s"} · choose one to open</p>{filteredTranslations.map(item=><button type="button" key={item.key} onClick={()=>changeVersion(item.key)} aria-pressed={selectedKey===item.key}><strong>{item.abbreviation}</strong><span>{item.title}</span><small>{item.provider==="youversion"?"YouVersion":"Open Bible"}</small></button>)}</>}
+          </div>}
+        </div>
         <label>
           <span>Book</span>
           <select value={bookId} onChange={(event) => { setBookId(event.target.value); setChapterNumber(1); setVerseRange(null); }} disabled={loadingBooks || books.length === 0}>
@@ -374,7 +396,7 @@ export default function PassDailyBibleReader() {
         <div className="pass-reader-navigation">
           <button type="button" onClick={() => changeChapter(chapterNumber - 1)} disabled={!selectedBook || chapterNumber <= 1}>← Previous</button>
           <div>
-            <p className="eyebrow">READ THE WORD</p>
+            <p className="eyebrow">{selectedTranslation?selectedTranslation.abbreviation+" · "+selectedTranslation.title:"READ THE WORD"}</p>
             <h3>{selectedBook?.title || "Preparing your Bible"} {selectedBook ? chapterNumber : ""}{verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"–"+verseRange.last:""):""}</h3>{verseRange&&<button type="button" onClick={()=>setVerseRange(null)}>Show whole chapter</button> }
           </div>
           <button type="button" onClick={() => changeChapter(chapterNumber + 1)} disabled={!selectedBook || chapterNumber >= selectedBook.chapters}>Next →</button>

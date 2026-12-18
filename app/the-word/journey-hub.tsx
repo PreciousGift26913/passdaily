@@ -15,6 +15,7 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
   const [track,setTrack]=useState<"all"|"individual"|"group">("all");
   const [groups,setGroups]=useState<GroupEdition[]>([]);
   const [groupState,setGroupState]=useState<"loading"|"ready"|"error">("loading");
+  const [incompleteGroups,setIncompleteGroups]=useState(0);
   const [user,setUser]=useState<User|null>(null);
   const [authReady,setAuthReady]=useState(false);
   const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
@@ -34,7 +35,8 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
     try {
       stopAuth=onAuthStateChanged(getFirebaseAuth(),u=>{setUser(u?.emailVerified?u:null);setAuthReady(true);},()=>setAuthReady(true));
       stopGroups=onSnapshot(query(collection(getFirebaseDb(),"groups"),where("published","==",true)),snapshot=>{
-        setGroups(snapshot.docs.flatMap(d=>{const group=validGroup(d.id,d.data());return group?[group]:[]}).sort((a,b)=>a.startDate.localeCompare(b.startDate)));setGroupState("ready");
+        const valid=snapshot.docs.flatMap(d=>{const group=validGroup(d.id,d.data());return group?[group]:[]}).sort((a,b)=>a.startDate.localeCompare(b.startDate));
+        setGroups(valid);setIncompleteGroups(snapshot.docs.length-valid.length);setGroupState("ready");
       },()=>setGroupState("error"));
     } catch {setAuthReady(true);setGroupState("error");}
     return ()=>{stopAuth();stopGroups()};
@@ -78,7 +80,7 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
     {user&&enrollments.length>0&&<div className="journey-saved"><h3>My enrolled journeys</h3>{enrollments.map(renderEnrollment)}</div>}
     <div className="journey-tabs" role="group" aria-label="Reading track">{(["all","group","individual"] as const).map(t=><button key={t} type="button" aria-pressed={track===t} onClick={()=>{setTrack(t);setChoice(null)}}>{t==="all"?"All journeys":t==="group"?"Group reading":"Individual reading"}</button>)}</div>
     {track!=="individual"&&<div className="journey-track"><h3>Group reading</h3><p className="journey-muted">Shared start dates, scheduled readings and active team accountability.</p>
-      {groupState==="loading"?<p>Loading published schedules…</p>:groupState==="error"?<p className="journey-alert">Group schedules are currently unavailable. Please check again later.</p>:groups.length===0?<div className="journey-empty"><h4>No group schedules have been published yet.</h4><p>Check back for the next group journey. You can begin an individual reading plan meanwhile.</p></div>:<div className="journey-card-grid">{[...groups].sort((a,b)=>{const rank: Record<string,number>={ "In progress":0, "Upcoming":1, "Completed":2 };return rank[groupStatus(a).state]-rank[groupStatus(b).state]||a.startDate.localeCompare(b.startDate)}).map(g=>{
+      {groupState==="loading"?<p>Loading published schedules…</p>:groupState==="error"?<p className="journey-alert">Group schedules are currently unavailable. Please check again later.</p>:groups.length===0?<div className="journey-empty"><h4>{incompleteGroups>0?"A group schedule is being prepared.":"No group schedules have been published yet."}</h4><p>{incompleteGroups>0?"A published group has missing or invalid schedule details. Registration will appear when its schedule is complete.":"Check back for the next group journey. You can begin an individual reading plan meanwhile."}</p></div>:<div className="journey-card-grid">{[...groups].sort((a,b)=>{const rank: Record<string,number>={ "In progress":0, "Upcoming":1, "Completed":2 };return rank[groupStatus(a).state]-rank[groupStatus(b).state]||a.startDate.localeCompare(b.startDate)}).map(g=>{
         const status=groupStatus(g);const enrolled=enrollments.find(e=>e.groupId===g.id);
         return <article className="journey-plan-card" key={g.id}><div className="journey-image"/><div className="journey-plan-body"><div className="journey-tags"><span>{status.state}</span><span>{status.open?"Registration open":"Registration closed"}</span></div><h4>{g.title}</h4><p>{g.description||"Chronological Old Testament reading with team accountability."}</p><p><strong>{displayDate(g.startDate)} – {displayDate(status.end)}</strong><br/>{TOTAL_DAYS} reading days · {g.timeZone}</p>{g.orientationDate&&<p><strong>Orientation:</strong> {displayDate(g.orientationDate)}</p>}{status.state!=="Completed"&&<p><strong>Registration {status.open?"closes":"window ends"}:</strong> {new Intl.DateTimeFormat("en-CA",{timeZone:g.timeZone,month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(g.registrationClosesAt.toMillis()))}</p>}{g.meetingNotes&&<p>{g.meetingNotes}</p>}
           {status.state!=="Upcoming"&&<><p><strong>Group: Day {status.due}/{TOTAL_DAYS}</strong>{status.catchUp?" · Catch-up day":""}</p><progress max={TOTAL_DAYS} value={status.due}/></>}{enrolled&&<p>My progress: {enrolled.completedDays}/{TOTAL_DAYS} days</p>}
