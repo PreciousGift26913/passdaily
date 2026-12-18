@@ -307,32 +307,55 @@
 @media(max-width:620px){.account-page{padding:16px 6vw 45px}.account-page>header{margin-bottom:32px}.account-page>header img{width:124px;height:76px}.account-card{padding:30px 24px}}
 
 
-/* Wide transparent PASS Daily flame, Bible and wordmark */
+/* Transparent PASS Daily logo, integrated with the photography-led header. */
+.home-site-header {
+  background:linear-gradient(105deg,rgba(208,224,190,.94),rgba(225,234,206,.89) 58%,rgba(193,214,175,.92));
+  border-bottom:1px solid rgba(71,110,74,.16);
+  backdrop-filter:blur(9px);
+}
+.home-site-header:not(.is-scrolled)::after {
+  content:"";
+  position:absolute;
+  top:100%;left:0;right:0;height:22px;
+  background:linear-gradient(to bottom,rgba(208,224,190,.22),transparent);
+  pointer-events:none;
+}
+.home-site-header.is-scrolled {
+  background:rgba(223,234,209,.98);
+  border-bottom-color:#c6d6bb;
+  box-shadow:0 5px 24px rgba(26,48,33,.08);
+}
 .home-site-header .brand,
 .home-site-header.is-scrolled .brand {
-  flex: 0 0 auto;
-  min-width: 0;
-  padding: 9px 13px;
-  background: #fbfaf6;
-  border: 1px solid rgba(255,255,255,.75);
-  border-radius: 10px;
-  box-shadow: 0 4px 18px rgba(15,35,22,.10);
+  flex:0 0 auto;min-width:0;margin:0;padding:0;
+  background:transparent;border:0;border-radius:0;box-shadow:none;
 }
 .home-site-header .brand-logo {
-  width: clamp(180px, 19vw, 248px);
-  height: auto;
-  aspect-ratio: 2048 / 682;
-  object-fit: contain;
+  width:clamp(180px,19vw,248px);
+  height:auto;aspect-ratio:2048/682;object-fit:contain;
 }
-.home-site-header nav {min-width:0; gap:clamp(12px,2vw,26px); white-space:nowrap; overflow-x:auto;}
-.account-page > header img {display:block; width: min(240px, 48vw); height:auto; object-fit:contain;}
-.word-header .brand-logo {width: min(220px, 48vw); height:auto; object-fit:contain;}
-.ot-header-brand img {width:min(200px, 44vw); height:auto; object-fit:contain;}
-.footer-brand .brand-logo {width: min(250px, 76vw); height:auto; object-fit:contain; background:#fbfaf6; border-radius:8px; padding:12px 15px;}
-@media(max-width: 620px) {
-  .home-site-header {flex-direction:column; align-items:center; gap:8px; padding:9px 4vw 7px;}
-  .home-site-header .brand, .home-site-header.is-scrolled .brand {padding:6px 10px;}
+.home-site-header nav,.home-site-header.is-scrolled nav {
+  min-width:0;gap:clamp(12px,2vw,26px);white-space:nowrap;overflow-x:auto;
+  color:#203f2c;text-shadow:none;
+}
+.home-site-header nav a:hover,.home-site-header.is-scrolled nav a:hover{color:#557e44;}
+.home-site-header .nav-cta,.home-site-header.is-scrolled .nav-cta{color:#203f2c;border-color:#779a6b;}
+.account-page > header img {display:block;width:min(240px,48vw);height:auto;object-fit:contain;}
+.word-header .brand-logo {width:min(220px,48vw);height:auto;object-fit:contain;}
+.ot-header-brand img {width:min(200px,44vw);height:auto;object-fit:contain;}
+/* Keep the original green wordmark readable without a separate footer logo panel. */
+main:has(> .home-site-header) > footer {
+  background:linear-gradient(120deg,#d9e7cc,#c5d9b5);
+  color:#203f2c;
+}
+main:has(> .home-site-header) > footer small{color:#49634c;}
+.footer-brand .brand-logo {
+  width:min(250px,76vw);height:auto;object-fit:contain;
+  background:transparent;border-radius:0;padding:0;
+}
+@media(max-width:620px) {
+  .home-site-header {flex-direction:column;align-items:center;gap:8px;padding:12px 4vw 7px;}
   .home-site-header .brand-logo {width:188px;}
-  .home-site-header nav {width:100%; max-width:100%; padding:4px 0 7px; gap:16px;}
+  .home-site-header nav {width:100%;max-width:100%;padding:4px 0 7px;gap:16px;}
   .hero {padding-top:185px;}
 }
