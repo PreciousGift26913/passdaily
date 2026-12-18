@@ -359,3 +359,38 @@ main:has(> .home-site-header) > footer small{color:#49634c;}
   .home-site-header nav {width:100%;max-width:100%;padding:4px 0 7px;gap:16px;}
   .hero {padding-top:185px;}
 }
+
+/* Homepage: a single full-bleed photograph, with no separate navigation background before scrolling. */
+.home-site-header:not(.is-scrolled) {
+  background:transparent;
+  border-bottom-color:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.home-site-header:not(.is-scrolled)::after {display:none}
+.hero {
+  background-image:linear-gradient(90deg,rgba(246,247,231,.66) 0%,rgba(246,247,231,.36) 38%,rgba(246,247,231,0) 73%),url('/passdaily-hero.webp');
+  background-size:cover;background-position:center center;color:#203f2c;
+}
+.hero-copy {max-width:min(660px,52vw)}
+.hero .eyebrow {color:#426b50}
+.hero h1 {color:#203f2c;font-size:clamp(48px,5.6vw,78px)}
+.hero h1 em {color:#52794e}
+.hero-intro {color:#344c3b;max-width:560px}
+.hero-note {color:#405b43}
+.hero .button-primary {background:#335b3c;color:#fff}
+.hero .button-primary:hover {background:#25452f}
+.hero .text-link {color:#203f2c}
+@media(max-width:900px) {
+  .hero-copy {max-width:65vw}
+  .home-site-header nav {font-size:12px}
+}
+@media(max-width:620px) {
+  .hero-copy {max-width:100%}
+  .hero {
+    background-image:linear-gradient(180deg,rgba(248,249,237,.12) 0%,rgba(248,249,237,.82) 27%,rgba(248,249,237,.90) 61%,rgba(248,249,237,.18) 100%),url('/passdaily-hero.webp');
+    background-position:62% center;padding-top:185px;
+  }
+  .hero h1 {font-size:clamp(40px,10vw,48px)}
+  .home-site-header nav {font-size:11px}
+}
