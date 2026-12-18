@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Provider = "youversion" | "ao";
 type Translation = {
@@ -12,7 +12,32 @@ type Translation = {
   attribution?: string;
   licenseUrl?: string;
 };
-type Book = { id: string; title: string; chapters: number };
+type Book = { id: string; title: string; chapters: number; abbreviation?: string };
+type PassageSelection = { bookId: string; chapter: number; first?: number; last?: number };
+const bookAliases: Record<string,string[]> = {
+ GEN:["gen","ge"], EXO:["ex","exod"], LEV:["lev"], NUM:["num"], DEU:["deut","dt"], JOS:["josh"], JDG:["judg"], RUT:["ruth"],
+ "1SA":["1sam","1sa"],"2SA":["2sam","2sa"],"1KI":["1kings","1kgs","1ki"],"2KI":["2kings","2kgs","2ki"],"1CH":["1chron","1chr"],"2CH":["2chron","2chr"],
+ PSA:["ps","psalm","psalms"], PRO:["prov"], ECC:["eccl"], SNG:["songofsolomon","songofsongs","song","sos"], ISA:["isa"], JER:["jer"], LAM:["lam"], EZK:["ezek"], DAN:["dan"],
+ MAT:["matt","mt"], MRK:["mark","mk"], LUK:["luke","lk"], JHN:["john","jn","joh"], ACT:["acts"], ROM:["rom"], "1CO":["1cor","1corinthians"],"2CO":["2cor","2corinthians"],
+ GAL:["gal"], EPH:["eph"], PHP:["phil","php"], COL:["col"],"1TH":["1thess"],"2TH":["2thess"],"1TI":["1tim"],"2TI":["2tim"], PHM:["philem"], HEB:["heb"], JAS:["james","jas"],"1PE":["1pet"],"2PE":["2pet"],"1JN":["1john","1jn"],"2JN":["2john","2jn"],"3JN":["3john","3jn"], REV:["rev","revelation"]
+};
+const normalizeBook=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]/g,"");
+function parseReference(value:string,books:Book[]):PassageSelection|null{
+ const m=value.trim().match(/^(.+?)\s*(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?$/i);
+ if(!m)return null;
+ const term=normalizeBook(m[1]);
+ const matches=books.filter(b=>[b.title,b.id,b.abbreviation||"",...(bookAliases[b.id.toUpperCase()]||[])].some(a=>normalizeBook(a)===term));
+ if(matches.length!==1)return null;
+ const chapter=Number(m[2]),first=m[3]?Number(m[3]):undefined,last=m[4]?Number(m[4]):first;
+ if(chapter<1||chapter>matches[0].chapters||(first!==undefined&&(first<1||!last||last<first||last>200)))return null;
+ return {bookId:matches[0].id,chapter,first,last};
+}
+function parseUsfm(value:string,books:Book[]):PassageSelection|null{
+ const m=value.match(/^([A-Z0-9]{3})\.(\d+)(?:\.(\d+)(?:-(\d+))?)?$/i);
+ if(!m)return null;
+ return parseReference(m[1]+" "+m[2]+(m[3]?":"+m[3]+(m[4]?"-"+m[4]:""):""),books);
+}
+
 type AoContentItem = {
   type: string;
   number?: number;
@@ -35,6 +60,18 @@ export default function PassDailyBibleReader() {
   const [loadingBooks, setLoadingBooks] = useState(false);
   const [loadingChapter, setLoadingChapter] = useState(false);
   const [error, setError] = useState("");
+  const [versionQuery,setVersionQuery]=useState("");
+  const [scriptureQuery,setScriptureQuery]=useState("");
+  const [verseRange,setVerseRange]=useState<{first:number;last:number}|null>(null);
+  const [searchResults,setSearchResults]=useState<string[]>([]);
+  const [searchMessage,setSearchMessage]=useState("");
+  const [searchBusy,setSearchBusy]=useState(false);
+  const [searchToken,setSearchToken]=useState("");
+  const [submittedQuery,setSubmittedQuery]=useState("");
+  const searchRequest=useRef<AbortController|null>(null);
+  const locationRef=useRef({bookId,chapterNumber});
+  locationRef.current={bookId,chapterNumber};
+  const filteredTranslations=useMemo(()=>{const term=versionQuery.trim().toLowerCase();return translations.filter(t=>!term||[t.title,t.abbreviation,t.id].some(v=>String(v).toLowerCase().includes(term)))},[translations,versionQuery]);
 
   const selectedTranslation = useMemo(
     () => translations.find((item) => item.key === selectedKey),
@@ -130,6 +167,7 @@ export default function PassDailyBibleReader() {
     if (!selectedTranslation) return;
     let active = true;
     setLoadingBooks(true);
+    setBooks([]);
     setError("");
     setChapterData(null);
     setYvPassage(null);
@@ -148,6 +186,7 @@ export default function PassDailyBibleReader() {
           nextBooks = (payload.books || []).map((item: any) => ({
             id: item.id,
             title: item.title || item.full_title || item.id,
+            abbreviation: item.abbreviation,
             chapters: (item.chapters || []).length,
           }));
         } else {
@@ -157,15 +196,18 @@ export default function PassDailyBibleReader() {
           nextBooks = (payload.books || []).map((item: any) => ({
             id: item.id,
             title: item.commonName || item.name || item.id,
+            abbreviation: item.abbreviation,
             chapters: item.numberOfChapters || 1,
           }));
         }
         if (!active) return;
         setBooks(nextBooks);
-        const preferredBook = nextBooks.find((item) => item.id === "JHN") || nextBooks[0];
+        const previous=locationRef.current;
+        const preferredBook = nextBooks.find((item) => item.id === previous.bookId) || nextBooks.find((item) => item.id === "JHN") || nextBooks[0];
         if (preferredBook) {
           setBookId(preferredBook.id);
-          setChapterNumber(preferredBook.id === "JHN" && preferredBook.chapters >= 3 ? 3 : 1);
+          setChapterNumber(preferredBook.id===previous.bookId?Math.min(previous.chapterNumber,preferredBook.chapters):1);
+          if(preferredBook.id!==previous.bookId)setVerseRange(null);
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Unable to load Bible books.");
@@ -180,7 +222,7 @@ export default function PassDailyBibleReader() {
   const selectedBook = books.find((item) => item.id === bookId);
 
   useEffect(() => {
-    if (!selectedTranslation || !selectedBook) return;
+    if (!selectedTranslation || !selectedBook || loadingBooks) return;
     let active = true;
     setLoadingChapter(true);
     setError("");
@@ -192,7 +234,7 @@ export default function PassDailyBibleReader() {
       try {
         if (translation.provider === "youversion") {
           if (!appKey) throw new Error("The YouVersion connection is not configured.");
-          const passageId = `${bookId}.${chapterNumber}`;
+          const passageId = `${bookId}.${chapterNumber}`+(verseRange?`.`+verseRange.first+(verseRange.last!==verseRange.first?"-"+verseRange.last:""):"");
           const response = await fetch(
             `${YV_API}/bibles/${translation.id}/passages/${encodeURIComponent(passageId)}?format=html&include_headings=true&include_notes=true`,
             { headers: { "X-YVP-App-Key": appKey } },
@@ -214,7 +256,7 @@ export default function PassDailyBibleReader() {
     }
     loadChapter();
     return () => { active = false; };
-  }, [selectedTranslation, selectedBook, bookId, chapterNumber, appKey]);
+  }, [selectedTranslation, selectedBook, bookId, chapterNumber, appKey, verseRange, loadingBooks]);
 
   useEffect(() => {
     if (!appKey || typeof document === "undefined") return;
@@ -247,6 +289,48 @@ export default function PassDailyBibleReader() {
   function changeChapter(next: number) {
     if (!selectedBook || next < 1 || next > selectedBook.chapters) return;
     setChapterNumber(next);
+    setVerseRange(null);
+  }
+
+  function goToPassage(p:PassageSelection){
+    setBookId(p.bookId);setChapterNumber(p.chapter);setVerseRange(p.first&&p.last?{first:p.first,last:p.last}:null);
+    setSearchResults([]);setSearchToken("");setSearchMessage("");
+  }
+  function changeVersion(key:string){
+    searchRequest.current?.abort();setSelectedKey(key);setSearchResults([]);setSearchMessage("");setSearchToken("");setSearchBusy(false);setVersionQuery("");
+  }
+  async function searchScripture(more=false){
+    const q=(more?submittedQuery:scriptureQuery).trim();
+    if(!q||!selectedTranslation||loadingBooks)return;
+    if(!more){
+      searchRequest.current?.abort();setSearchBusy(false);setSearchResults([]);setSearchToken("");setSearchMessage("");setSubmittedQuery(q);
+      const direct=parseReference(q,books);
+      if(direct){goToPassage(direct);return;}
+      if(selectedTranslation.provider==="ao"){
+        const items=(chapterData?.chapter?.content||[]) as AoContentItem[];
+        const results=items.filter(i=>i.type==="verse"&&i.number&&(i.content||[]).map(p=>typeof p==="string"?p:"text" in p?p.text||"":"").join("").toLowerCase().includes(q.toLowerCase())).map(i=>bookId+"."+chapterNumber+"."+i.number);
+        setSearchResults(results);setSearchMessage(results.length?"Matches in the current chapter.":"No matches in this chapter. Select a YouVersion edition for a whole-Bible search.");return;
+      }
+    }
+    if(!appKey||selectedTranslation.provider!=="youversion")return;
+    const controller=new AbortController();searchRequest.current?.abort();searchRequest.current=controller;
+    setSearchBusy(true);
+    try{
+      const params=new URLSearchParams({query:q,bible_id:String(selectedTranslation.id),page_size:"15"});
+      if(more&&searchToken)params.set("page_token",searchToken);
+      const response=await fetch(YV_API+"/search-verses?"+params,{headers:{"X-YVP-App-Key":appKey},signal:controller.signal});
+      if(!response.ok)throw Error("Search is temporarily unavailable for this edition. Try another version or enter a book, chapter and verse.");
+      const data=await response.json();
+      if(controller.signal.aborted)return;
+      const refs=(Array.isArray(data.verses)?data.verses:[]).map((v:{reference?:string})=>v.reference).filter((v:unknown):v is string=>typeof v==="string");
+      setSearchResults(prev=>Array.from(new Set(more?[...prev,...refs]:refs)));setSearchToken(data.next_page_token||"");setSearchMessage(refs.length?"Select a result to read the passage.":more?"No more results.":"No matching passages were returned.");
+    }catch(err){if(!controller.signal.aborted)setSearchMessage(err instanceof Error?err.message:"Scripture search is temporarily unavailable.");}
+    finally{if(!controller.signal.aborted)setSearchBusy(false);}
+  }
+  function friendlyReference(ref:string){
+    const [id,chapter,verse]=ref.split(".");
+    const name=books.find(b=>b.id.toUpperCase()===id.toUpperCase())?.title||id;
+    return name+" "+chapter+(verse?":"+verse:"");
   }
 
   return (
@@ -255,21 +339,24 @@ export default function PassDailyBibleReader() {
       <div className="pass-reader-toolbar">
         <label>
           <span>Bible translation</span>
-          <select value={selectedKey} onChange={(event) => setSelectedKey(event.target.value)} disabled={loadingVersions}>
-            {translations.map((item) => (
+          <input type="search" aria-label="Search Bible translations" placeholder="Find a version (NIV, KJV…)" value={versionQuery} onChange={e=>setVersionQuery(e.target.value)} disabled={loadingVersions}/>
+          <select aria-label="Choose Bible translation" value={selectedKey} onChange={(event) => changeVersion(event.target.value)} disabled={loadingVersions}>
+            {selectedTranslation&&!filteredTranslations.some(t=>t.key===selectedKey)&&<option value={selectedKey}>{selectedTranslation.abbreviation} — {selectedTranslation.title} (current)</option>}
+            {filteredTranslations.map((item) => (
               <option key={item.key} value={item.key}>{item.abbreviation} — {item.title}</option>
             ))}
           </select>
+          {versionQuery&&!filteredTranslations.length&&<small>No available translation matches this search.</small>}
         </label>
         <label>
           <span>Book</span>
-          <select value={bookId} onChange={(event) => { setBookId(event.target.value); setChapterNumber(1); }} disabled={loadingBooks || books.length === 0}>
+          <select value={bookId} onChange={(event) => { setBookId(event.target.value); setChapterNumber(1); setVerseRange(null); }} disabled={loadingBooks || books.length === 0}>
             {books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select>
         </label>
         <label className="pass-chapter-select">
           <span>Chapter</span>
-          <select value={chapterNumber} onChange={(event) => setChapterNumber(Number(event.target.value))} disabled={!selectedBook}>
+          <select value={chapterNumber} onChange={(event) => {setChapterNumber(Number(event.target.value));setVerseRange(null)}} disabled={!selectedBook}>
             {Array.from({ length: selectedBook?.chapters || 1 }, (_, index) => index + 1).map((number) => (
               <option key={number} value={number}>{number}</option>
             ))}
@@ -277,12 +364,18 @@ export default function PassDailyBibleReader() {
         </label>
       </div>
 
+      <form className="pass-scripture-search" onSubmit={e=>{e.preventDefault();void searchScripture()}}>
+        <label htmlFor="scripture-search">Search Scripture</label>
+        <div><input id="scripture-search" type="search" placeholder="John 3:16 or be still and know" maxLength={100} value={scriptureQuery} onChange={e=>{searchRequest.current?.abort();setScriptureQuery(e.target.value);setSearchResults([]);setSearchToken("");setSearchMessage("");setSearchBusy(false)}}/><button type="submit" disabled={searchBusy||loadingBooks||!scriptureQuery.trim()||!selectedTranslation}>{searchBusy?"Searching…":"Search"}</button></div>
+        <small>{selectedTranslation?.provider==="ao"?"Reference lookup or search text in the current chapter. For whole-Bible search, choose a YouVersion edition.":"Search a reference, verse, phrase or topic in the selected YouVersion translation."}</small>
+      </form>
+      {(searchMessage||searchResults.length>0)&&<div className="pass-scripture-results" aria-live="polite"><p>{searchMessage}</p><div>{searchResults.map(ref=><button key={ref} type="button" onClick={()=>{const p=parseUsfm(ref,books);if(p)goToPassage(p);else setSearchMessage("This result is not supported in the selected edition.")}}>{friendlyReference(ref)}</button>)}</div>{searchToken&&<button type="button" className="pass-more-results" onClick={()=>void searchScripture(true)} disabled={searchBusy}>Load more results</button>}</div>}
       <div className="pass-reader-reading-area">
         <div className="pass-reader-navigation">
           <button type="button" onClick={() => changeChapter(chapterNumber - 1)} disabled={!selectedBook || chapterNumber <= 1}>← Previous</button>
           <div>
             <p className="eyebrow">READ THE WORD</p>
-            <h3>{selectedBook?.title || "Preparing your Bible"} {selectedBook ? chapterNumber : ""}</h3>
+            <h3>{selectedBook?.title || "Preparing your Bible"} {selectedBook ? chapterNumber : ""}{verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"–"+verseRange.last:""):""}</h3>{verseRange&&<button type="button" onClick={()=>setVerseRange(null)}>Show whole chapter</button> }
           </div>
           <button type="button" onClick={() => changeChapter(chapterNumber + 1)} disabled={!selectedBook || chapterNumber >= selectedBook.chapters}>Next →</button>
         </div>
@@ -299,6 +392,7 @@ export default function PassDailyBibleReader() {
         {!loadingChapter && chapterData?.chapter?.content && selectedTranslation?.provider === "ao" && (
           <div className="pass-ao-content">
             {(chapterData.chapter.content as AoContentItem[]).map((item, index) => {
+              if(verseRange&&(item.type!=="verse"||!item.number||item.number<verseRange.first||item.number>verseRange.last))return null;
               if (item.type === "heading") return <h4 className="pass-ao-heading" key={index}>{(item.content || []).join(" ")}</h4>;
               if (item.type === "line_break") return <div className="pass-ao-paragraph-break" key={index} />;
               if (item.type === "verse") return (

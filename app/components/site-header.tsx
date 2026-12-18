@@ -31,7 +31,7 @@ export default function SiteHeader() {
 
   const [progress,setProgress]=useState<number|null>(null);
   useEffect(()=>{setProgress(null);if(!user)return;try{return onSnapshot(collection(getFirebaseDb(),"users",user.uid,"enrollments"),s=>{const records=s.docs.map(d=>d.data()).filter(d=>d.planId==="old-testament");const e=records.find(d=>d.mode==="individual")||records[0];setProgress(e&&Number.isInteger(e.completedDays)?e.completedDays:null)},()=>setProgress(null));}catch{}},[user]);
-  const displayName = user?.displayName?.trim().split(/\s+/)[0];
+
 
   return (
     <header className={"site-header home-site-header" + (scrolled ? " is-scrolled" : "")}>
@@ -44,13 +44,12 @@ export default function SiteHeader() {
         <a href="#discipleship">Discipleship</a>
         <a href="#prayer">Prayer</a>
         <a href="#community">Community</a>
-        <Link href="/account">My Growth</Link>
         {user ? (
           <Link className="nav-cta" href="/account">
-            {displayName ? `Welcome, ${displayName}` : "My account"} {progress!==null&&<small className="nav-reading-progress">{progress}/{TOTAL_DAYS} days</small>}
+            {user.displayName?.trim() || "My Growth"} {progress!==null&&<small className="nav-reading-progress">{progress}/{TOTAL_DAYS} days</small>}
           </Link>
         ) : (
-          <Link className="nav-cta" href="/account/sign-in">Sign in</Link>
+          <><Link href="/account">My Growth</Link><Link className="nav-cta" href="/account/sign-in">Sign in</Link></>
         )}
       </nav>
     </header>

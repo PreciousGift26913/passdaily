@@ -435,3 +435,17 @@ footer.pass-brand-footer small{color:#49634c!important}
 @media(max-width:700px){.journey-hub{padding:40px 5vw}.journey-card-grid{grid-template-columns:1fr}.journey-hub-heading,.journey-enrollment{align-items:flex-start;flex-direction:column}.journey-enrollment>div{width:100%}.journey-plan-body{padding:18px}.journey-tabs button{padding:9px 13px}.account-page>.pass-brand-footer{margin:45px -6vw -45px}}
 
 .journey-enrollment .journey-consent{display:flex;gap:7px;align-items:center;font-size:12px;color:#526258;margin-top:6px}.journey-enrollment .journey-consent input{accent-color:#426b50}
+/* Search available translations and Scripture without leaving the reading space. */
+.pass-reader-toolbar input[type=search],.pass-scripture-search input{width:100%;min-height:44px;padding:10px 12px;background:#fff;border:1px solid #dce5db;border-radius:4px;color:#20362b;font:inherit;font-size:13px}
+.pass-scripture-search{display:grid;gap:8px;padding:16px 20px;background:#f7f8f4;border-bottom:1px solid var(--line)}
+.pass-scripture-search label{font-size:12px;font-weight:700;color:#426b50}
+.pass-scripture-search>div{display:flex;gap:8px}
+.pass-scripture-search button,.pass-scripture-results button{background:#426b50;color:#fff;border:0;padding:10px 18px;font:inherit;font-size:13px;font-weight:600;border-radius:4px;cursor:pointer}
+.pass-scripture-search button:disabled,.pass-scripture-results button:disabled{opacity:.6;cursor:default}
+.pass-scripture-search small,.pass-reader-toolbar small{color:#68766c;font-size:11px}
+.pass-scripture-results{padding:14px 20px;background:#eaf0e6;border-bottom:1px solid var(--line);font-size:13px}
+.pass-scripture-results>div{display:flex;flex-wrap:wrap;gap:8px}
+.pass-scripture-results button{background:#fff;color:#31583a;border:1px solid #cbdcc7;padding:8px 13px}
+.pass-scripture-results .pass-more-results{margin-top:10px}
+.home-site-header .nav-cta{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:620px){.pass-scripture-search,.pass-scripture-results{padding:12px}.pass-scripture-search button{padding:9px 13px}}

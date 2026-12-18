@@ -102,3 +102,20 @@ Proposed private hierarchy (admin-only until scoped rules and server validation 
 - `groups/{groupId}/followups/{followupId}`: scoped reader UID, assigned leader, status, next check-in date, minimal private notes.
 
 Hierarchy: Director > platoon leader (3–4 batches) > batch leader (3–5 teams) > team leader > members (Wisdom, Calvary, Favour, Goshen, Marvelous, etc.). Allow an initial small programme with team-only leadership; do not force intermediate levels. Use server-only authorization and minimize data shared with leaders. Reports calculate schedule due vs completed days, exclude catch-up days, and aggregate upward. Private reflections are excluded. Email opt-in is not phone consent; collect separate consent and contact details before personal calls. Automated email and escalations need a scheduler, delivery provider, deduplication, unsubscribe/preferences, and budget review.
+
+
+### Confirmed first group: December 21, 2026
+
+Create the following Firestore document as administrator; this is a deployment checklist, not an automatically created document. Collection `groups`, ID `ot-2026-12-21`.
+- planId (string): old-testament
+- title (string): Old Testament Chronological Group Journey
+- published (boolean): true
+- registrationOpen (boolean): true
+- startDate (string): 2026-12-21
+- orientationDate (string): 2026-12-20
+- timeZone (string): America/Toronto
+- registrationOpensAt (timestamp): 2026-12-18 00:00 EST = 2026-12-18T05:00:00Z
+- registrationClosesAt (timestamp): 2026-12-21 00:00 EST = 2026-12-21T05:00:00Z
+- description (string): Read the Old Testament chronologically, six reading days per week, with a weekly pause and catch-up day and team-based accountability.
+
+Expected final reading day: July 27, 2027, under the current 188-day schedule with one catch-up day after every six reading days. No orientation time or private joining link is assumed. Registration closes before the first reading day.
