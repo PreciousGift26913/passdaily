@@ -22,9 +22,8 @@ function friendlyError(error: unknown) {
     case "auth/invalid-email": return "Please enter a valid email address.";
     case "auth/weak-password": return "Please choose a stronger password with at least 8 characters.";
     case "auth/invalid-credential": return "The email address or password is incorrect. Please try again.";
-    case "auth/too-many-requests": return "There have been too many attempts. Please wait a little and try again.";
-    case "auth/network-request-failed": return "We couldn't connect. Check your internet connection and try again.";
     case "auth/too-many-requests": return "Too many requests. Please wait a little before trying again.";
+    case "auth/network-request-failed": return "We couldn't connect. Check your internet connection and try again.";
     default: return error instanceof Error ? error.message : "Something went wrong. Please try again.";
   }
 }
