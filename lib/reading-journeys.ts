@@ -41,3 +41,20 @@ export function groupStatus(g: GroupEdition, now = new Date()) {
   return { state, due, end, open, catchUp: state === "In progress" && due>0 && dateForDay(g.startDate,due)!==date };
 }
 export function displayDate(date: string) { return new Intl.DateTimeFormat("en-CA",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(date+"T00:00:00Z")); }
+
+/** All completed weeks plus the next week; future reading assignments stay hidden. */
+export function unlockedWeek(completedDays: number) {
+  return planDays[Math.max(0, Math.min(planDays.length - 1, (Number.isFinite(completedDays) ? Math.floor(completedDays) : 0)))].week;
+}
+
+/** Orientation is a calendar date; accept ISO dates and Firestore timestamps. */
+export function orientationDateFor(value: unknown, zone: string): string | undefined {
+  if (validDate(value)) return value;
+  if (value && typeof value === "object" && "toDate" in value && typeof value.toDate === "function") {
+    try {
+      const date = value.toDate();
+      if (date instanceof Date && Number.isFinite(date.getTime())) return dateInZone(date, zone);
+    } catch { /* invalid or unavailable orientation date */ }
+  }
+  return undefined;
+}

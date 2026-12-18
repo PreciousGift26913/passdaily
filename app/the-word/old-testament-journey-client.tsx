@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { milestoneAfterDay, planDays, weekThemes } from "./old-testament-plan";
+import { unlockedWeek } from "../../lib/reading-journeys";
 import BrandFooter from "../components/brand-footer";
 import ReaderAccountLink from "../components/reader-account-link";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
@@ -38,15 +39,20 @@ export default function OldTestamentJourneyClient() {
           selectedWeek: Number(parsed.selectedWeek) || 1,
           selectedDay: Number(parsed.selectedDay) || 1,
         });
-        const restoredDay = planDays.find((day) => day.day === Number(parsed.selectedDay));
+        const availableWeek = unlockedWeek(sequentialCompletions.length);
+        const restoredDay = planDays.find((day) => day.day === Number(parsed.selectedDay) && day.week <= availableWeek);
         const restoredWeek = Number(parsed.selectedWeek);
         if (restoredDay) {
           setSelectedDay(restoredDay.day);
           setSelectedWeek(restoredDay.week);
-        } else if (restoredWeek >= 1 && restoredWeek <= 32) {
+        } else if (restoredWeek >= 1 && restoredWeek <= availableWeek) {
           setSelectedWeek(restoredWeek);
           const firstDay = planDays.find((day) => day.week === restoredWeek);
           if (firstDay) setSelectedDay(firstDay.day);
+        } else {
+          const next = planDays[Math.min(sequentialCompletions.length, planDays.length - 1)];
+          setSelectedDay(next.day);
+          setSelectedWeek(next.week);
         }
       }
     } catch {
@@ -65,6 +71,8 @@ export default function OldTestamentJourneyClient() {
   let nextUnlockedDay = 1;
   while (nextUnlockedDay < 188 && completedDays.has(nextUnlockedDay)) nextUnlockedDay += 1;
   const completedCount = saved.completed.length;
+  const availableWeek = unlockedWeek(completedCount);
+  const nextDay = planDays.find((day) => day.day === currentDay.day + 1);
   const progress = Math.round((completedCount / planDays.length) * 100);
   const isCurrentDayComplete = completedDays.has(currentDay.day);
   const isLocked = currentDay.day > nextUnlockedDay;
@@ -85,7 +93,7 @@ export default function OldTestamentJourneyClient() {
 
   function chooseWeek(week: number) {
     const first = planDays.find((day) => day.week === week);
-    if (!first) return;
+    if (!first || week > availableWeek) return;
     setSelectedWeek(week);
     setSelectedDay(first.day);
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, selectedWeek: week, selectedDay: first.day })); } catch {}
@@ -93,7 +101,7 @@ export default function OldTestamentJourneyClient() {
 
   function chooseDay(dayNumber: number) {
     const day = planDays.find((item) => item.day === dayNumber);
-    if (!day) return;
+    if (!day || day.week > availableWeek) return;
     setSelectedDay(dayNumber);
     setSelectedWeek(day.week);
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, selectedWeek: day.week, selectedDay: dayNumber })); } catch {}
@@ -157,13 +165,13 @@ export default function OldTestamentJourneyClient() {
         <div className="ot-week-picker">
           <label htmlFor="ot-week-select">Choose a week</label>
           <select id="ot-week-select" value={selectedWeek} onChange={(event) => chooseWeek(Number(event.target.value))}>
-            {Array.from({ length: 32 }, (_, index) => index + 1).map((week) => {
+            {Array.from({ length: availableWeek }, (_, index) => index + 1).map((week) => {
               const days = planDays.filter((day) => day.week === week);
               const done = days.filter((day) => completedDays.has(day.day)).length;
               return <option key={week} value={week}>Week {String(week).padStart(2, "0")} — {weekThemes[week]} ({done}/{days.length} complete)</option>;
             })}
           </select>
-          <p>Choose any week to review its readings and introductions. Future days remain locked until you complete the previous reading.</p>
+          <p>Completed weeks remain available for review. Complete every reading in the current week to unlock the next; future weeks are hidden.</p>
         </div>
       </section>
 
@@ -194,7 +202,7 @@ export default function OldTestamentJourneyClient() {
             {!isLocked && <div className="ot-complete-row"><button type="button" onClick={() => toggleComplete(currentDay.day)} className={isCurrentDayComplete ? "is-completed" : ""} disabled={isCurrentDayComplete && laterDayCompleted}>{isCurrentDayComplete ? (laterDayCompleted ? "✓ Completed — later days are already recorded" : "✓ Completed — mark as not completed") : "Mark this reading complete"}</button></div>}
             {isLocked && <div className="ot-locked-note"><strong>This reading is waiting for you.</strong><p>You can review the passage and introduction now. Complete the previous reading to unlock this day and its personal reflection space.</p></div>}
             {milestoneAfterDay[currentDay.day] && <div className="ot-milestone"><span>✦</span><div><strong>{milestoneAfterDay[currentDay.day]}</strong><p>A moment to celebrate steady commitment to the Word. Keep going, one day at a time.</p></div></div>}
-            <div className="ot-day-navigation"><button type="button" onClick={() => moveDay(-1)} disabled={currentDay.day === 1}>← Previous day</button><button type="button" onClick={() => moveDay(1)} disabled={currentDay.day === 188}>Next day →</button></div>
+            <div className="ot-day-navigation"><button type="button" onClick={() => moveDay(-1)} disabled={currentDay.day === 1}>← Previous day</button><button type="button" onClick={() => moveDay(1)} disabled={!nextDay || nextDay.week > availableWeek}>Next day →</button></div>
           </article>
         </div>
       </section>

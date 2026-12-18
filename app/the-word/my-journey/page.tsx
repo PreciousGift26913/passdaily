@@ -4,7 +4,7 @@ import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { getFirebaseAuth,getFirebaseDb } from "../../../lib/firebase/client";
-import { dateForDay,displayDate,PLAN_ID,PLAN_TITLE,TOTAL_DAYS,today,validDate,validZone,type Enrollment } from "../../../lib/reading-journeys";
+import { dateForDay,displayDate,PLAN_ID,PLAN_TITLE,TOTAL_DAYS,today,validDate,validZone,orientationDateFor,unlockedWeek,type Enrollment } from "../../../lib/reading-journeys";
 import { planDays,weekThemes } from "../old-testament-plan";
 import BrandFooter from "../../components/brand-footer";
 import ReaderAccountLink from "../../components/reader-account-link";
@@ -21,6 +21,7 @@ export default function MyJourney(){
  const [selected,setSelected]=useState(0);
  const [busy,setBusy]=useState(false);
  const [reflection,setReflection]=useState("");
+ const [orientation,setOrientation]=useState<string|null>(null);
  useEffect(()=>{
    const key=new URLSearchParams(window.location.search).get("enrollment")||"";
    if(/^(individual-old-testament|group-[A-Za-z0-9_-]{1,120})$/.test(key))setId(key);
@@ -38,7 +39,23 @@ export default function MyJourney(){
      setLoading(false);
    },()=>{setError("Could not load your account-backed journey. Please try again later.");setLoading(false);});}catch{setError("Reading progress is unavailable.");setLoading(false);}
  },[user,id]);
- const current=planDays[Math.max(0,Math.min(TOTAL_DAYS-1,(selected||((enrollment?.completedDays||0)+1))-1))];
+ const groupId=enrollment?.mode==="group"?enrollment.groupId:"";
+ const groupZone=enrollment?.timeZone||"America/Toronto";
+ useEffect(()=>{
+   setOrientation(null);
+   if(!groupId)return;
+   try{return onSnapshot(doc(getFirebaseDb(),"groups",groupId),snapshot=>{
+     setOrientation(orientationDateFor(snapshot.data()?.orientationDate,groupZone)||null);
+   },()=>setOrientation(null));}catch{setOrientation(null);}
+ },[groupId,groupZone]);
+ const availableWeek=unlockedWeek(enrollment?.completedDays||0);
+ const availableDays=planDays.filter(d=>d.week<=availableWeek);
+ const current=availableDays[Math.max(0,Math.min(availableDays.length-1,(selected||((enrollment?.completedDays||0)+1))-1))];
+ const weekDays=availableDays.filter(d=>d.week===current.week);
+ function chooseDay(day:number){
+   if(!availableDays.some(d=>d.day===day))return;
+   setSelected(day);setNotice("");
+ }
  const reflectionKey=user&&id?"passdaily-reflection:"+user.uid+":"+id+":"+current.day:"";
  useEffect(()=>{setReflection("");if(reflectionKey)try{setReflection(localStorage.getItem(reflectionKey)||"")}catch{}},[reflectionKey]);
  const due=enrollment?planDays.filter(d=>dateForDay(enrollment.startDate,d.day)<=today(enrollment.timeZone)).length:0;
@@ -56,11 +73,11 @@ export default function MyJourney(){
  }
  return <main className="ot-journey-page cloud-journey"><header className="ot-journey-header"><a href="/" className="ot-header-brand"><img src={PASS_LOGO_DATA} alt="PASS Daily"/></a><div className="reading-header-links"><Link href="/the-word#journeys" className="ot-back-link">← Reading journeys</Link><ReaderAccountLink className="ot-back-link"/></div></header>
   <section className="cloud-reading-intro"><p className="eyebrow">MY READING JOURNEY</p><h1>{PLAN_TITLE}</h1>
-  {!authReady?<p>Checking your account…</p>:!user?<p><Link className="button button-primary" href={"/account/sign-in?next="+encodeURIComponent("/the-word/my-journey?enrollment="+id)}>Sign in to continue →</Link></p>:loading?<p>Loading your enrollment…</p>:error?<p role="alert">{error}</p>:enrollment&&<><p>{enrollment.mode==="group"?"Structured group reading":"Individual reading"} · Starts {displayDate(enrollment.startDate)}</p><div className="journey-enrollment"><div><strong>My progress: {enrollment.completedDays}/{TOTAL_DAYS} reading days</strong><progress max={TOTAL_DAYS} value={enrollment.completedDays}/></div>{enrollment.mode==="group"&&<strong>Group schedule: {due}/{TOTAL_DAYS} days</strong>}</div>{!started&&<p>Your scheduled start date has not arrived. You can preview readings below.</p>}{enrollment.mode==="group"&&due>enrollment.completedDays&&<p>You have {due-enrollment.completedDays} scheduled reading day(s) to complete. Take it one day at a time.</p>}</>}
+  {!authReady?<p>Checking your account…</p>:!user?<p><Link className="button button-primary" href={"/account/sign-in?next="+encodeURIComponent("/the-word/my-journey?enrollment="+id)}>Sign in to continue →</Link></p>:loading?<p>Loading your enrollment…</p>:error?<p role="alert">{error}</p>:enrollment&&<><p>{enrollment.mode==="group"?"Structured group reading":"Individual reading"} · Starts {displayDate(enrollment.startDate)}</p>{enrollment.mode==="group"&&<p><strong>Group orientation & training:</strong> {orientation?displayDate(orientation):"Check the group schedule for details."}</p>}<div className="journey-enrollment"><div><strong>My progress: {enrollment.completedDays}/{TOTAL_DAYS} reading days</strong><progress max={TOTAL_DAYS} value={enrollment.completedDays}/></div>{enrollment.mode==="group"&&<strong>Group schedule: {due}/{TOTAL_DAYS} days</strong>}</div>{!started&&<p>Your scheduled start date has not arrived. You can preview your available readings below.</p>}{enrollment.mode==="group"&&due>enrollment.completedDays&&<p>You have {due-enrollment.completedDays} scheduled reading day(s) to complete. Take it one day at a time.</p>}</>}
   </section>
-  {user&&enrollment&&!error&&<section className="cloud-reading-body"><div className="journey-schedule"><label>Choose reading day <select value={current.day} onChange={e=>{setSelected(Number(e.target.value));setNotice("")}}>{planDays.map(d=><option key={d.day} value={d.day}>Day {d.day} · {d.reading}{d.day<=enrollment.completedDays?" ✓":""}</option>)}</select></label></div><article className="ot-day-detail"><div className="ot-detail-topline"><span>WEEK {current.week} · DAY {current.day}</span><span>{current.day<=enrollment.completedDays?"COMPLETED":canComplete?"READY TO READ":"PREVIEW"}</span></div><h3>{current.title||weekThemes[current.week]}</h3>{enrollment.mode==="group"&&<p>Scheduled: {displayDate(dateForDay(enrollment.startDate,current.day))}</p>}<div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{current.reading}</strong><Link href="/the-word#reader">Open the Bible reader →</Link></div><div className="ot-introduction"><span className="ot-scripture-label">BEFORE YOU READ</span><p>{current.introduction||"Take a quiet moment to read the assigned passages thoughtfully. Notice what they reveal about God and how you can respond."}</p></div>
+  {user&&enrollment&&!error&&<section className="cloud-reading-body"><div className="journey-schedule"><label>Choose week <select value={current.week} onChange={e=>{const first=availableDays.find(d=>d.week===Number(e.target.value));if(first)chooseDay(first.day)}}>{Array.from({length:availableWeek},(_,i)=>i+1).map(w=><option key={w} value={w}>Week {w} — {weekThemes[w]} ({planDays.filter(d=>d.week===w&&d.day<=enrollment.completedDays).length}/{planDays.filter(d=>d.week===w).length} complete)</option>)}</select></label><label>Choose reading day <select value={current.day} onChange={e=>chooseDay(Number(e.target.value))}>{weekDays.map(d=><option key={d.day} value={d.day}>Day {d.day} · {d.reading}{d.day<=enrollment.completedDays?" ✓":""}</option>)}</select></label><p>{availableWeek<32?"Complete all the readings in your current week to unlock the next week. Completed weeks remain available for review.":"All 32 weeks are now available for review."}</p></div><article className="ot-day-detail"><div className="ot-detail-topline"><span>WEEK {current.week} · DAY {current.day}</span><span>{current.day<=enrollment.completedDays?"COMPLETED":canComplete?"READY TO READ":"PREVIEW"}</span></div><h3>{current.title||weekThemes[current.week]}</h3>{enrollment.mode==="group"&&<p>Scheduled: {displayDate(dateForDay(enrollment.startDate,current.day))}</p>}<div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{current.reading}</strong><Link href="/the-word#reader">Open the Bible reader →</Link></div><div className="ot-introduction"><span className="ot-scripture-label">BEFORE YOU READ</span><p>{current.introduction||"Take a quiet moment to read the assigned passages thoughtfully. Notice what they reveal about God and how you can respond."}</p></div>
   {(canComplete||current.day<=enrollment.completedDays)&&<div className="ot-godshot"><label htmlFor="cloud-godshot">YOUR GOD-SHOT (optional)</label><textarea id="cloud-godshot" rows={4} value={reflection} onChange={e=>setReflection(e.target.value)}/><div className="ot-reflection-actions"><span>Private on this device, not shared with leaders.</span><button type="button" onClick={()=>{try{localStorage.setItem(reflectionKey,reflection);setNotice("Reflection saved on this device.")}catch{setNotice("Reflection could not be saved.")}}}>Save reflection</button></div></div>}
-  <div className="ot-complete-row"><button type="button" disabled={!canComplete||busy} onClick={complete}>{busy?"Saving…":current.day<=enrollment.completedDays?"✓ Completed":canComplete?"Mark this reading complete":"Complete previous days or wait for the scheduled date"}</button></div>{notice&&<p role="status">{notice}</p>}<div className="ot-day-navigation"><button disabled={current.day===1} onClick={()=>{setSelected(current.day-1);setNotice("")}}>← Previous day</button><button disabled={current.day===TOTAL_DAYS} onClick={()=>{setSelected(current.day+1);setNotice("")}}>Next day →</button></div></article></section>}
+  <div className="ot-complete-row"><button type="button" disabled={!canComplete||busy} onClick={complete}>{busy?"Saving…":current.day<=enrollment.completedDays?"✓ Completed":canComplete?"Mark this reading complete":"Complete previous days or wait for the scheduled date"}</button></div>{notice&&<p role="status">{notice}</p>}<div className="ot-day-navigation"><button disabled={current.day===1} onClick={()=>chooseDay(current.day-1)}>← Previous day</button><button disabled={current.day===availableDays[availableDays.length-1].day} onClick={()=>chooseDay(current.day+1)}>Next day →</button></div></article></section>}
   <BrandFooter/>
  </main>
 }
