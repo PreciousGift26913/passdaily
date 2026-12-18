@@ -461,3 +461,21 @@ footer.pass-brand-footer small{color:#49634c!important}
 .pass-version-matches button span{grid-column:1/-1;font-size:12px;color:#526258}
 .pass-version-matches button small{grid-column:2;grid-row:1;font-size:10px;color:#68766c}
 @media(max-width:900px){.pass-version-picker{grid-column:1/-1}}
+
+/* Keep the greeting visible outside the horizontally scrolling navigation. */
+.reader-account-link{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;line-height:1.25;font-weight:700;font-size:13px;color:#254332}
+.reader-greeting{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.reader-account-link .nav-reading-progress{margin-top:3px;color:#426b50;font-size:10px}
+.home-site-header{gap:clamp(10px,2vw,25px)}
+.home-site-header>.reader-account-link{flex:0 0 auto;min-width:max-content;max-width:none;padding:8px 16px;overflow:visible}
+.home-site-header nav{flex:1;justify-content:flex-end}
+.reading-header-links{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.word-header>.reader-account-link,.reading-header-links>.reader-account-link{padding:8px 12px;border:1px solid #b5c7ad;border-radius:25px}
+@media(max-width:850px){
+.home-site-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 5vw}
+.home-site-header .brand{grid-row:1;grid-column:1}
+.home-site-header .brand-logo{width:min(188px,42vw)}
+.home-site-header>.reader-account-link{grid-row:1;grid-column:2;justify-self:end}
+.home-site-header nav{grid-row:2;grid-column:1/-1;width:100%;max-width:100%;justify-content:flex-start;padding:5px 0;overflow-x:auto}
+}
+@media(max-width:420px){.reader-greeting{max-width:110px}.home-site-header>.reader-account-link{padding:7px 10px}.reading-header-links>.reader-account-link{padding:6px 8px}}

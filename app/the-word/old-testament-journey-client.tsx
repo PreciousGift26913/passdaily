@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { milestoneAfterDay, planDays, weekThemes } from "./old-testament-plan";
 import BrandFooter from "../components/brand-footer";
+import ReaderAccountLink from "../components/reader-account-link";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
 
 const STORAGE_KEY = "passdaily-old-testament-journey-v1";
@@ -122,7 +123,7 @@ export default function OldTestamentJourneyClient() {
     <main className="ot-journey-page">
       <header className="ot-journey-header">
         <a href="/" className="ot-header-brand"><img src={PASS_LOGO_DATA} alt="PASS Daily" /><span>THE WORD</span></a>
-        <a href="/the-word" className="ot-back-link">← Back to The Word</a>
+        <div className="reading-header-links"><a href="/the-word" className="ot-back-link">← Back to The Word</a><ReaderAccountLink className="ot-back-link"/></div>
       </header>
 
       <section className="ot-journey-hero">

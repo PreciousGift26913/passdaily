@@ -4,18 +4,23 @@ import Link from "next/link";
 import JourneyHub from "../the-word/journey-hub";
 import BrandFooter from "../components/brand-footer";
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { onAuthStateChanged, signOut, updateProfile, type User } from "firebase/auth";
 import { getFirebaseAuth } from "../../lib/firebase/client";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
 
 export default function AccountPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [newName,setNewName]=useState("");
+  const [nameMessage,setNameMessage]=useState("");
+  const [savingName,setSavingName]=useState(false);
+  const [firstName,setFirstName]=useState("");
 
   useEffect(() => {
     try {
       return onAuthStateChanged(getFirebaseAuth(), (currentUser) => {
         setUser(currentUser && currentUser.emailVerified ? currentUser : null);
+        setFirstName(currentUser?.emailVerified?currentUser.displayName?.trim().split(/\s+/)[0]||"":"");
         setLoading(false);
       });
     } catch {
@@ -23,6 +28,14 @@ export default function AccountPage() {
     }
   }, []);
 
+  async function saveName(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!user||!newName.trim()||savingName)return;
+    setSavingName(true);setNameMessage("");
+    try{await updateProfile(user,{displayName:newName.trim()});await user.getIdToken(true);setFirstName(newName.trim().split(/\s+/)[0]);setNameMessage("Your name has been saved.");}
+    catch{setNameMessage("Your name could not be saved. Please try again.");}
+    finally{setSavingName(false);}
+  }
   async function handleSignOut() {
     await signOut(getFirebaseAuth());
     window.location.href = "/";
@@ -32,9 +45,9 @@ export default function AccountPage() {
     <main className="account-page">
       <header><Link href="/"><img src={PASS_LOGO_DATA} alt="PASS Daily" /></Link><Link href="/the-word">The Word</Link></header>
       <section className="account-card">
-        <p className="eyebrow">{user?.displayName?.trim() || "MY GROWTH"}</p>
+        <p className="eyebrow">MY GROWTH</p>
         {loading ? <><h1>Opening your journey.</h1><p>Please wait while we check your sign-in.</p></> :
-          user ? <><h1>Welcome{user.displayName ? `, ${user.displayName}` : ""}.</h1><p>Choose a reading journey, view your enrollments and continue your progress.</p><div className="account-links"><Link href="/the-word#journeys">Explore reading journeys →</Link><Link href="/the-word#reader">Open the Bible reader →</Link><button className="text-link" type="button" onClick={handleSignOut}>Sign out</button></div></> :
+          user ? <><h1>{firstName?`Hi ${firstName}`:"Welcome"}.</h1><p>Choose a reading journey, view your enrollments and continue your progress.</p>{!firstName&&<form className="account-form" onSubmit={saveName}><label htmlFor="profile-name">What should we call you?<input id="profile-name" value={newName} onChange={e=>setNewName(e.target.value)} required maxLength={80} autoComplete="given-name"/></label><button className="button button-primary" disabled={savingName} type="submit">{savingName?"Saving…":"Save my name"}</button></form>}{nameMessage&&<p role="status" className="account-message">{nameMessage}</p>}<div className="account-links"><Link href="/the-word#journeys">Explore reading journeys →</Link><Link href="/the-word#reader">Open the Bible reader →</Link><button className="text-link" type="button" onClick={handleSignOut}>Sign out</button></div></> :
           <><h1>Your journey, in one place.</h1><p>Sign in to keep account-backed reading progress together across your devices.</p><div className="account-links"><Link href="/account/sign-in">Sign in</Link><Link href="/account/sign-up">Create a free account</Link><Link href="/the-word/old-testament-journey">Continue reading without an account →</Link></div></>}
       </section>
       {user && <JourneyHub compact />}

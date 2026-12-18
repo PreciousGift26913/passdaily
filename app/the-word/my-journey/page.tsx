@@ -7,6 +7,7 @@ import { getFirebaseAuth,getFirebaseDb } from "../../../lib/firebase/client";
 import { dateForDay,displayDate,PLAN_ID,PLAN_TITLE,TOTAL_DAYS,today,validDate,validZone,type Enrollment } from "../../../lib/reading-journeys";
 import { planDays,weekThemes } from "../old-testament-plan";
 import BrandFooter from "../../components/brand-footer";
+import ReaderAccountLink from "../../components/reader-account-link";
 import { PASS_LOGO_DATA } from "../../pass-logo-data";
 
 export default function MyJourney(){
@@ -53,7 +54,7 @@ export default function MyJourney(){
    }catch{setNotice("Completion was not saved. Check your connection and try again.");}
    finally{setBusy(false);}
  }
- return <main className="ot-journey-page cloud-journey"><header className="ot-journey-header"><a href="/" className="ot-header-brand"><img src={PASS_LOGO_DATA} alt="PASS Daily"/></a><Link href="/the-word#journeys" className="ot-back-link">← Reading journeys</Link></header>
+ return <main className="ot-journey-page cloud-journey"><header className="ot-journey-header"><a href="/" className="ot-header-brand"><img src={PASS_LOGO_DATA} alt="PASS Daily"/></a><div className="reading-header-links"><Link href="/the-word#journeys" className="ot-back-link">← Reading journeys</Link><ReaderAccountLink className="ot-back-link"/></div></header>
   <section className="cloud-reading-intro"><p className="eyebrow">MY READING JOURNEY</p><h1>{PLAN_TITLE}</h1>
   {!authReady?<p>Checking your account…</p>:!user?<p><Link className="button button-primary" href={"/account/sign-in?next="+encodeURIComponent("/the-word/my-journey?enrollment="+id)}>Sign in to continue →</Link></p>:loading?<p>Loading your enrollment…</p>:error?<p role="alert">{error}</p>:enrollment&&<><p>{enrollment.mode==="group"?"Structured group reading":"Individual reading"} · Starts {displayDate(enrollment.startDate)}</p><div className="journey-enrollment"><div><strong>My progress: {enrollment.completedDays}/{TOTAL_DAYS} reading days</strong><progress max={TOTAL_DAYS} value={enrollment.completedDays}/></div>{enrollment.mode==="group"&&<strong>Group schedule: {due}/{TOTAL_DAYS} days</strong>}</div>{!started&&<p>Your scheduled start date has not arrived. You can preview readings below.</p>}{enrollment.mode==="group"&&due>enrollment.completedDays&&<p>You have {due-enrollment.completedDays} scheduled reading day(s) to complete. Take it one day at a time.</p>}</>}
   </section>
