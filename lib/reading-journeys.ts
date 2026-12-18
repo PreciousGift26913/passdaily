@@ -36,7 +36,7 @@ export function groupStatus(g: GroupEdition, now = new Date()) {
   const date = dateInZone(now,g.timeZone);
   const due = planDays.filter(d=>dateForDay(g.startDate,d.day)<=date).length;
   const end = dateForDay(g.startDate,TOTAL_DAYS);
-  const state = date < g.startDate ? "Upcoming" : date > end ? "Completed" : "In progress";
+  const state: "Upcoming" | "Completed" | "In progress" = date < g.startDate ? "Upcoming" : date > end ? "Completed" : "In progress";
   const open = state !== "Completed" && g.registrationOpen && now.getTime() >= g.registrationOpensAt.toMillis() && now.getTime() < g.registrationClosesAt.toMillis();
   return { state, due, end, open, catchUp: state === "In progress" && due>0 && dateForDay(g.startDate,due)!==date };
 }
