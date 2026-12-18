@@ -1,0 +1,43 @@
+import { planDays } from "../app/the-word/old-testament-plan";
+
+export const PLAN_ID = "old-testament";
+export const TOTAL_DAYS = planDays.length;
+export const PLAN_TITLE = "Old Testament Chronological Journey";
+export type GroupEdition = {
+  id: string; title: string; startDate: string; timeZone: string;
+  registrationOpen: boolean; registrationOpensAt: { toMillis(): number };
+  registrationClosesAt: { toMillis(): number };
+  orientationDate?: string; meetingNotes?: string; description?: string;
+};
+export type Enrollment = {
+  id: string; planId: string; mode: "individual" | "group"; groupId: string;
+  startDate: string; timeZone: string; completedDays: number; emailReminders: boolean;
+};
+export function dateInZone(date: Date, zone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  return ["year","month","day"].map(t=>parts.find(p=>p.type===t)?.value).join("-");
+}
+export function today(zone: string) { return dateInZone(new Date(), zone); }
+export function validDate(date: unknown): date is string {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const d = new Date(date+"T00:00:00Z");
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10)===date;
+}
+export function validZone(zone: unknown): zone is string {
+  if (typeof zone !== "string") return false;
+  try { dateInZone(new Date(),zone); return true; } catch { return false; }
+}
+export function dateForDay(start: string, day: number) {
+  const d = new Date(start+"T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + day - 1 + Math.floor((day-1)/6));
+  return d.toISOString().slice(0,10);
+}
+export function groupStatus(g: GroupEdition, now = new Date()) {
+  const date = dateInZone(now,g.timeZone);
+  const due = planDays.filter(d=>dateForDay(g.startDate,d.day)<=date).length;
+  const end = dateForDay(g.startDate,TOTAL_DAYS);
+  const state = date < g.startDate ? "Upcoming" : date > end ? "Completed" : "In progress";
+  const open = state !== "Completed" && g.registrationOpen && now.getTime() >= g.registrationOpensAt.toMillis() && now.getTime() < g.registrationClosesAt.toMillis();
+  return { state, due, end, open, catchUp: state === "In progress" && due>0 && dateForDay(g.startDate,due)!==date };
+}
+export function displayDate(date: string) { return new Intl.DateTimeFormat("en-CA",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(date+"T00:00:00Z")); }

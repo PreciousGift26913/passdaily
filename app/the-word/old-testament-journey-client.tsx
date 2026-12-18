@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { milestoneAfterDay, planDays, weekThemes } from "./old-testament-plan";
+import BrandFooter from "../components/brand-footer";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
 
 const STORAGE_KEY = "passdaily-old-testament-journey-v1";
@@ -147,7 +148,7 @@ export default function OldTestamentJourneyClient() {
       <section className="ot-progress-section" aria-live="polite">
         <div className="ot-progress-heading"><div><p className="eyebrow">YOUR PERSONAL JOURNEY</p><h2>Your progress</h2></div><strong>{completedCount} <span>/ 188 days</span></strong></div>
         <div className="ot-progress-track"><span style={{ width: progress + "%" }} /></div>
-        <p className="ot-progress-caption">{hydrated ? progress + "% complete · " : ""}Your progress and reflections are saved privately in this browser on this device.</p>
+        <p className="ot-progress-caption">{hydrated ? progress + "% complete · " : ""}Your progress and reflections are saved privately in this browser on this device.</p><p><a className="journey-inline" href="/the-word#journeys">Choose an account-backed journey for progress across devices →</a></p>
       </section>
 
       <section className="ot-map-section" id="journey-map">
@@ -198,7 +199,7 @@ export default function OldTestamentJourneyClient() {
       </section>
 
       <section className="ot-closing-note"><p className="eyebrow">ONE DAY AT A TIME</p><h2>The goal is not a badge.<br/><em>Let the Word take root.</em></h2><p>Whether you are moving steadily, catching up, or beginning again, keep making room for God's Word. He sees the heart.</p></section>
-      <footer><p>PASS Daily</p><small>Plant a Spiritual Seed Daily.</small></footer>
+      <BrandFooter />
     </main>
   );
 }

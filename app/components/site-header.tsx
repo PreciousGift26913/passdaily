@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
-import { getFirebaseAuth } from "../../lib/firebase/client";
+import { collection, onSnapshot } from "firebase/firestore";
+import { TOTAL_DAYS } from "../../lib/reading-journeys";
+import { getFirebaseAuth, getFirebaseDb } from "../../lib/firebase/client";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
 
 export default function SiteHeader() {
@@ -27,6 +29,8 @@ export default function SiteHeader() {
     }
   }, []);
 
+  const [progress,setProgress]=useState<number|null>(null);
+  useEffect(()=>{setProgress(null);if(!user)return;try{return onSnapshot(collection(getFirebaseDb(),"users",user.uid,"enrollments"),s=>{const records=s.docs.map(d=>d.data()).filter(d=>d.planId==="old-testament");const e=records.find(d=>d.mode==="individual")||records[0];setProgress(e&&Number.isInteger(e.completedDays)?e.completedDays:null)},()=>setProgress(null));}catch{}},[user]);
   const displayName = user?.displayName?.trim().split(/\s+/)[0];
 
   return (
@@ -43,7 +47,7 @@ export default function SiteHeader() {
         <Link href="/account">My Growth</Link>
         {user ? (
           <Link className="nav-cta" href="/account">
-            {displayName ? `Welcome, ${displayName}` : "My account"} <span aria-hidden="true">→</span>
+            {displayName ? `Welcome, ${displayName}` : "My account"} {progress!==null&&<small className="nav-reading-progress">{progress}/{TOTAL_DAYS} days</small>}
           </Link>
         ) : (
           <Link className="nav-cta" href="/account/sign-in">Sign in</Link>

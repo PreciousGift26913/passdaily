@@ -60,7 +60,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           return;
         }
         const next = new URLSearchParams(window.location.search).get("next");
-        router.push(next && next.startsWith("/") ? next : "/account");
+        router.push(next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/account");
         router.refresh();
       }
     } catch (caught) {
@@ -92,9 +92,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
     setMessage("");
     try {
       await reload(verificationUser);
+      await verificationUser.getIdToken(true);
       if (verificationUser.emailVerified) {
         const next = new URLSearchParams(window.location.search).get("next");
-        router.push(next && next.startsWith("/") ? next : "/account");
+        router.push(next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/account");
         router.refresh();
       } else {
         setMessage("We haven't detected verification yet. Open the latest email from PASS Daily, follow its link, then check again.");

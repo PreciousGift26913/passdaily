@@ -394,3 +394,44 @@ main:has(> .home-site-header) > footer small{color:#49634c;}
   .hero h1 {font-size:clamp(40px,10vw,48px)}
   .home-site-header nav {font-size:11px}
 }
+
+/* Consistent branding and reading journey hub */
+footer.pass-brand-footer{background:linear-gradient(120deg,#d9e7cc,#c5d9b5)!important;color:#203f2c!important;text-align:center;padding:32px 18px}
+footer.pass-brand-footer img{display:block;margin:auto;width:min(248px,76vw);height:auto;object-fit:contain}
+footer.pass-brand-footer p{color:#203f2c;margin:12px 0 6px}
+footer.pass-brand-footer small{color:#49634c!important}
+.account-page>.pass-brand-footer{margin:64px -7vw -70px}
+.nav-reading-progress{display:block;font-size:10px;color:#426b50;line-height:1.4;white-space:nowrap}
+.journey-hub{padding:60px 8vw 72px;max-width:1440px;margin:auto;scroll-margin-top:110px}
+.journey-hub-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:26px}
+.journey-hub h2,.journey-hub h3,.journey-hub h4,.cloud-reading-intro h1{font-family:'Playfair Display',serif;font-weight:500;line-height:1.2;color:#254332}
+.journey-hub h2{font-size:clamp(30px,4vw,47px);margin:0 0 10px}
+.journey-hub-heading p:not(.eyebrow),.journey-muted{color:#68766c;font-size:14px}
+.journey-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #dce5db;padding-bottom:16px}
+.journey-tabs button{font:inherit;font-size:13px;font-weight:600;padding:10px 20px;border:1px solid #c4d2c0;border-radius:30px;color:#36563d;background:transparent;cursor:pointer}
+.journey-tabs button[aria-pressed=true]{background:#426b50;color:white;border-color:#426b50}
+.journey-track{margin-top:34px}.journey-track h3,.journey-saved h3{font-size:26px;margin:0 0 8px}
+.journey-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}
+.journey-plan-card{background:#fff;border:1px solid #dce5db;border-radius:8px;overflow:hidden}
+.journey-plan-body{padding:24px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.journey-plan-body h4,.journey-empty h4{font-size:25px;margin:0}.journey-plan-body p,.journey-empty p{font-size:14px;color:#526258;margin:0}
+.journey-image{height:148px;background:url('/passdaily-hero.webp') center 68%/cover}
+.journey-tags{display:flex;gap:8px;flex-wrap:wrap}.journey-tags span{background:#e7efe2;color:#426b50;padding:4px 10px;font-size:11px;border-radius:16px;font-weight:600}
+.journey-empty,.journey-alert{padding:22px;background:#edf2e8;border:1px solid #dce5db;border-radius:6px;color:#36563d}
+.journey-empty h4{font-size:22px;margin:0 0 8px}
+.journey-future{background:#f7f8f2}.journey-future .journey-plan-body{min-height:130px}
+.journey-inline{background:none;border:0;padding:0;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;color:#426b50;font-weight:700;cursor:pointer;text-align:left}
+.journey-enroll-form{display:grid;gap:13px;width:100%;border-top:1px solid #dce5db;padding-top:15px}
+.journey-enroll-form label,.journey-schedule label{display:grid;gap:6px;font-size:13px;color:#36563d}
+.journey-enroll-form input[type=date],.journey-schedule select{font:inherit;padding:10px;border:1px solid #c4d2c0;border-radius:4px;background:#f9faf6;width:100%}
+.journey-enroll-form .journey-consent{display:flex;gap:9px;align-items:flex-start}
+.journey-enroll-form .journey-consent input{margin-top:4px;accent-color:#426b50}
+.journey-schedule{width:100%;padding:14px;background:#f3f5ef;border-radius:5px;font-size:12px}.journey-schedule li{margin:6px 0}
+.journey-hub progress,.cloud-journey progress{width:100%;height:9px;accent-color:#426b50}
+.journey-saved{margin:24px 0}.journey-enrollment{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#fff;border:1px solid #dce5db;padding:18px;border-radius:6px;margin:10px 0}.journey-enrollment>div{flex:1}.journey-enrollment p{margin:3px 0 5px;font-size:13px;color:#68766c}
+.journey-hub .button,.cloud-journey .button{border:0;cursor:pointer}.journey-hub button:disabled{opacity:.5;cursor:not-allowed}
+.account-page .journey-hub{padding:45px 0 10px;max-width:1100px}
+.cloud-reading-intro,.cloud-reading-body{max-width:900px;margin:auto;padding:42px 6vw}.cloud-reading-intro h1{font-size:clamp(32px,5vw,56px);margin:0}.cloud-reading-body{padding-top:0}.cloud-reading-body .ot-day-detail{margin-top:18px}
+@media(max-width:700px){.journey-hub{padding:40px 5vw}.journey-card-grid{grid-template-columns:1fr}.journey-hub-heading,.journey-enrollment{align-items:flex-start;flex-direction:column}.journey-enrollment>div{width:100%}.journey-plan-body{padding:18px}.journey-tabs button{padding:9px 13px}.account-page>.pass-brand-footer{margin:45px -6vw -45px}}
+
+.journey-enrollment .journey-consent{display:flex;gap:7px;align-items:center;font-size:12px;color:#526258;margin-top:6px}.journey-enrollment .journey-consent input{accent-color:#426b50}

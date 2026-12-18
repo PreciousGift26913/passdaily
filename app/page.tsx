@@ -1,5 +1,5 @@
 import SiteHeader from "./components/site-header";
-import { PASS_LOGO_DATA } from "./pass-logo-data";
+import BrandFooter from "./components/brand-footer";
 const pathways = [
   { number: "01", title: "The Word", text: "Read Scripture, follow a reading plan, and grow in biblical understanding.", href: "/the-word", label: "Explore the Word" },
   { number: "02", title: "Messages", text: "Discover carefully curated teachings by topic and minister, connected to Scripture.", href: "#messages", label: "Explore messages" },
@@ -17,7 +17,7 @@ export default function Home() {
           <p className="eyebrow">PLANT A SPIRITUAL SEED DAILY</p>
           <h1>Rooted in the Word.<br /><em>Growing</em> every day.</h1>
           <p className="hero-intro">A place to encounter God's Word, understand His truth, grow in prayer, and live out your faith — one day at a time.</p>
-          <div className="hero-actions"><a className="button button-primary" href="#daily-journey">Begin today's journey <span aria-hidden="true">→</span></a><a className="text-link" href="/account/sign-in">Sign in</a></div>
+          <div className="hero-actions"><a className="button button-primary" href="/the-word#journeys">Begin today's journey <span aria-hidden="true">→</span></a><a className="text-link" href="/account/sign-in">Sign in</a></div>
           <div className="hero-welcome"><p className="hero-note">Come as you are. There is room to grow.</p></div>
         </div>
       </section>
@@ -55,7 +55,7 @@ export default function Home() {
         <article id="my-growth"><div className="lower-photo" style={{backgroundImage:"url('https://images.unsplash.com/photo-1775204653609-61995122d8d2?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}/><p className="eyebrow">YOUR PERSONAL JOURNEY</p><h2>Notice how you are growing.</h2><p>A personal space for reading progress, saved messages, notes, and private prayer reflections.</p></article>
       </section>
 
-      <footer><a className="brand footer-brand" href="#"><img className="brand-logo" src={PASS_LOGO_DATA} alt="PASS Daily" /></a><p>Plant a Spiritual Seed Daily.</p><small>© {new Date().getFullYear()} PASS Daily. Growing in Christ, one day at a time.</small></footer>
+      <BrandFooter />
     </main>
   );
 }

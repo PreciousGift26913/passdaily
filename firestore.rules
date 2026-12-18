@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+    }
+    function validEnrollment(d) {
+      return d.keys().hasAll(['planId','mode','groupId','startDate','timeZone','completedDays','emailReminders','createdAt','updatedAt'])
+        && d.keys().hasOnly(['planId','mode','groupId','startDate','timeZone','completedDays','emailReminders','createdAt','updatedAt'])
+        && d.planId == 'old-testament'
+        && d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.timeZone is string && d.timeZone.size() <= 80
+        && d.completedDays is int && d.completedDays >= 0 && d.completedDays <= 188
+        && d.emailReminders is bool && d.createdAt is timestamp && d.updatedAt == request.time;
+    }
+    function groupOpen(d) {
+      let g = get(/databases/$(database)/documents/groups/$(d.groupId)).data;
+      return g.published == true && g.planId == d.planId && g.registrationOpen == true
+        && g.registrationOpensAt <= request.time && request.time < g.registrationClosesAt
+        && g.startDate == d.startDate && g.timeZone == d.timeZone;
+    }
+    match /groups/{groupId} {
+      allow read: if resource.data.published == true;
+      allow write: if false;
+    }
+    match /users/{uid}/enrollments/{id} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && validEnrollment(request.resource.data)
+        && request.resource.data.completedDays == 0 && request.resource.data.createdAt == request.time
+        && ((request.resource.data.mode == 'individual' && request.resource.data.groupId == '' && id == 'individual-old-testament')
+        || (request.resource.data.mode == 'group' && request.resource.data.groupId is string
+            && request.resource.data.groupId.matches('^[A-Za-z0-9_-]{1,120}$')
+            && id == 'group-' + request.resource.data.groupId && groupOpen(request.resource.data)));
+      allow update: if owner(uid) && validEnrollment(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completedDays','updatedAt','emailReminders'])
+        && (request.resource.data.completedDays == resource.data.completedDays || request.resource.data.completedDays == resource.data.completedDays + 1);
+      allow delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
