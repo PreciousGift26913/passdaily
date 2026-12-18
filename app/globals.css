@@ -305,3 +305,58 @@
 .account-card>small{display:block;margin-top:18px;color:#899188;font-size:10px}
 .account-links{display:grid;gap:14px;margin-top:22px;font-size:13px}
 @media(max-width:620px){.account-page{padding:16px 6vw 45px}.account-page>header{margin-bottom:32px}.account-page>header img{width:124px;height:76px}.account-card{padding:30px 24px}}
+
+
+/* Crop the transparent canvas around the approved PASS Daily flame-and-wordmark */
+.home-site-header .brand {
+  width: 190px;
+  height: 104px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-site-header .brand-logo {
+  flex: none;
+  width: 200px;
+  height: 200px;
+  max-width: none;
+  object-fit: contain;
+  transform: scale(1.7);
+}
+.account-page > header > a:first-child {
+  width: 190px;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.account-page > header img {
+  flex: none;
+  width: 200px;
+  height: 200px;
+  max-width: none;
+  object-fit: contain;
+  transform: scale(1.7);
+}
+@media (max-width: 620px) {
+  .home-site-header .brand {
+    width: 132px;
+    height: 78px;
+  }
+  .home-site-header .brand-logo {
+    width: 154px;
+    height: 154px;
+    transform: scale(1.7);
+  }
+  .account-page > header > a:first-child {
+    width: 142px;
+    height: 78px;
+  }
+  .account-page > header img {
+    width: 154px;
+    height: 154px;
+    transform: scale(1.7);
+  }
+}
