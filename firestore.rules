@@ -4,6 +4,39 @@ service cloud.firestore {
     function owner(uid) {
       return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
     }
+    function director() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/programLeadership/$(request.auth.uid))
+        && get(/databases/$(database)/documents/programLeadership/$(request.auth.uid)).data.role == 'director';
+    }
+    function validTeam(d) {
+      return d.keys().hasOnly(['name','code','leaderUid','batchId','updatedAt'])
+        && d.keys().hasAll(['name','code','leaderUid','batchId','updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.code is string && d.code.size() <= 40
+        && d.leaderUid is string && d.leaderUid.size() <= 128
+        && d.batchId is string && d.batchId.size() <= 120
+        && d.updatedAt == request.time;
+    }
+    function registered(groupId,uid) {
+      let enrollmentId = 'group-' + groupId;
+      return existsAfter(/databases/$(database)/documents/users/$(uid)/enrollments/$(enrollmentId));
+    }
+    function validMember(d) {
+      return d.keys().hasAll(['name','contactEmail','updatedAt'])
+        && d.keys().hasOnly(['name','contactEmail','updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.contactEmail is string && (d.contactEmail == '' || d.contactEmail == request.auth.token.email)
+        && d.updatedAt == request.time;
+    }
+    match /programLeadership/{uid} {
+      allow get: if owner(uid);
+      allow list, write: if false;
+    }
+    // Director reports group participation only, never individual plans or reflections.
+    match /{path=**}/enrollments/{id} {
+      allow read: if director() && resource.data.mode == 'group';
+    }
     function planLength(planId) {
       return {"old-testament":188,"old-testament-canonical":186,"new-testament-canonical":52,"new-testament-chronological":52,"proverbs":16,"psalms-prayer":30}.get(planId, 0);
     }
@@ -25,6 +58,41 @@ service cloud.firestore {
     match /groups/{groupId} {
       allow read: if resource.data.published == true;
       allow write: if false;
+      match /members/{uid} {
+        allow get: if owner(uid) || director();
+        allow list: if director();
+        allow create, update: if owner(uid) && registered(groupId,uid) && validMember(request.resource.data);
+        allow delete: if owner(uid);
+      }
+      match /teams/{teamId} {
+        allow read: if director();
+        allow create, update: if director() && validTeam(request.resource.data);
+        allow delete: if false;
+      }
+      match /assignments/{uid} {
+        allow get: if owner(uid) || director();
+        allow list: if director();
+        allow create, update: if director() && registered(groupId,uid)
+          && request.resource.data.keys().hasOnly(['teamId','teamName','updatedAt'])
+          && request.resource.data.keys().hasAll(['teamId','teamName','updatedAt'])
+          && request.resource.data.teamId is string
+          && request.resource.data.teamId.size() > 0
+          && request.resource.data.teamId.size() <= 120
+          && request.resource.data.teamName == get(/databases/$(database)/documents/groups/$(groupId)/teams/$(request.resource.data.teamId)).data.name
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if director();
+      }
+      match /followups/{uid} {
+        allow read: if director();
+        allow create, update: if director() && registered(groupId,uid)
+          && request.resource.data.keys().hasOnly(['status','nextDate','updatedAt'])
+          && request.resource.data.keys().hasAll(['status','nextDate','updatedAt'])
+          && request.resource.data.status in ['pending','contacted','resolved']
+          && request.resource.data.nextDate is string
+          && (request.resource.data.nextDate == '' || request.resource.data.nextDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if director();
+      }
     }
     match /users/{uid}/enrollments/{id} {
       allow read: if owner(uid);

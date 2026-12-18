@@ -5,7 +5,8 @@ import JourneyHub from "../the-word/journey-hub";
 import BrandFooter from "../components/brand-footer";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, updateProfile, type User } from "firebase/auth";
-import { getFirebaseAuth } from "../../lib/firebase/client";
+import { doc,onSnapshot } from "firebase/firestore";
+import { getFirebaseAuth,getFirebaseDb } from "../../lib/firebase/client";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
 
 export default function AccountPage() {
@@ -15,6 +16,8 @@ export default function AccountPage() {
   const [nameMessage,setNameMessage]=useState("");
   const [savingName,setSavingName]=useState(false);
   const [firstName,setFirstName]=useState("");
+  const [director,setDirector]=useState(false);
+  useEffect(()=>{setDirector(false);if(!user)return;try{return onSnapshot(doc(getFirebaseDb(),"programLeadership",user.uid),s=>setDirector(s.data()?.role==="director"),()=>setDirector(false));}catch{}},[user?.uid]);
 
   useEffect(() => {
     try {
@@ -47,7 +50,7 @@ export default function AccountPage() {
       <section className="account-card">
         <p className="eyebrow">MY GROWTH</p>
         {loading ? <><h1>Opening your journey.</h1><p>Please wait while we check your sign-in.</p></> :
-          user ? <><h1>{firstName?`Hi ${firstName}`:"Welcome"}.</h1><p>Choose a reading journey, view your enrollments and continue your progress.</p>{!firstName&&<form className="account-form" onSubmit={saveName}><label htmlFor="profile-name">What should we call you?<input id="profile-name" value={newName} onChange={e=>setNewName(e.target.value)} required maxLength={80} autoComplete="given-name"/></label><button className="button button-primary" disabled={savingName} type="submit">{savingName?"Saving…":"Save my name"}</button></form>}{nameMessage&&<p role="status" className="account-message">{nameMessage}</p>}<div className="account-links"><Link href="/the-word#journeys">Explore reading journeys →</Link><Link href="/the-word#reader">Open the Bible reader →</Link><button className="text-link" type="button" onClick={handleSignOut}>Sign out</button></div></> :
+          user ? <><h1>{firstName?`Hi ${firstName}`:"Welcome"}.</h1><p>Choose a reading journey, view your enrollments and continue your progress.</p>{!firstName&&<form className="account-form" onSubmit={saveName}><label htmlFor="profile-name">What should we call you?<input id="profile-name" value={newName} onChange={e=>setNewName(e.target.value)} required maxLength={80} autoComplete="given-name"/></label><button className="button button-primary" disabled={savingName} type="submit">{savingName?"Saving…":"Save my name"}</button></form>}{nameMessage&&<p role="status" className="account-message">{nameMessage}</p>}<div className="account-links"><Link href="/the-word#journeys">Explore reading journeys →</Link><Link href="/the-word#reader">Open the Bible reader →</Link>{director&&<Link href="/admin">Leadership dashboard →</Link>}<button className="text-link" type="button" onClick={handleSignOut}>Sign out</button></div></> :
           <><h1>Your journey, in one place.</h1><p>Sign in to keep account-backed reading progress together across your devices.</p><div className="account-links"><Link href="/account/sign-in">Sign in</Link><Link href="/account/sign-up">Create a free account</Link><Link href="/the-word/old-testament-journey">Continue reading without an account →</Link></div></>}
       </section>
       {user && <JourneyHub compact />}
