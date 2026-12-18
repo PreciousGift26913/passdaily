@@ -307,56 +307,32 @@
 @media(max-width:620px){.account-page{padding:16px 6vw 45px}.account-page>header{margin-bottom:32px}.account-page>header img{width:124px;height:76px}.account-card{padding:30px 24px}}
 
 
-/* Crop the transparent canvas around the approved PASS Daily flame-and-wordmark */
-.home-site-header .brand {
-  width: 190px;
-  height: 104px;
-  padding: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Wide transparent PASS Daily flame, Bible and wordmark */
+.home-site-header .brand,
+.home-site-header.is-scrolled .brand {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 9px 13px;
+  background: #fbfaf6;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(15,35,22,.10);
 }
 .home-site-header .brand-logo {
-  flex: none;
-  width: 200px;
-  height: 200px;
-  max-width: none;
+  width: clamp(180px, 19vw, 248px);
+  height: auto;
+  aspect-ratio: 2048 / 682;
   object-fit: contain;
-  transform: scale(1.7);
 }
-.account-page > header > a:first-child {
-  width: 190px;
-  height: 104px;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-}
-.account-page > header img {
-  flex: none;
-  width: 200px;
-  height: 200px;
-  max-width: none;
-  object-fit: contain;
-  transform: scale(1.7);
-}
-@media (max-width: 620px) {
-  .home-site-header .brand {
-    width: 132px;
-    height: 78px;
-  }
-  .home-site-header .brand-logo {
-    width: 154px;
-    height: 154px;
-    transform: scale(1.7);
-  }
-  .account-page > header > a:first-child {
-    width: 142px;
-    height: 78px;
-  }
-  .account-page > header img {
-    width: 154px;
-    height: 154px;
-    transform: scale(1.7);
-  }
+.home-site-header nav {min-width:0; gap:clamp(12px,2vw,26px); white-space:nowrap; overflow-x:auto;}
+.account-page > header img {display:block; width: min(240px, 48vw); height:auto; object-fit:contain;}
+.word-header .brand-logo {width: min(220px, 48vw); height:auto; object-fit:contain;}
+.ot-header-brand img {width:min(200px, 44vw); height:auto; object-fit:contain;}
+.footer-brand .brand-logo {width: min(250px, 76vw); height:auto; object-fit:contain; background:#fbfaf6; border-radius:8px; padding:12px 15px;}
+@media(max-width: 620px) {
+  .home-site-header {flex-direction:column; align-items:center; gap:8px; padding:9px 4vw 7px;}
+  .home-site-header .brand, .home-site-header.is-scrolled .brand {padding:6px 10px;}
+  .home-site-header .brand-logo {width:188px;}
+  .home-site-header nav {width:100%; max-width:100%; padding:4px 0 7px; gap:16px;}
+  .hero {padding-top:185px;}
 }
