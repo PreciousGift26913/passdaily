@@ -1,10 +1,11 @@
 import { planDays } from "../app/the-word/old-testament-plan";
+import { getPlan, type JourneyPlan } from "../app/the-word/journey-plans";
 
 export const PLAN_ID = "old-testament";
 export const TOTAL_DAYS = planDays.length;
 export const PLAN_TITLE = "Old Testament Chronological Journey";
 export type GroupEdition = {
-  id: string; title: string; startDate: string; timeZone: string;
+  id: string; planId: string; title: string; startDate: string; timeZone: string;
   registrationOpen: boolean; registrationOpensAt: { toMillis(): number };
   registrationClosesAt: { toMillis(): number };
   orientationDate?: string; meetingNotes?: string; description?: string;
@@ -27,24 +28,26 @@ export function validZone(zone: unknown): zone is string {
   if (typeof zone !== "string") return false;
   try { dateInZone(new Date(),zone); return true; } catch { return false; }
 }
-export function dateForDay(start: string, day: number) {
+export function dateForDay(start: string, day: number, daysPerWeek: 6 | 7 = 6) {
   const d = new Date(start+"T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + day - 1 + Math.floor((day-1)/6));
+  d.setUTCDate(d.getUTCDate() + day - 1 + (daysPerWeek === 6 ? Math.floor((day-1)/6) : 0));
   return d.toISOString().slice(0,10);
 }
 export function groupStatus(g: GroupEdition, now = new Date()) {
   const date = dateInZone(now,g.timeZone);
-  const due = planDays.filter(d=>dateForDay(g.startDate,d.day)<=date).length;
-  const end = dateForDay(g.startDate,TOTAL_DAYS);
+  const plan = getPlan(g.planId) || getPlan(PLAN_ID)!;
+  const due = plan.days.filter(d=>dateForDay(g.startDate,d.day,plan.daysPerWeek)<=date).length;
+  const end = dateForDay(g.startDate,plan.days.length,plan.daysPerWeek);
   const state: "Upcoming" | "Completed" | "In progress" = date < g.startDate ? "Upcoming" : date > end ? "Completed" : "In progress";
   const open = state !== "Completed" && g.registrationOpen && now.getTime() >= g.registrationOpensAt.toMillis() && now.getTime() < g.registrationClosesAt.toMillis();
-  return { state, due, end, open, catchUp: state === "In progress" && due>0 && dateForDay(g.startDate,due)!==date };
+  return { state, due, end, open, catchUp: state === "In progress" && due>0 && dateForDay(g.startDate,due,plan.daysPerWeek)!==date };
 }
 export function displayDate(date: string) { return new Intl.DateTimeFormat("en-CA",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(date+"T00:00:00Z")); }
 
 /** All completed weeks plus the next week; future reading assignments stay hidden. */
-export function unlockedWeek(completedDays: number) {
-  return planDays[Math.max(0, Math.min(planDays.length - 1, (Number.isFinite(completedDays) ? Math.floor(completedDays) : 0)))].week;
+export function unlockedWeek(completedDays: number, plan?:JourneyPlan) {
+  const days=plan?.days || planDays;
+  return days[Math.max(0, Math.min(days.length - 1, (Number.isFinite(completedDays) ? Math.floor(completedDays) : 0)))].week;
 }
 
 /** Orientation is a calendar date; accept ISO dates and Firestore timestamps. */

@@ -479,3 +479,5 @@ footer.pass-brand-footer small{color:#49634c!important}
 .home-site-header nav{grid-row:2;grid-column:1/-1;width:100%;max-width:100%;justify-content:flex-start;padding:5px 0;overflow-x:auto}
 }
 @media(max-width:420px){.reader-greeting{max-width:110px}.home-site-header>.reader-account-link{padding:7px 10px}.reading-header-links>.reader-account-link{padding:6px 8px}}
+
+.journey-category-heading{font-size:20px;margin:26px 0 14px}.cloud-reading-body .journey-schedule label+label{margin-top:14px}
