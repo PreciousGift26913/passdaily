@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { getFirebaseAuth } from "../../lib/firebase/client";
-import { lessons as foundationLessons, modules as foundationModules, LESSONS_PER_MODULE, type FormationLesson } from "./formation";
-import { knowingGodLessons, knowingGodModules } from "./knowing-god-data";
-import { FOUNDATIONS_PREFIX, KNOWING_GOD_PREFIX, SCHOOL_PROGRESS_EVENT, localCompletion } from "./school-config";
+import { LESSONS_PER_MODULE, type FormationLesson } from "./formation";
+import { publishedCourses, type CourseId } from "./published-courses";
+import { SCHOOL_PROGRESS_EVENT, localCompletion } from "./school-config";
 import styles from "./discipleship.module.css";
 
 type Section = "study" | "practice" | "review";
@@ -36,12 +36,14 @@ function streak(dates:string[]){const days=new Set(dates),d=new Date();if(!days.
 function toggle(items:number[],i:number){return items.includes(i)?items.filter(x=>x!==i):[...items,i];}
 function countLegacy(key:string){try{const n=JSON.parse(localStorage.getItem(legacyPrefix+key)||"null")?.completed;return Number.isInteger(n)&&n>=0&&n<=8?n:0;}catch{return 0;}}
 
-export default function DiscipleshipCourse({course="foundations"}:{course?:"foundations"|"knowing-god"}){
-  const isFoundation=course==="foundations";
-  const lessons=isFoundation?foundationLessons:knowingGodLessons;
-  const modules=isFoundation?foundationModules:knowingGodModules;
-  const prefix=isFoundation?FOUNDATIONS_PREFIX:KNOWING_GOD_PREFIX;
-  const courseTitle=isFoundation?"Foundations of Following Jesus":"Knowing God";
+export default function DiscipleshipCourse({course="foundations"}:{course?:CourseId}){
+  const courseIndex=Math.max(0,publishedCourses.findIndex(item=>item.id===course));
+  const currentCourse=publishedCourses[courseIndex];
+  const isFoundation=courseIndex===0;
+  const {lessons,modules,prefix,title:courseTitle}=currentCourse;
+  const previousCourse=publishedCourses[courseIndex-1];
+  const nextCourse=publishedCourses[courseIndex+1];
+  const [missingCourse,setMissingCourse]=useState<typeof previousCourse | undefined>(previousCourse);
   const [prerequisite,setPrerequisite]=useState(false);
   const [storageKey,setStorageKey]=useState("");
   const [progress,setProgress]=useState<Progress>(freshProgress);
@@ -57,11 +59,12 @@ export default function DiscipleshipCourse({course="foundations"}:{course?:"foun
   useEffect(()=>{
     function load(id:string,firstName:string){
       const key=prefix+id,p=readProgress(key,lessons),index=Math.min(p.completed,lessons.length-1);
-      setPrerequisite(isFoundation||localCompletion(FOUNDATIONS_PREFIX,id,foundationLessons.length)===foundationLessons.length);
+      const missing=publishedCourses.slice(0,courseIndex).find(item=>localCompletion(item.prefix,id,item.lessons.length)!==item.lessons.length);
+      setMissingCourse(missing);setPrerequisite(!missing);
       setStorageKey(key);setProgress(p);setActive(index);setOpenModule(Math.floor(index/LESSONS_PER_MODULE));setSection("study");setShowScenario(false);setShowMemory(false);setMessage("");setSaved(true);setName(firstName);setLegacy(isFoundation?countLegacy(id):0);
     }
     try{return onAuthStateChanged(getFirebaseAuth(),u=>load(u?.emailVerified?u.uid:"guest",u?.emailVerified?u.displayName?.trim().split(/\s+/)[0]||"":""),()=>load("guest",""));}catch{load("guest","");}
-  },[isFoundation,prefix,lessons]);
+  },[isFoundation,prefix,lessons,courseIndex]);
   const lesson=lessons[active],moduleIndex=Math.floor(active/LESSONS_PER_MODULE),module=modules[moduleIndex];
   const draft=progress.drafts[active]||freshDraft(),reviewed=active<progress.completed,complete=progress.completed===lessons.length;
   const lastInModule=(active+1)%LESSONS_PER_MODULE===0;
@@ -85,15 +88,15 @@ export default function DiscipleshipCourse({course="foundations"}:{course?:"foun
     const next={...progress,completed:active+1,dates:Array.from(new Set([...progress.dates,localDate(new Date())]))};
     persist(next);setMessage(next.completed===lessons.length?"You completed the learning journey. Continue practising these virtues in your daily walk with Christ.":lastInModule?"Module complete. Your next module is unlocked.":"Study session complete. Your next lesson is unlocked.");
   }
-  return <section id={isFoundation?"foundation-course":"knowing-god-course"} className={styles.course}>
-  <div className={styles.intro}><div><p className={styles.kicker}>SELF-PACED DISCIPLESHIP</p><h2>{name?"Hi "+name+". ":""}{courseTitle}</h2><p>{isFoundation?"Learn the truth, practise it in daily life and keep growing into Christlike character. Eight modules guide you through Scripture, prayer, spiritual formation and making disciples.":"Study the doctrine of God in depth: his revelation, eternal nature, attributes, character, Trinity, fatherhood and the fear of the Lord. Allow what you learn to shape worship and obedience."}</p></div><a href="/the-word#journeys" className={styles.secondary}>Explore Bible Reading Plans →</a></div>
+  return <section id={currentCourse.anchor} className={styles.course}>
+  <div className={styles.intro}><div><p className={styles.kicker}>SELF-PACED DISCIPLESHIP</p><h2>{name?"Hi "+name+". ":""}{courseTitle}</h2><p>{currentCourse.description}</p></div><a href="/the-word#journeys" className={styles.secondary}>Explore Bible Reading Plans →</a></div>
   <div className={styles.rhythm}><div><strong>{modules.length} Modules · {lessons.length} Study Sessions</strong><p>Suggested rhythm: three sessions per week for {modules.length} weeks, with time between sessions to practise what you learn. Go at a sustainable pace; there is no deadline.</p></div><div><strong>How You Grow</strong><p>Read and study the passages. Reflect honestly. Carry out the practical exercises. Review your understanding and revisit what you need to learn.</p></div></div>
-  {!storageKey?<p role="status">Preparing your course…</p>:!prerequisite?<div className={styles.goal}><h3>Complete Foundations to Unlock Level 2</h3><p>This is a progressive course. Complete the 24 Foundations sessions in the same account or guest profile and browser to unlock Knowing God. Progress does not sync across devices yet.</p><h4>Course Outline</h4><ol>{modules.map(m=><li key={m.title}><strong>{m.title}</strong><p>{m.goal}</p></li>)}</ol><div className={styles.actions}><a className="button button-primary" href="/discipleship#foundation-course">Continue Foundations →</a><a className={styles.secondary} href="/discipleship/doctrine?level=knowing-god">Explore the Doctrine Library →</a></div><p>You can study all published doctrine references without completing the progressive course.</p></div>:<>
+  {!storageKey?<p role="status">Preparing your course…</p>:!prerequisite?<div className={styles.goal}><h3>Complete the Preceding Courses to Unlock Level {courseIndex+1}</h3><p>Complete {missingCourse?.title||"the preceding courses"} and any other earlier published levels in the same account or guest profile and browser to unlock {courseTitle}. Progress does not sync across devices yet.</p><h4>Course Outline</h4><ol>{modules.map(m=><li key={m.title}><strong>{m.title}</strong><p>{m.goal}</p></li>)}</ol><div className={styles.actions}><a className="button button-primary" href={missingCourse?.href||"/discipleship#school-levels"}>Continue Previous Course →</a><a className={styles.secondary} href={"/discipleship/doctrine?level="+course}>Explore the Doctrine Library →</a></div><p>You can study all published doctrine references without completing the progressive course.</p></div>:<>
   <div className={styles.progressPanel}>
   <div><span>Course Progress</span><strong>{progress.completed}/{lessons.length} Sessions</strong><progress aria-label="Course progress" max={lessons.length} value={progress.completed}/></div><div className={styles.stat}><span>Modules Complete</span><strong>{Math.floor(progress.completed/LESSONS_PER_MODULE)}/{modules.length}</strong></div><div className={styles.stat}><span>Study Streak</span><strong>{days} {days===1?"Day":"Days"}</strong></div></div>
   <p className={styles.storageNote}>{saved?"Progress and optional study notes are saved in this browser for your current account or guest profile. They do not sync across devices. Avoid sensitive details on shared devices.":"Browser storage is unavailable; changes may not survive leaving the page."} Course completion tracks learning, not salvation or spiritual maturity.</p>
   {legacy>0&&<p className={styles.feedback}>Your earlier orientation progress ({legacy}/8 lessons) remains saved separately. This deeper curriculum starts from the beginning so no new study is skipped.</p>}
-  {complete&&<div className={styles.congrats}><strong>Formation Course Complete</strong><p>This is a milestone, not the end of discipleship. Keep living out the Word through prayer, fellowship, service and continued study.</p><a href={isFoundation?"/discipleship/knowing-god":"/discipleship#school-levels"}>{isFoundation?"Continue to Level 2: Knowing God →":"Return to the School of Discipleship →"}</a></div>}
+  {complete&&<div className={styles.congrats}><strong>Formation Course Complete</strong><p>This is a milestone, not the end of discipleship. Keep living out the Word through prayer, fellowship, service and continued study.</p><a href={nextCourse?.href||"/discipleship#school-levels"}>{nextCourse?"Continue to "+nextCourse.title+" →":"Return to the School of Discipleship →"}</a></div>}
   <div className={styles.layout}><aside className={styles.map}><h3>Your Formation Journey</h3>
     <div className={styles.moduleList}>{modules.map((m,i)=>{const start=i*LESSONS_PER_MODULE,end=start+LESSONS_PER_MODULE,done=Math.min(LESSONS_PER_MODULE,Math.max(0,progress.completed-start)),locked=progress.completed<start,expanded=openModule===i;return <div key={m.title} className={styles.moduleCard}><button type="button" className={expanded?styles.selected:""} aria-expanded={expanded} onClick={()=>setOpenModule(expanded?-1:i)}><span className={done===LESSONS_PER_MODULE?styles.doneIcon:styles.step}>{done===LESSONS_PER_MODULE?"✓":i+1}</span><span><strong>{m.title}</strong><small>{locked?"Locked":done===LESSONS_PER_MODULE?"Complete":done+"/3 Sessions"} · {m.virtue}</small></span><span aria-hidden="true">{expanded?"−":"+"}</span></button>{expanded&&<ol className={styles.moduleSessions}>{lessons.slice(start,end).map((l,j)=>{const idx=start+j;return <li key={l.title}><button type="button" disabled={idx>progress.completed} aria-current={idx===active?"step":undefined} className={idx===active?styles.selected:""} onClick={()=>selectLesson(idx)}><span className={idx<progress.completed?styles.doneIcon:styles.step}>{idx<progress.completed?"✓":j+1}</span><span><strong>{l.title}</strong><small>{idx<progress.completed?"Complete":idx>progress.completed?"Locked":idx===active?"Current Session":"Ready to Study"}</small></span></button></li>})}</ol>}</div>})}</div>
   </aside><article id="current-lesson" className={styles.lesson}>
@@ -120,7 +123,7 @@ export default function DiscipleshipCourse({course="foundations"}:{course?:"foun
     {!reviewed&&!canFinish&&<p className={styles.storageNote}>Finish each step above before completing the session. You can return later; your checklist and answers are saved in this browser.</p>}
   </>}
   <details className={styles.notebook}><summary>Optional Study Notes</summary><p>Use this for non-sensitive observations and application ideas. Notes stay on this device, not in a cloud account. Keep confidential reflections in your own secure notebook.</p><label htmlFor="formation-notes">My Study Notes</label><textarea id="formation-notes" rows={4} maxLength={2000} value={draft.notes} onChange={e=>updateDraft({notes:e.target.value})} placeholder="What does the passage teach? What will I practise?"/><button type="button" className={styles.secondary} disabled={!draft.notes} onClick={()=>updateDraft({notes:""})}>Clear Notes for This Session</button></details>
-  <div className={styles.actions}>{nextSection?<button type="button" className="button button-primary" onClick={()=>changeSection(nextSection.id)}>Continue to {nextSection.label} →</button>:reviewed?active<lessons.length-1?<button className="button button-primary" type="button" onClick={()=>selectLesson(active+1)}>Continue to Next Session →</button>:<a className="button button-primary" href={isFoundation?"/discipleship/knowing-god":"/discipleship#school-levels"}>{isFoundation?"Continue to Knowing God →":"Return to School →"}</a>:<button type="button" className="button button-primary" disabled={!canFinish} onClick={finish}>Complete Study Session →</button>}
+  <div className={styles.actions}>{nextSection?<button type="button" className="button button-primary" onClick={()=>changeSection(nextSection.id)}>Continue to {nextSection.label} →</button>:reviewed?active<lessons.length-1?<button className="button button-primary" type="button" onClick={()=>selectLesson(active+1)}>Continue to Next Session →</button>:<a className="button button-primary" href={nextCourse?.href||"/discipleship#school-levels"}>{nextCourse?"Continue to "+nextCourse.title+" →":"Return to School →"}</a>:<button type="button" className="button button-primary" disabled={!canFinish} onClick={finish}>Complete Study Session →</button>}
   {section!=="study"&&<button type="button" className={styles.secondary} onClick={()=>changeSection(section==="review"?"practice":"study")}>← Previous Section</button>}{section==="study"&&active>0&&<button type="button" className={styles.secondary} onClick={()=>selectLesson(active-1)}>← Previous Session</button>}</div>
   {message&&<p role="status" className={styles.feedback}>{message}</p>}</article></div></>}
   </section>;

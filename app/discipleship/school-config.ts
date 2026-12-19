@@ -1,5 +1,6 @@
 export const FOUNDATIONS_PREFIX = "passdaily:discipleship:formation:v2:";
 export const KNOWING_GOD_PREFIX = "passdaily:discipleship:knowing-god:v1:";
+export const CHRIST_PREFIX = "passdaily:discipleship:christ:v1:";
 export const SCHOOL_PROGRESS_EVENT = "passdaily:discipleship-progress";
 export const schoolLevels: {id:string;title:string;goal:string;topics:string;sessions:number|null;href:string|null}[] = [
   {
@@ -23,8 +24,8 @@ export const schoolLevels: {id:string;title:string;goal:string;topics:string;ses
     "title": "The Person and Work of Christ",
     "goal": "Knowing the Saviour and Lord.",
     "topics": "Divinity and humanity, incarnation, redemption, atonement, resurrection, ascension, intercession and lordship.",
-    "sessions": null,
-    "href": null
+    "sessions": 15,
+    "href": "/discipleship/christ"
   },
   {
     "id": "holy-spirit",
