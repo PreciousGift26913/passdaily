@@ -4,7 +4,15 @@ PASS Daily defaults to KJV. Existing YouVersion and AO Lab licences still determ
 
 ## Additional copyrighted translations
 
-API.Bible's Starter plan currently advertises up to three licensed Bible editions and 5,000 calls/month at no charge for non-commercial projects. NLT and MSG are advertised in its catalogue; NKJV has a non-commercial monthly end-user restriction. The exact access and approved licences must be checked in the account before integrating. Do not scrape or redistribute copyrighted texts. Never expose an API.Bible secret key in NEXT_PUBLIC variables or client-side code. When approved, integrate via a rate-limited server route and comply with publisher restrictions, attribution, caching and FUMS requirements.
+API.Bible's Starter plan currently advertises up to three licensed Bible editions and 5,000 calls/month at no charge for non-commercial projects. NLT and MSG are advertised in its catalogue; NKJV has a non-commercial monthly end-user restriction. The PASS Daily account selected NLT, MSG and GNT. The integration discovers these three editions from the account's authorized API catalogue, without hard-coded translation IDs. NKJV is not included.
+
+Set API_BIBLE_KEY as a Vercel Secret for the relevant environments and redeploy. Never expose it through NEXT_PUBLIC variables or client-side code. The same-origin /api/bible route validates edition and passage parameters; it caches catalogue and book metadata for 15 minutes per instance, never persists copyrighted Scripture text, and applies a basic per-instance request limiter (not a distributed quota). API.Bible's plan allowance remains the authoritative monthly limit. The reader requests text on demand, shows provider copyright and attribution, and submits FUMS tokens with the official browser tracker. No PASS Daily account ID, name or email is passed to the tracker. Other providers remain independent.
+
+Preview test: find NLT, MSG and GNT in the Bible version selector, open John 3 and John 3:16, search a phrase, try Load More Results, change back to KJV, reload to verify the saved preference, and verify copyright and source appear. Watch API.Bible usage in the dashboard. Actual availability depends on the active secret and licences. Do not scrape or redistribute copyrighted texts.
+
+- https://docs.api.bible/quick-start/licensing-and-access/
+- https://docs.api.bible/resources/fair-use/
+- https://docs.api.bible/quick-start/rate-limiting/
 
 - https://api.bible/bibles
 - https://care.api.bible/article/378-comparing-api-bible-plans

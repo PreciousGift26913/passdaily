@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import WordStudy from "./word-study";
 
-type Provider = "youversion" | "ao";
+type Provider = "youversion" | "ao" | "apibible";
 type Translation = {
   key: string;
   provider: Provider;
@@ -56,6 +56,31 @@ type AoContentItem = {
 
 const YV_API = "https://api.youversion.com/v1";
 const AO_API = "https://bible.helloao.org/api";
+type ApiPassage = { content: string; copyright?: string; reference?: string; fumsToken?: string };
+async function apiBible<T>(params: Record<string, string>, signal?: AbortSignal): Promise<T> {
+  const response = await fetch("/api/bible?" + new URLSearchParams(params), { signal, cache: "no-store" });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error || "API.Bible is temporarily unavailable.");
+  return payload as T;
+}
+
+function reportBibleView(token?: string) {
+  if (!token || typeof window === "undefined") return;
+  const w = window as Window & { fumsData?: IArguments[]; fums?: (...args: unknown[]) => void };
+  w.fumsData = w.fumsData || [];
+  w.fums = w.fums || function () { w.fumsData!.push(arguments); };
+  if (!document.getElementById("pass-api-bible-fums")) {
+    const script = document.createElement("script");
+    script.id = "pass-api-bible-fums";
+    script.src = "https://pkg.api.bible/fumsV3.min.js";
+    script.async = true;
+    script.onerror = () => script.remove();
+    document.head.appendChild(script);
+  }
+  // Do not supply PASS Daily user IDs, names or email addresses.
+  w.fums("trackView", token);
+}
+
 const VERSION_PREFERENCE_KEY = "passdaily:bible-translation:v1";
 
 // Only choose from the available, licence-filtered catalogue. Prefer YouVersion
@@ -75,10 +100,13 @@ export default function PassDailyBibleReader() {
   const [translations, setTranslations] = useState<Translation[]>([]);
   const [selectedKey, setSelectedKey] = useState("");
   const [books, setBooks] = useState<Book[]>([]);
+  const [booksOwner, setBooksOwner] = useState("");
   const [bookId, setBookId] = useState("JHN");
   const [chapterNumber, setChapterNumber] = useState(3);
   const [chapterData, setChapterData] = useState<any>(null);
   const [yvPassage, setYvPassage] = useState<{ content: string; reference?: string } | null>(null);
+  const [apiPassage, setApiPassage] = useState<ApiPassage | null>(null);
+  const [apiCatalogueError, setApiCatalogueError] = useState("");
   const [loadingVersions, setLoadingVersions] = useState(true);
   const [loadingBooks, setLoadingBooks] = useState(false);
   const [loadingChapter, setLoadingChapter] = useState(false);
@@ -165,7 +193,10 @@ export default function PassDailyBibleReader() {
           })()
         : Promise.resolve();
 
-      await Promise.allSettled([aoRequest, yvRequest]);
+      const apiRequest = apiBible<{translations: Translation[]}>({op:"catalogue"})
+        .then(payload => results.push(...payload.translations))
+        .catch(() => { if(active) setApiCatalogueError("Additional API.Bible editions are temporarily unavailable."); });
+      await Promise.allSettled([aoRequest, yvRequest, apiRequest]);
       if (!active) return;
 
       const unique = Array.from(new Map(results.map((item) => [item.key, item])).values())
@@ -192,6 +223,7 @@ export default function PassDailyBibleReader() {
     setError("");
     setChapterData(null);
     setYvPassage(null);
+    setApiPassage(null);
 
     const translation = selectedTranslation;
     async function loadBooks() {
@@ -210,6 +242,9 @@ export default function PassDailyBibleReader() {
             abbreviation: item.abbreviation,
             chapters: (item.chapters || []).length,
           }));
+        } else if (translation.provider === "apibible") {
+          const payload = await apiBible<{books: Book[]}>({op:"books",id:String(translation.id)});
+          nextBooks = payload.books;
         } else {
           const response = await fetch(`${AO_API}/${translation.id}/books.json`);
           if (!response.ok) throw new Error("Books for this open edition could not be loaded.");
@@ -223,6 +258,7 @@ export default function PassDailyBibleReader() {
         }
         if (!active) return;
         setBooks(nextBooks);
+        setBooksOwner(translation.key);
         const previous=locationRef.current;
         const preferredBook = nextBooks.find((item) => item.id === previous.bookId) || nextBooks.find((item) => item.id === "JHN") || nextBooks[0];
         if (preferredBook) {
@@ -243,12 +279,13 @@ export default function PassDailyBibleReader() {
   const selectedBook = books.find((item) => item.id === bookId);
 
   useEffect(() => {
-    if (!selectedTranslation || !selectedBook || loadingBooks) return;
+    if (!selectedTranslation || !selectedBook || loadingBooks || booksOwner !== selectedTranslation.key) return;
     let active = true;
     setLoadingChapter(true);
     setError("");
     setChapterData(null);
     setYvPassage(null);
+    setApiPassage(null);
 
     const translation = selectedTranslation;
     async function loadChapter() {
@@ -263,6 +300,11 @@ export default function PassDailyBibleReader() {
           if (!response.ok) throw new Error("This passage could not be loaded from YouVersion. The edition may not be licensed for this app.");
           const payload = await response.json();
           if (active) setYvPassage(payload);
+        } else if (translation.provider === "apibible") {
+          const params: Record<string,string> = {op:"passage",id:String(translation.id),chapter:bookId+"."+chapterNumber};
+          if(verseRange){params.first=String(verseRange.first);params.last=String(verseRange.last);}
+          const payload = await apiBible<ApiPassage>(params);
+          if(active){setApiPassage(payload);reportBibleView(payload.fumsToken);}
         } else {
           const response = await fetch(`${AO_API}/${translation.id}/${bookId}/${chapterNumber}.json`);
           if (!response.ok) throw new Error("This chapter could not be loaded from the open Bible source.");
@@ -277,7 +319,7 @@ export default function PassDailyBibleReader() {
     }
     loadChapter();
     return () => { active = false; };
-  }, [selectedTranslation, selectedBook, bookId, chapterNumber, appKey, verseRange, loadingBooks]);
+  }, [selectedTranslation, selectedBook, bookId, chapterNumber, appKey, verseRange, loadingBooks, booksOwner]);
 
   useEffect(() => {
     if (!appKey || typeof document === "undefined") return;
@@ -345,16 +387,24 @@ export default function PassDailyBibleReader() {
       if(selectedTranslation.provider==="ao"){
         const items=(chapterData?.chapter?.content||[]) as AoContentItem[];
         const results=items.filter(i=>i.type==="verse"&&i.number&&(i.content||[]).map(p=>typeof p==="string"?p:"text" in p?p.text||"":"").join("").toLowerCase().includes(q.toLowerCase())).map(i=>bookId+"."+chapterNumber+"."+i.number);
-        setSearchResults(results);setSearchMessage(results.length?"Matches in the current chapter.":"No matches in this chapter. Select a YouVersion edition for a whole-Bible search.");return;
+        setSearchResults(results);setSearchMessage(results.length?"Matches in the current chapter.":"No matches in this chapter. Select a YouVersion or API.Bible edition for a whole-Bible search.");return;
       }
     }
-    if(!appKey||selectedTranslation.provider!=="youversion")return;
+    if(selectedTranslation.provider==="ao" || (selectedTranslation.provider==="youversion"&&!appKey))return;
     const controller=new AbortController();searchRequest.current?.abort();searchRequest.current=controller;
     setSearchBusy(true);
     try{
+      if(selectedTranslation.provider==="apibible"){
+        const data=await apiBible<{refs:string[];nextOffset:string;fumsToken?:string}>({op:"search",id:String(selectedTranslation.id),query:q,offset:more?searchToken:"0"},controller.signal);
+        if(controller.signal.aborted)return;
+        setSearchResults(prev=>Array.from(new Set(more?[...prev,...data.refs]:data.refs)));
+        setSearchToken(data.nextOffset||"");setSearchMessage(data.refs.length?"Select a result to read the passage.":more?"No more results.":"No matching passages were returned.");
+        reportBibleView(data.fumsToken);
+        return;
+      }
       const params=new URLSearchParams({query:q,bible_id:String(selectedTranslation.id),page_size:"15"});
       if(more&&searchToken)params.set("page_token",searchToken);
-      const response=await fetch(YV_API+"/search-verses?"+params,{headers:{"X-YVP-App-Key":appKey},signal:controller.signal});
+      const response=await fetch(YV_API+"/search-verses?"+params,{headers:{"X-YVP-App-Key":appKey!},signal:controller.signal});
       if(!response.ok)throw Error("Search is temporarily unavailable for this edition. Try another version or enter a book, chapter and verse.");
       const data=await response.json();
       if(controller.signal.aborted)return;
@@ -380,9 +430,9 @@ export default function PassDailyBibleReader() {
             {translations.map(item=><option key={item.key} value={item.key}>{item.abbreviation} — {item.title}</option>)}
           </select>
           <label htmlFor="bible-version-search" className="pass-version-search-label">Find a Version</label>
-          <input id="bible-version-search" type="search" placeholder="NIV, KJV, Amplified…" value={versionQuery} onChange={e=>searchVersion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();submitVersionSearch()}}} disabled={loadingVersions}/>
+          <input id="bible-version-search" type="search" placeholder="KJV, NIV, NLT, MSG…" value={versionQuery} onChange={e=>searchVersion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();submitVersionSearch()}}} disabled={loadingVersions}/>
           {versionQuery.trim()&&<div className="pass-version-matches" aria-live="polite">
-            {!filteredTranslations.length?<p>No available version matches. Try its full name or another translation.</p>:<><p>{filteredTranslations.length} matching version{filteredTranslations.length===1?"":"s"} · choose one to open</p>{filteredTranslations.map(item=><button type="button" key={item.key} onClick={()=>changeVersion(item.key)} aria-pressed={selectedKey===item.key}><strong>{item.abbreviation}</strong><span>{item.title}</span><small>{item.provider==="youversion"?"YouVersion":"Open Bible"}</small></button>)}</>}
+            {!filteredTranslations.length?<p>No available version matches. Try its full name or another translation.</p>:<><p>{filteredTranslations.length} matching version{filteredTranslations.length===1?"":"s"} · choose one to open</p>{filteredTranslations.map(item=><button type="button" key={item.key} onClick={()=>changeVersion(item.key)} aria-pressed={selectedKey===item.key}><strong>{item.abbreviation}</strong><span>{item.title}</span><small>{item.provider==="youversion"?"YouVersion":item.provider==="apibible"?"API.Bible":"Open Bible"}</small></button>)}</>}
           </div>}
         </div>
         <label>
@@ -401,10 +451,12 @@ export default function PassDailyBibleReader() {
         </label>
       </div>
 
+      {apiCatalogueError && <p className="pass-reader-source-note" role="status">{apiCatalogueError}</p>}
+      {selectedTranslation?.provider==="apibible" && <p className="pass-reader-source-note">API.Bible uses anonymous device and session identifiers to report Scripture usage to publishers. PASS Daily does not send your account ID, name or email to the tracker. <a href="https://docs.api.bible/quick-start/licensing-and-access/" target="_blank" rel="noreferrer">About usage reporting</a>.</p>}
       <form className="pass-scripture-search" onSubmit={e=>{e.preventDefault();void searchScripture()}}>
         <label htmlFor="scripture-search">Search Scripture</label>
         <div><input id="scripture-search" type="search" placeholder="John 3:16 or be still and know" maxLength={100} value={scriptureQuery} onChange={e=>{searchRequest.current?.abort();setScriptureQuery(e.target.value);setSearchResults([]);setSearchToken("");setSearchMessage("");setSearchBusy(false)}}/><button type="submit" disabled={searchBusy||loadingBooks||!scriptureQuery.trim()||!selectedTranslation}>{searchBusy?"Searching…":"Search"}</button></div>
-        <small>{selectedTranslation?.provider==="ao"?"Reference lookup or search text in the current chapter. For whole-Bible search, choose a YouVersion edition.":"Search a reference, verse, phrase or topic in the selected YouVersion translation."}</small>
+        <small>{selectedTranslation?.provider==="ao"?"Reference lookup or search text in the current chapter. For whole-Bible search, choose a YouVersion or API.Bible edition.":"Search a reference, verse, phrase or topic in the selected translation."}</small>
       </form>
       {(searchMessage||searchResults.length>0)&&<div className="pass-scripture-results" aria-live="polite"><p>{searchMessage}</p><div>{searchResults.map(ref=><button key={ref} type="button" onClick={()=>{const p=parseUsfm(ref,books);if(p)goToPassage(p);else setSearchMessage("This result is not supported in the selected edition.")}}>{friendlyReference(ref)}</button>)}</div>{searchToken&&<button type="button" className="pass-more-results" onClick={()=>void searchScripture(true)} disabled={searchBusy}>Load More Results</button>}</div>}
       {selectedBook && <WordStudy key={bookId+":"+chapterNumber} bookId={bookId.toUpperCase()} bookTitle={selectedBook.title} chapter={chapterNumber} firstVerse={verseRange?.first}/>}
@@ -427,6 +479,10 @@ export default function PassDailyBibleReader() {
           <div className="pass-yv-content" data-yv-sdk="" data-slot="yv-bible-renderer" dangerouslySetInnerHTML={{ __html: yvPassage.content }} />
         )}
 
+        {!loadingChapter && apiPassage?.content && selectedTranslation?.provider === "apibible" && (
+          <div className="pass-ao-content" style={{whiteSpace:"pre-wrap",lineHeight:1.9}}>{apiPassage.content}</div>
+        )}
+
         {!loadingChapter && chapterData?.chapter?.content && selectedTranslation?.provider === "ao" && (
           <div className="pass-ao-content">
             {(chapterData.chapter.content as AoContentItem[]).map((item, index) => {
@@ -446,7 +502,8 @@ export default function PassDailyBibleReader() {
 
         {selectedTranslation && (
           <div className="pass-reader-attribution">
-            {selectedTranslation.attribution && <p>{selectedTranslation.attribution}</p>}
+            {((selectedTranslation.provider==="apibible" && apiPassage?.copyright) || selectedTranslation.attribution) && <p>{(selectedTranslation.provider==="apibible" && apiPassage?.copyright) || selectedTranslation.attribution}</p>}
+            {selectedTranslation.provider === "apibible" && <p>Scripture provided by <a href="https://api.bible/" target="_blank" rel="noreferrer">API.Bible</a>.</p>}
             {selectedTranslation.provider === "ao" && selectedTranslation.licenseUrl && (
               <p>Translation source and licence: <a href={selectedTranslation.licenseUrl} target="_blank" rel="noreferrer">{selectedTranslation.title}</a>.</p>
             )}
