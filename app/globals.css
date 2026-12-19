@@ -506,3 +506,5 @@ footer.pass-brand-footer small{color:#49634c!important}
 .director-table td progress{width:130px;accent-color:#527c53}.director-note{margin-top:16px}
 .group-account-profile{margin:12px 0 4px;border-top:1px solid #d9e5d6;padding-top:12px}
 @media(max-width:640px){.director-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.director-panel{padding:16px}}
+
+.director-programme-form{display:grid;gap:14px;margin:18px 0}.director-programme-form textarea{padding:10px 12px;border:1px solid #b9cdbb;background:#fafbf8;border-radius:6px;font:inherit;color:#294535;resize:vertical}.director-programme-form .director-form{margin:0}.director-programme-form>.button{justify-self:start}
