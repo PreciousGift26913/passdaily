@@ -508,3 +508,19 @@ footer.pass-brand-footer small{color:#49634c!important}
 @media(max-width:640px){.director-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.director-panel{padding:16px}}
 
 .director-programme-form{display:grid;gap:14px;margin:18px 0}.director-programme-form textarea{padding:10px 12px;border:1px solid #b9cdbb;background:#fafbf8;border-radius:6px;font:inherit;color:#294535;resize:vertical}.director-programme-form .director-form{margin:0}.director-programme-form>.button{justify-self:start}
+
+.auth-options{display:grid;gap:18px;margin:22px 0}
+.auth-provider-list{display:grid;gap:10px}
+.auth-provider-button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px;width:100%;padding:10px 16px;border:1px solid #cad8ca;border-radius:5px;background:#fff;color:#273e31;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
+.auth-provider-button:hover:not(:disabled){background:#f1f6ef;border-color:#80a087}
+.auth-provider-button:disabled,.auth-action:disabled{opacity:.55;cursor:not-allowed}
+.auth-provider-google{font-family:Arial,sans-serif;font-size:20px;font-weight:700;color:#4285f4}
+.auth-provider-microsoft{width:16px;height:16px;display:grid;grid-template-columns:repeat(2,1fr);gap:2px;flex:none}
+.auth-provider-microsoft i:nth-child(1){background:#f25022}.auth-provider-microsoft i:nth-child(2){background:#7fba00}.auth-provider-microsoft i:nth-child(3){background:#00a4ef}.auth-provider-microsoft i:nth-child(4){background:#ffb900}
+.auth-divider{display:flex;align-items:center;gap:12px;color:#64786b;font-size:12px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#dbe5da;flex:1}
+.auth-action{border:0;background:none;padding:4px;justify-self:center;font:inherit;font-size:13px;font-weight:700;color:var(--green-dark);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.auth-connected{border-top:1px solid #dbe5da;margin-top:24px;padding-top:16px}
+.auth-connected summary{font-weight:700;color:var(--green-dark);font-size:14px;cursor:pointer}
+.auth-connected p,.auth-connected-list{font-size:13px}
+.auth-provider-button:focus-visible,.auth-action:focus-visible,.auth-connected summary:focus-visible{outline:2px solid #408354;outline-offset:3px}
