@@ -1,6 +1,7 @@
 export const FOUNDATIONS_PREFIX = "passdaily:discipleship:formation:v2:";
 export const KNOWING_GOD_PREFIX = "passdaily:discipleship:knowing-god:v1:";
 export const CHRIST_PREFIX = "passdaily:discipleship:christ:v1:";
+export const HOLY_SPIRIT_PREFIX = "passdaily:discipleship:holy-spirit:v1:";
 export const SCHOOL_PROGRESS_EVENT = "passdaily:discipleship-progress";
 export const schoolLevels: {id:string;title:string;goal:string;topics:string;sessions:number|null;href:string|null}[] = [
   {
@@ -32,8 +33,8 @@ export const schoolLevels: {id:string;title:string;goal:string;topics:string;ses
     "title": "The Holy Spirit",
     "goal": "Life and power through the Spirit.",
     "topics": "Personhood, indwelling, baptism with the Holy Spirit, gifts, fruit, discernment and walking by the Spirit.",
-    "sessions": null,
-    "href": null
+    "sessions": 18,
+    "href": "/discipleship/holy-spirit"
   },
   {
     "id": "doctrines",
