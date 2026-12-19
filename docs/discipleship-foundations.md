@@ -1,0 +1,7 @@
+# Discipleship: Foundations of Following Jesus
+
+First self-paced course, with eight Scripture-led lessons: Gospel and salvation, new life, Scripture, prayer, walking by the Spirit, temptation, fellowship, sharing faith. The course is an initial curriculum for review, not the full discipleship programme. Each lesson has reading references, a key truth, one flashcard, application, prayer and two multiple choice questions with feedback. Completion requires correct answers and a self-attested practical response. Only the next incomplete lesson unlocks, completed lessons can be revisited, and progress and lesson-day streak are saved in browser local storage keyed to verified user UID or guest. No personal reflections are collected and no new Firestore rules or writes are required. Progress does not sync across devices, and guest and account progress are separate.
+
+Future scope: account-backed private progress with separately reviewed Firestore rules, an optional entry assessment, expanded stages and the one-, three- and six-month New Testament reading tracks (confirm pacing before implementation), additional flashcards, and further content review. No fixed dates or paid features.
+
+Preview checks: open Discipleship from home, check guest experience, complete lesson 1 after reading, test incorrect and correct answers, ensure lesson 2 unlocks only on completion, reload and confirm progress remains, review lesson 1, verify different account does not show another user's progress, test mobile layout. Ensure existing group enrollment remains unchanged.

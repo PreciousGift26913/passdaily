@@ -23,7 +23,7 @@ export default function SiteHeader() {
       <nav aria-label="Main navigation">
         <Link href="/the-word">The Word</Link>
         <a href="#messages">Messages</a>
-        <a href="#discipleship">Discipleship</a>
+        <Link href="/discipleship">Discipleship</Link>
         <a href="#prayer">Prayer</a>
         <a href="#community">Community</a>
       </nav>

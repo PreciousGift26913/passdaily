@@ -15,7 +15,7 @@ export default function TheWordPage() {
         <div className="reader-heading"><div><p className="eyebrow">PASS DAILY BIBLE</p><h2>Your Bible Reading Space</h2></div><span className="reader-status">YouVersion Bible Reader</span></div>
         <PassDailyBibleReader />
       </section>
-      <section className="word-next"><p className="eyebrow">MORE THAN READING</p><h2>Read. Understand. Apply. Grow.</h2><p>Reading plans, Bible studies, and the PASS Daily discipleship journey will connect naturally with Scripture as the platform develops.</p><a className="word-button" href="/">Return to PASS Daily <span>→</span></a></section>
+      <section className="word-next"><p className="eyebrow">MORE THAN READING</p><h2>Read. Understand. Apply. Grow.</h2><p>Put Scripture into practice with the PASS Daily Foundations of Following Jesus course.</p><a className="word-button" href="/discipleship">Explore Discipleship <span>→</span></a></section>
       <BrandFooter />
     </main>
   );
