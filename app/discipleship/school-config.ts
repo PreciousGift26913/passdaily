@@ -2,6 +2,7 @@ export const FOUNDATIONS_PREFIX = "passdaily:discipleship:formation:v2:";
 export const KNOWING_GOD_PREFIX = "passdaily:discipleship:knowing-god:v1:";
 export const CHRIST_PREFIX = "passdaily:discipleship:christ:v1:";
 export const HOLY_SPIRIT_PREFIX = "passdaily:discipleship:holy-spirit:v1:";
+export const DOCTRINES_PREFIX = "passdaily:discipleship:doctrines:v1:";
 export const SCHOOL_PROGRESS_EVENT = "passdaily:discipleship-progress";
 export const schoolLevels: {id:string;title:string;goal:string;topics:string;sessions:number|null;href:string|null}[] = [
   {
@@ -41,8 +42,8 @@ export const schoolLevels: {id:string;title:string;goal:string;topics:string;ses
     "title": "Foundational Christian Doctrines",
     "goal": "Established in the foundations of Hebrews 6.",
     "topics": "Repentance from dead works, faith toward God, baptism, laying on of hands, resurrection, eternal judgement and communion.",
-    "sessions": null,
-    "href": null
+    "sessions": 21,
+    "href": "/discipleship/foundational-doctrines"
   },
   {
     "id": "formation",
