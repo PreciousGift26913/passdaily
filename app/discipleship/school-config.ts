@@ -3,6 +3,7 @@ export const KNOWING_GOD_PREFIX = "passdaily:discipleship:knowing-god:v1:";
 export const CHRIST_PREFIX = "passdaily:discipleship:christ:v1:";
 export const HOLY_SPIRIT_PREFIX = "passdaily:discipleship:holy-spirit:v1:";
 export const DOCTRINES_PREFIX = "passdaily:discipleship:doctrines:v1:";
+export const SPIRITUAL_FORMATION_PREFIX = "passdaily:discipleship:spiritual-formation:v1:";
 export const SCHOOL_PROGRESS_EVENT = "passdaily:discipleship-progress";
 export const schoolLevels: {id:string;title:string;goal:string;topics:string;sessions:number|null;href:string|null}[] = [
   {
@@ -49,9 +50,9 @@ export const schoolLevels: {id:string;title:string;goal:string;topics:string;ses
     "id": "formation",
     "title": "Spiritual Formation",
     "goal": "Character formed through obedience.",
-    "topics": "Sanctification, consecration, humility, integrity, holiness, wisdom, mercy and discernment.",
-    "sessions": null,
-    "href": null
+    "topics": "Renewed mind, mortification, self-surrender, sanctification, consecration, humility, mercy, forgiveness, wisdom, self-control and enduring character.",
+    "sessions": 24,
+    "href": "/discipleship/spiritual-formation"
   },
   {
     "id": "spiritual-life",
