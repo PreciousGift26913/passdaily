@@ -27,7 +27,7 @@ export default function SiteHeader() {
         <a href="#prayer">Prayer</a>
         <a href="#community">Community</a>
       </nav>
-      <ReaderAccountLink className="nav-cta" guestLabel="Sign in" />
+      <ReaderAccountLink className="nav-cta" guestLabel="Sign In" />
     </header>
   );
 }

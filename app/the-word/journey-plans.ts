@@ -38,6 +38,14 @@ const psalmFocus=[
   "Trust, worship and God's protection","Justice, refuge and dependence","Integrity, guidance and security","God's glory, rescue and strength","The suffering servant, the Shepherd and the King","Deliverance, confession and joy","Hope, praise and waiting on God","Seeking God in suffering and discouragement","God's faithfulness, refuge and kingship","Worship, repentance and renewal","Honest lament and trust in adversity","Help, rescue and steadfast hope","Longing for God and thanksgiving","Praise for God's saving works","Justice, God’s presence and remembrance","Restoration, confession and renewed faith","Protection, worship and peace","God's character, covenant and faithfulness","Refuge, praise and the rule of God","Worship, gratitude and holiness","Mercy, creation and remembrance","God's faithfulness and steadfast love","Thanksgiving, deliverance and praise","Praise, gratitude and delight in God's Word","Peace, help and reliance on the Lord","Hope, household blessing and patient trust","Unity, worship and remembrance","Thanksgiving, rescue and a faithful heart","Protection, deliverance and God's goodness","Praise God with gratitude and everything that has breath"
 ];
 
+// Format authored topic headings without altering references, introductions or user content.
+function topicTitle(value:string):string {
+  return value.split(" ").map((word,index,words)=>index>0&&index<words.length-1&&/^(a|an|and|as|at|by|for|in|of|on|or|the|to|with)$/i.test(word)?word.toLowerCase():word.replace(/^[a-z]/i,c=>c.toUpperCase())).join(" ").replace("Self-control","Self-Control");
+}
+function focusInSentence(value:string|undefined):string {
+  return (value||"").replace(/^(?!God\b)[A-Z]/,c=>c.toLowerCase());
+}
+
 function makeDays(items:Chapter[], perDay:number, daysPerWeek:number, kind:JourneyPlan["kind"]):PlanDay[]{
   const result:PlanDay[]=[];
   for(let offset=0;offset<items.length;offset+=perDay){
@@ -47,11 +55,11 @@ function makeDays(items:Chapter[], perDay:number, daysPerWeek:number, kind:Journ
     const isProverbs=items.length===31&&chunk[0].book==="Proverbs";
     const focus=kind==="prayer"?psalmFocus[day-1]:isProverbs?proverbsFocus[day-1]:undefined;
     const introduction=kind==="prayer"?
-      "As you pray these Psalms, make room for "+focus?.toLowerCase()+". Respond to God with the praise, petitions and trust you discover in the passages.":
+      "As you pray these Psalms, make room for "+focusInSentence(focus)+". Respond to God with the praise, petitions and trust you discover in the passages.":
       isProverbs?
-      "Pay attention to "+focus?.toLowerCase()+". Look for one principle to put into practice today as you read.":
+      "Pay attention to "+focusInSentence(focus)+". Look for one principle to put into practice today as you read.":
       "Read the assigned passages in their context and notice what they reveal about God, His people and the life of faith. Consider one truth to carry into your day.";
-    result.push({day,week:Math.floor((day-1)/daysPerWeek)+1,reading,introduction,...(focus?{title:focus}:{})});
+    result.push({day,week:Math.floor((day-1)/daysPerWeek)+1,reading,introduction,...(focus?{title:topicTitle(focus)}:{})});
   }
   return result;
 }

@@ -132,7 +132,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     {!resetMode&&<><div className="auth-provider-list">
       <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("google")}><span className="auth-provider-google" aria-hidden="true">G</span>Continue with Google</button>
       {microsoftEnabled&&<button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("microsoft")}><span className="auth-provider-microsoft" aria-hidden="true"><i/><i/><i/><i/></span>Continue with Microsoft</button>}
-    </div><div className="auth-divider"><span>or use email</span></div></>}
+    </div><div className="auth-divider"><span>Or Use Email</span></div></>}
     <form className="account-form" onSubmit={submit}>
       {resetMode&&<><h2>Reset Your Password</h2><p>Enter your account email address and we'll request a password reset link.</p></>}
       {!resetMode&&mode==="sign-up"&&<label htmlFor="account-name">Your Name<input id="account-name" name="name" autoComplete="name" value={name} onChange={event=>setName(event.target.value)} required maxLength={80}/></label>}

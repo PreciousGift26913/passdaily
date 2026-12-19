@@ -28,5 +28,5 @@ export default function ReaderAccountLink({className="",guestLabel="My Growth"}:
     },()=>setProgress(null))}catch{}
   },[uid]);
   const label=reader?(reader.firstName?"Hi "+reader.firstName:"My Growth"):loading?"My Growth":guestLabel;
-  return <Link className={"reader-account-link "+className} href={reader||guestLabel!=="Sign in"?"/account":"/account/sign-in"} aria-label={reader?label+" — open My Growth":label}><span className="reader-greeting">{label}</span>{reader&&progress!==null&&<small className="nav-reading-progress" title={progress.title}>{progress.done}/{progress.total} days</small>}</Link>;
+  return <Link className={"reader-account-link "+className} href={reader||guestLabel!=="Sign In"?"/account":"/account/sign-in"} aria-label={reader?label+" — open My Growth":label}><span className="reader-greeting">{label}</span>{reader&&progress!==null&&<small className="nav-reading-progress" title={progress.title}>{progress.done}/{progress.total} days</small>}</Link>;
 }

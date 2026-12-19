@@ -141,11 +141,11 @@ export default function OldTestamentJourneyClient() {
           <p>Walk through the Old Testament in chronological order, following the unfolding story of God's dealings with His people. Take it one reading day at a time.</p>
           <div className="ot-hero-stats">
             <div><strong>32</strong><span>Weeks</span></div>
-            <div><strong>188</strong><span>Reading days</span></div>
-            <div><strong>6 + 1</strong><span>Reading rhythm*</span></div>
+            <div><strong>188</strong><span>Reading Days</span></div>
+            <div><strong>6 + 1</strong><span>Reading Rhythm*</span></div>
           </div>
           <small>*Most weeks have six reading days and a pause, reflect and catch-up day. The final week has two reading days.</small>
-          <a href="#journey-map" className="ot-primary-link">Explore the journey <span>↓</span></a>
+          <a href="#journey-map" className="ot-primary-link">Explore the Journey <span>↓</span></a>
         </div>
         <aside className="ot-hero-note">
           <span className="ot-note-kicker">A GENTLE REMINDER</span>
@@ -155,15 +155,15 @@ export default function OldTestamentJourneyClient() {
       </section>
 
       <section className="ot-progress-section" aria-live="polite">
-        <div className="ot-progress-heading"><div><p className="eyebrow">YOUR PERSONAL JOURNEY</p><h2>Your progress</h2></div><strong>{completedCount} <span>/ 188 days</span></strong></div>
+        <div className="ot-progress-heading"><div><p className="eyebrow">YOUR PERSONAL JOURNEY</p><h2>Your Progress</h2></div><strong>{completedCount} <span>/ 188 days</span></strong></div>
         <div className="ot-progress-track"><span style={{ width: progress + "%" }} /></div>
-        <p className="ot-progress-caption">{hydrated ? progress + "% complete · " : ""}Your progress and reflections are saved privately in this browser on this device.</p><p><a className="journey-inline" href="/the-word#journeys">Choose an account-backed journey for progress across devices →</a></p>
+        <p className="ot-progress-caption">{hydrated ? progress + "% complete · " : ""}Your progress and reflections are saved privately in this browser on this device.</p><p><a className="journey-inline" href="/the-word#journeys">Choose an Account-Backed Journey for Progress Across Devices →</a></p>
       </section>
 
       <section className="ot-map-section" id="journey-map">
-        <div className="ot-section-heading"><div><p className="eyebrow">THE JOURNEY MAP</p><h2>32 weeks through the story</h2></div><p>Choose a week to open its readings. Every step matters; move at a steady, meaningful pace.</p></div>
+        <div className="ot-section-heading"><div><p className="eyebrow">THE JOURNEY MAP</p><h2>32 Weeks Through the Story</h2></div><p>Choose a week to open its readings. Every step matters; move at a steady, meaningful pace.</p></div>
         <div className="ot-week-picker">
-          <label htmlFor="ot-week-select">Choose a week</label>
+          <label htmlFor="ot-week-select">Choose a Week</label>
           <select id="ot-week-select" value={selectedWeek} onChange={(event) => chooseWeek(Number(event.target.value))}>
             {Array.from({ length: availableWeek }, (_, index) => index + 1).map((week) => {
               const days = planDays.filter((day) => day.week === week);
@@ -192,22 +192,22 @@ export default function OldTestamentJourneyClient() {
           <article className="ot-day-detail">
             <div className="ot-detail-topline"><span>WEEK {currentDay.week} · DAY {currentDay.day}</span><span>{isCurrentDayComplete ? "COMPLETED" : isLocked ? "PREVIEW · LOCKED" : "YOUR NEXT STEP"}</span></div>
             <h3>{currentDay.title || "Today's Reading"}</h3>
-            <div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{currentDay.reading}</strong>{!isLocked && <a href="/the-word#reader">Open in the PASS Daily Bible reader ↗</a>}</div>
+            <div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{currentDay.reading}</strong>{!isLocked && <a href="/the-word#reader">Open in the PASS Daily Bible Reader ↗</a>}</div>
             {currentDay.introduction ? (
               <div className="ot-introduction"><span className="ot-scripture-label">BEFORE YOU READ</span><p>{currentDay.introduction}</p></div>
             ) : (
               <div className="ot-introduction ot-introduction-pending"><span className="ot-scripture-label">A MOMENT BEFORE YOU READ</span><p>Take a quiet moment to begin. Read the assigned passages thoughtfully, notice what is happening in the text, and consider what they reveal about God. The short daily introduction for this day will be added as this journey is prepared week by week.</p></div>
             )}
-            {!isLocked && <div className="ot-godshot"><label htmlFor="ot-godshot">YOUR GOD-SHOT</label><p>What did today's reading reveal to you about God?</p><textarea id="ot-godshot" value={reflection} onChange={(event) => setReflection(event.target.value)} placeholder="Write a sentence, a thought, or an observation..." rows={4} /><div className="ot-reflection-actions"><span>{savedNotice || "Private to this browser"}</span><button type="button" onClick={saveReflection}>Save reflection</button></div></div>}
-            {!isLocked && <div className="ot-complete-row"><button type="button" onClick={() => toggleComplete(currentDay.day)} className={isCurrentDayComplete ? "is-completed" : ""} disabled={isCurrentDayComplete && laterDayCompleted}>{isCurrentDayComplete ? (laterDayCompleted ? "✓ Completed — later days are already recorded" : "✓ Completed — mark as not completed") : "Mark this reading complete"}</button></div>}
-            {isLocked && <div className="ot-locked-note"><strong>This reading is waiting for you.</strong><p>You can review the passage and introduction now. Complete the previous reading to unlock this day and its personal reflection space.</p></div>}
+            {!isLocked && <div className="ot-godshot"><label htmlFor="ot-godshot">YOUR GOD-SHOT</label><p>What did today's reading reveal to you about God?</p><textarea id="ot-godshot" value={reflection} onChange={(event) => setReflection(event.target.value)} placeholder="Write a sentence, a thought, or an observation..." rows={4} /><div className="ot-reflection-actions"><span>{savedNotice || "Private to this browser"}</span><button type="button" onClick={saveReflection}>Save Reflection</button></div></div>}
+            {!isLocked && <div className="ot-complete-row"><button type="button" onClick={() => toggleComplete(currentDay.day)} className={isCurrentDayComplete ? "is-completed" : ""} disabled={isCurrentDayComplete && laterDayCompleted}>{isCurrentDayComplete ? (laterDayCompleted ? "✓ Completed — Later Days Are Already Recorded" : "✓ Completed — Mark as Not Completed") : "Mark This Reading Complete"}</button></div>}
+            {isLocked && <div className="ot-locked-note"><strong>This Reading Is Waiting for You.</strong><p>You can review the passage and introduction now. Complete the previous reading to unlock this day and its personal reflection space.</p></div>}
             {milestoneAfterDay[currentDay.day] && <div className="ot-milestone"><span>✦</span><div><strong>{milestoneAfterDay[currentDay.day]}</strong><p>A moment to celebrate steady commitment to the Word. Keep going, one day at a time.</p></div></div>}
-            <div className="ot-day-navigation"><button type="button" onClick={() => moveDay(-1)} disabled={currentDay.day === 1}>← Previous day</button><button type="button" onClick={() => moveDay(1)} disabled={!nextDay || nextDay.week > availableWeek}>Next day →</button></div>
+            <div className="ot-day-navigation"><button type="button" onClick={() => moveDay(-1)} disabled={currentDay.day === 1}>← Previous Day</button><button type="button" onClick={() => moveDay(1)} disabled={!nextDay || nextDay.week > availableWeek}>Next Day →</button></div>
           </article>
         </div>
       </section>
 
-      <section className="ot-closing-note"><p className="eyebrow">ONE DAY AT A TIME</p><h2>The goal is not a badge.<br/><em>Let the Word take root.</em></h2><p>Whether you are moving steadily, catching up, or beginning again, keep making room for God's Word. He sees the heart.</p></section>
+      <section className="ot-closing-note"><p className="eyebrow">ONE DAY AT A TIME</p><h2>The Goal Is Not a Badge.<br/><em>Let the Word Take Root.</em></h2><p>Whether you are moving steadily, catching up, or beginning again, keep making room for God's Word. He sees the heart.</p></section>
       <BrandFooter />
     </main>
   );

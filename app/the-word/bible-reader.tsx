@@ -357,14 +357,14 @@ export default function PassDailyBibleReader() {
 
   return (
     <div className="pass-unified-reader">
-      <div className="pass-reader-return"><a href="/the-word/old-testament-journey#daily-reading">← Back to my Old Testament reading plan</a><span>Your selected week and day are saved on this device.</span></div>
+      <div className="pass-reader-return"><a href="/the-word/old-testament-journey#daily-reading">← Back to My Old Testament Reading Plan</a><span>Your selected week and day are saved on this device.</span></div>
       <div className="pass-reader-toolbar">
         <div className="pass-version-picker">
-          <label htmlFor="bible-version-select"><span>Bible translation</span></label>
+          <label htmlFor="bible-version-select"><span>Bible Translation</span></label>
           <select id="bible-version-select" value={selectedKey} onChange={event=>changeVersion(event.target.value)} disabled={loadingVersions}>
             {translations.map(item=><option key={item.key} value={item.key}>{item.abbreviation} — {item.title}</option>)}
           </select>
-          <label htmlFor="bible-version-search" className="pass-version-search-label">Find a version</label>
+          <label htmlFor="bible-version-search" className="pass-version-search-label">Find a Version</label>
           <input id="bible-version-search" type="search" placeholder="NIV, KJV, Amplified…" value={versionQuery} onChange={e=>searchVersion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();submitVersionSearch()}}} disabled={loadingVersions}/>
           {versionQuery.trim()&&<div className="pass-version-matches" aria-live="polite">
             {!filteredTranslations.length?<p>No available version matches. Try its full name or another translation.</p>:<><p>{filteredTranslations.length} matching version{filteredTranslations.length===1?"":"s"} · choose one to open</p>{filteredTranslations.map(item=><button type="button" key={item.key} onClick={()=>changeVersion(item.key)} aria-pressed={selectedKey===item.key}><strong>{item.abbreviation}</strong><span>{item.title}</span><small>{item.provider==="youversion"?"YouVersion":"Open Bible"}</small></button>)}</>}
@@ -391,13 +391,13 @@ export default function PassDailyBibleReader() {
         <div><input id="scripture-search" type="search" placeholder="John 3:16 or be still and know" maxLength={100} value={scriptureQuery} onChange={e=>{searchRequest.current?.abort();setScriptureQuery(e.target.value);setSearchResults([]);setSearchToken("");setSearchMessage("");setSearchBusy(false)}}/><button type="submit" disabled={searchBusy||loadingBooks||!scriptureQuery.trim()||!selectedTranslation}>{searchBusy?"Searching…":"Search"}</button></div>
         <small>{selectedTranslation?.provider==="ao"?"Reference lookup or search text in the current chapter. For whole-Bible search, choose a YouVersion edition.":"Search a reference, verse, phrase or topic in the selected YouVersion translation."}</small>
       </form>
-      {(searchMessage||searchResults.length>0)&&<div className="pass-scripture-results" aria-live="polite"><p>{searchMessage}</p><div>{searchResults.map(ref=><button key={ref} type="button" onClick={()=>{const p=parseUsfm(ref,books);if(p)goToPassage(p);else setSearchMessage("This result is not supported in the selected edition.")}}>{friendlyReference(ref)}</button>)}</div>{searchToken&&<button type="button" className="pass-more-results" onClick={()=>void searchScripture(true)} disabled={searchBusy}>Load more results</button>}</div>}
+      {(searchMessage||searchResults.length>0)&&<div className="pass-scripture-results" aria-live="polite"><p>{searchMessage}</p><div>{searchResults.map(ref=><button key={ref} type="button" onClick={()=>{const p=parseUsfm(ref,books);if(p)goToPassage(p);else setSearchMessage("This result is not supported in the selected edition.")}}>{friendlyReference(ref)}</button>)}</div>{searchToken&&<button type="button" className="pass-more-results" onClick={()=>void searchScripture(true)} disabled={searchBusy}>Load More Results</button>}</div>}
       <div className="pass-reader-reading-area">
         <div className="pass-reader-navigation">
           <button type="button" onClick={() => changeChapter(chapterNumber - 1)} disabled={!selectedBook || chapterNumber <= 1}>← Previous</button>
           <div>
             <p className="eyebrow">{selectedTranslation?selectedTranslation.abbreviation+" · "+selectedTranslation.title:"READ THE WORD"}</p>
-            <h3>{selectedBook?.title || "Preparing your Bible"} {selectedBook ? chapterNumber : ""}{verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"–"+verseRange.last:""):""}</h3>{verseRange&&<button type="button" onClick={()=>setVerseRange(null)}>Show whole chapter</button> }
+            <h3>{selectedBook?.title || "Preparing Your Bible"} {selectedBook ? chapterNumber : ""}{verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"–"+verseRange.last:""):""}</h3>{verseRange&&<button type="button" onClick={()=>setVerseRange(null)}>Show Whole Chapter</button> }
           </div>
           <button type="button" onClick={() => changeChapter(chapterNumber + 1)} disabled={!selectedBook || chapterNumber >= selectedBook.chapters}>Next →</button>
         </div>
@@ -435,7 +435,7 @@ export default function PassDailyBibleReader() {
               <p>Translation source and licence: <a href={selectedTranslation.licenseUrl} target="_blank" rel="noreferrer">{selectedTranslation.title}</a>.</p>
             )}
             {selectedTranslation.provider === "youversion" && (
-              <p>Scripture provided through YouVersion Platform. <a href="https://www.bible.com/" target="_blank" rel="noreferrer">Learn more</a>.</p>
+              <p>Scripture provided through YouVersion Platform. <a href="https://www.bible.com/" target="_blank" rel="noreferrer">Learn More</a>.</p>
             )}
           </div>
         )}
