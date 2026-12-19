@@ -25,7 +25,7 @@ const normalizeBook=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]/g,"")
 function versionNames(t:Translation){
  const title=String(t.title||"");
  const initials=title.split(/[^a-zA-Z0-9]+/).filter(Boolean).map(word=>word[0]).join("");
- return [t.abbreviation,title,String(t.id),initials].map(v=>normalizeBook(String(v||"")));
+ return [t.abbreviation,title,String(t.id),initials,...(t.key === "ao:eng_kjv" ? ["KJAV", "King James Version"] : [])].map(v=>normalizeBook(String(v||"")));
 }
 function findVersions(items:Translation[],query:string){
  const term=normalizeBook(query);
@@ -55,11 +55,24 @@ type AoContentItem = {
 
 const YV_API = "https://api.youversion.com/v1";
 const AO_API = "https://bible.helloao.org/api";
+const VERSION_PREFERENCE_KEY = "passdaily:bible-translation:v1";
+
+// Only choose from the available, licence-filtered catalogue. Prefer YouVersion
+// KJV when available for whole-Bible search, then the open Authorized Version.
+function preferredTranslation(items: Translation[], savedKey: string | null) {
+  return items.find(item => item.key === savedKey)
+    || items.find(item => item.key === "youversion:1")
+    || items.find(item => item.key === "ao:eng_kjv")
+    || items.find(item => /^(kjv|kjav|kingjamesversion|kingjamesauthorizedversion|authorizedkingjamesversion)$/.test(normalizeBook(item.abbreviation)) || /^(kingjamesversion|kingjamesauthorizedversion|authorizedkingjamesversion)$/.test(normalizeBook(item.title)))
+    || items.find(item => item.key === "youversion:3034")
+    || items.find(item => item.key === "ao:BSB")
+    || items[0];
+}
 
 export default function PassDailyBibleReader() {
   const appKey = process.env.NEXT_PUBLIC_YVP_APP_KEY;
   const [translations, setTranslations] = useState<Translation[]>([]);
-  const [selectedKey, setSelectedKey] = useState(appKey ? "youversion:3034" : "ao:BSB");
+  const [selectedKey, setSelectedKey] = useState("");
   const [books, setBooks] = useState<Book[]>([]);
   const [bookId, setBookId] = useState("JHN");
   const [chapterNumber, setChapterNumber] = useState(3);
@@ -119,7 +132,7 @@ export default function PassDailyBibleReader() {
             provider: "ao",
             id: item.id,
             title: item.englishName || item.name || item.id,
-            abbreviation: item.shortName || item.abbreviation || item.id,
+            abbreviation: item.id === "eng_kjv" ? "KJV" : item.shortName || item.abbreviation || item.id,
             attribution: item.licenseNotice || item.licenseNotes || undefined,
             licenseUrl: item.licenseUrl || item.website || undefined,
           }));
@@ -157,11 +170,9 @@ export default function PassDailyBibleReader() {
       const unique = Array.from(new Map(results.map((item) => [item.key, item])).values())
         .sort((a, b) => a.title.localeCompare(b.title));
       setTranslations(unique);
-      const preferred = unique.find((item) => item.key === selectedKey)
-        || unique.find((item) => item.key === "youversion:3034")
-        || unique.find((item) => item.key === "ao:eng_kjv")
-        || unique.find((item) => item.key === "ao:BSB")
-        || unique[0];
+      let savedKey: string | null = null;
+      try { savedKey = window.localStorage.getItem(VERSION_PREFERENCE_KEY); } catch { /* Private browsing may disable storage. */ }
+      const preferred = preferredTranslation(unique, savedKey);
       if (preferred) setSelectedKey(preferred.key);
       if (unique.length === 0) setError("Bible editions are temporarily unavailable. Please try again shortly.");
       setLoadingVersions(false);
@@ -306,6 +317,8 @@ export default function PassDailyBibleReader() {
     setSearchResults([]);setSearchToken("");setSearchMessage("");
   }
   function changeVersion(key:string){
+    if (!translations.some(item => item.key === key)) return;
+    try { window.localStorage.setItem(VERSION_PREFERENCE_KEY, key); } catch { /* The choice remains available for this session. */ }
     searchRequest.current?.abort();setSelectedKey(key);setSearchResults([]);setSearchMessage("");setSearchToken("");setSearchBusy(false);setVersionQuery("");
   }
   function searchVersion(query:string){
@@ -361,7 +374,8 @@ export default function PassDailyBibleReader() {
       <div className="pass-reader-toolbar">
         <div className="pass-version-picker">
           <label htmlFor="bible-version-select"><span>Bible Translation</span></label>
-          <select id="bible-version-select" value={selectedKey} onChange={event=>changeVersion(event.target.value)} disabled={loadingVersions}>
+          <select id="bible-version-select" value={selectedKey} onChange={event=>changeVersion(event.target.value)} disabled={loadingVersions || translations.length === 0}>
+            {loadingVersions && <option value="">Loading Translations…</option>}
             {translations.map(item=><option key={item.key} value={item.key}>{item.abbreviation} — {item.title}</option>)}
           </select>
           <label htmlFor="bible-version-search" className="pass-version-search-label">Find a Version</label>
