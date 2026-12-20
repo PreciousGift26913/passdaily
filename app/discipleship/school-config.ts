@@ -4,6 +4,7 @@ export const CHRIST_PREFIX = "passdaily:discipleship:christ:v1:";
 export const HOLY_SPIRIT_PREFIX = "passdaily:discipleship:holy-spirit:v1:";
 export const DOCTRINES_PREFIX = "passdaily:discipleship:doctrines:v1:";
 export const SPIRITUAL_FORMATION_PREFIX = "passdaily:discipleship:spiritual-formation:v1:";
+export const SPIRITUAL_LIFE_PREFIX = "passdaily:discipleship:spiritual-life:v1:";
 export const SCHOOL_PROGRESS_EVENT = "passdaily:discipleship-progress";
 export const schoolLevels: {id:string;title:string;goal:string;topics:string;sessions:number|null;href:string|null}[] = [
   {
@@ -58,9 +59,9 @@ export const schoolLevels: {id:string;title:string;goal:string;topics:string;ses
     "id": "spiritual-life",
     "title": "The Believer’s Spiritual Life",
     "goal": "Daily fellowship and faithful stewardship.",
-    "topics": "Prayer, fasting, worship, spiritual warfare, authority in Christ and stewardship.",
-    "sessions": null,
-    "href": null
+    "topics": "Personal and corporate prayer, intercession, biblical fasting, praise and worship, thanksgiving, spiritual warfare, authority in Christ, discernment and stewardship.",
+    "sessions": 21,
+    "href": "/discipleship/spiritual-life"
   },
   {
     "id": "eternity",
