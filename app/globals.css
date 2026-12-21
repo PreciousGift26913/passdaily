@@ -554,3 +554,24 @@ footer.pass-brand-footer small{color:#49634c!important}
 .pass-study-credit a,.pass-study-link{text-decoration:underline;color:#315c39}
 .pass-study-link{background:none;border:0;font:inherit;font-weight:600;cursor:pointer}
 @media(max-width:600px){.pass-study-heading{align-items:flex-start;flex-direction:column;padding:14px}.pass-study-content{padding:14px}.pass-study-words{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.pass-study-definition article{padding:10px}.pass-study-toggle{width:100%}}
+
+/* Standalone Bible and reading-plan navigation */
+.word-section-header { gap:16px; flex-wrap:wrap; }
+.word-section-nav { gap:clamp(12px,2vw,26px); flex-wrap:wrap; justify-content:center; }
+.word-section-nav a { padding:7px 0; white-space:nowrap; }
+.word-section-nav a[aria-current="page"] { color:var(--green-dark); border-bottom:2px solid var(--green); }
+.bible-page-panel { max-width:1200px; margin:24px auto 56px; width:calc(100% - 12vw); padding:clamp(16px,3vw,36px); }
+.bible-page-heading { margin-bottom:20px; }
+.bible-page-heading h1 { font-family:'Playfair Display',serif; font-size:clamp(28px,4vw,42px); line-height:1.2; font-weight:500; margin:0 0 6px; }
+.bible-page-heading p { margin:0; color:var(--muted); font-size:14px; }
+.plans-bible-link { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; padding:10px 6vw; background:#eaf1e9; scroll-margin-top:12px; }
+.plans-bible-link p { margin:0; font-size:13px; color:var(--muted); }
+.plans-bible-link a { font-weight:700; font-size:13px; color:var(--green-dark); text-decoration:underline; text-underline-offset:3px; }
+.footer-word-nav { justify-content:center; flex-wrap:wrap; margin:10px auto 14px; gap:18px; color:var(--green-dark); }
+@media(max-width:700px) {
+  .word-section-header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; padding:12px 5vw; }
+  .word-section-header .brand-logo { width:min(170px,44vw); }
+  .word-section-nav { grid-row:2; grid-column:1/-1; justify-content:flex-start; gap:18px; font-size:12px; }
+  .word-section-header>.reader-account-link { grid-row:1; grid-column:2; }
+  .bible-page-panel { margin:16px auto 36px; width:calc(100% - 6vw); padding:14px; }
+}

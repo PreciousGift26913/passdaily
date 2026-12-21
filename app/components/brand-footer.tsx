@@ -1,2 +1,2 @@
 import { PASS_LOGO_DATA } from "../pass-logo-data";
-export default function BrandFooter() { return <footer className="pass-brand-footer"><a href="/" aria-label="PASS Daily home"><img src={PASS_LOGO_DATA} alt="PASS Daily" /></a><p>Plant a Spiritual Seed Daily.</p><small>© {new Date().getFullYear()} PASS Daily</small></footer>; }
+export default function BrandFooter() { return <footer className="pass-brand-footer"><a href="/" aria-label="PASS Daily home"><img src={PASS_LOGO_DATA} alt="PASS Daily" /></a><p>Plant a Spiritual Seed Daily.</p><nav className="footer-word-nav" aria-label="Footer navigation"><a href="/bible">Bible</a><a href="/the-word">Reading Plans</a><a href="/discipleship">Discipleship</a></nav><small>© {new Date().getFullYear()} PASS Daily</small></footer>; }

@@ -1,7 +1,7 @@
 import SiteHeader from "./components/site-header";
 import BrandFooter from "./components/brand-footer";
 const pathways = [
-  { number: "01", title: "The Word", text: "Read Scripture, follow a reading plan, and grow in biblical understanding.", href: "/the-word", label: "Explore the Word" },
+  { number: "01", title: "Reading Plans", text: "Follow a Bible reading or prayer plan individually or with a group.", href: "/the-word", label: "Explore Reading Plans" },
   { number: "02", title: "Messages", text: "Discover carefully curated teachings by topic and minister, connected to Scripture.", href: "#messages", label: "Explore Messages" },
   { number: "03", title: "Prayer", text: "Build a deeper prayer life through guided journeys, prayer points, and reflection.", href: "#prayer", label: "Explore Prayer" },
   { number: "04", title: "Community", text: "Grow alongside others through shared journeys, encouragement, and accountability.", href: "#community", label: "Find Fellowship" },
@@ -17,7 +17,7 @@ export default function Home() {
           <p className="eyebrow">PLANT A SPIRITUAL SEED DAILY</p>
           <h1>Rooted in the Word.<br /><em>Growing</em> Every Day.</h1>
           <p className="hero-intro">A place to encounter God's Word, understand His truth, grow in prayer, and live out your faith — one day at a time.</p>
-          <div className="hero-actions"><a className="button button-primary" href="/the-word#journeys">Begin Today's Journey <span aria-hidden="true">→</span></a><a className="text-link" href="/account/sign-in">Sign In</a></div>
+          <div className="hero-actions"><a className="button button-primary" href="/the-word#journeys">Begin Today's Journey <span aria-hidden="true">→</span></a><a className="text-link" href="/bible">Open the Bible</a><a className="text-link" href="/account/sign-in">Sign In</a></div>
           <div className="hero-welcome"><p className="hero-note">Come as you are. There is room to grow.</p></div>
         </div>
       </section>

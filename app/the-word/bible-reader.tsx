@@ -421,7 +421,6 @@ export default function PassDailyBibleReader() {
 
   return (
     <div className="pass-unified-reader">
-      <div className="pass-reader-return"><a href="/the-word/old-testament-journey#daily-reading">← Back to My Old Testament Reading Plan</a><span>Your selected week and day are saved on this device.</span></div>
       <div className="pass-reader-toolbar">
         <div className="pass-version-picker">
           <label htmlFor="bible-version-select"><span>Bible Translation</span></label>

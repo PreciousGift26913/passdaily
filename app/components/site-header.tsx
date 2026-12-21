@@ -21,7 +21,8 @@ export default function SiteHeader() {
         <img className="brand-logo" src={PASS_LOGO_DATA} alt="PASS Daily" />
       </Link>
       <nav aria-label="Main navigation">
-        <Link href="/the-word">The Word</Link>
+        <Link href="/bible">Bible</Link>
+        <Link href="/the-word">Reading Plans</Link>
         <a href="#messages">Messages</a>
         <Link href="/discipleship">Discipleship</Link>
         <a href="#prayer">Prayer</a>
