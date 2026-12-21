@@ -55,6 +55,7 @@ type AoContentItem = {
   content?: Array<string | { text?: string; poem?: number; wordsOfJesus?: boolean } | { heading?: string } | { lineBreak?: boolean } | { noteId?: number }>;
 };
 
+const crossReferences:Record<string,string[]> = {"1PE.2.4":["PSA.118.22","ISA.28.16"],"1PE.2.5":["EPH.2.21","ROM.12.1"],"1PE.2.6":["ISA.28.16","ROM.9.33"],"1PE.2.7":["PSA.118.22","MAT.21.42"],"1PE.2.8":["ISA.8.14","ROM.9.33"],"1PE.2.9":["EXO.19.6","ISA.9.2","ISA.42.16","ACT.26.18","2CO.4.6"],"JHN.3.16":["ROM.5.8","1JN.4.9","JHN.3.36"],"GEN.1.1":["JHN.1.1","HEB.11.3"],"GEN.1.26":["GEN.5.1","JAS.3.9"]};
 const YV_API = "https://api.youversion.com/v1";
 const AO_API = "https://bible.helloao.org/api";
 type ApiPassage = { content: string; copyright?: string; reference?: string; fumsToken?: string };
@@ -98,6 +99,9 @@ function preferredTranslation(items: Translation[], savedKey: string | null) {
 
 export default function PassDailyBibleReader() {
   const appKey = process.env.NEXT_PUBLIC_YVP_APP_KEY;
+  const [crossVerse,setCrossVerse]=useState<number|null>(null);
+  const [crossText,setCrossText]=useState<Record<string,string>>({});
+  const crossDialog=useRef<HTMLDialogElement>(null);
   const [translations, setTranslations] = useState<Translation[]>([]);
   const [selectedKey, setSelectedKey] = useState("");
   const [books, setBooks] = useState<Book[]>([]);
@@ -422,6 +426,20 @@ export default function PassDailyBibleReader() {
     }catch(err){if(!controller.signal.aborted)setSearchMessage(err instanceof Error?err.message:"Scripture search is temporarily unavailable.");}
     finally{if(!controller.signal.aborted)setSearchBusy(false);}
   }
+  useEffect(()=>{setCrossVerse(null);setCrossText({});},[bookId,chapterNumber,selectedKey]);
+  useEffect(()=>{if(crossVerse!==null&&!crossDialog.current?.open)crossDialog.current?.showModal();},[crossVerse]);
+  async function previewCross(ref:string){
+    setCrossText(old=>({...old,[ref]:"Loading KJV…"}));
+    const [book,chapter,verse]=ref.split(".");
+    try{
+      const response=await fetch(AO_API+"/eng_kjv/"+book+"/"+chapter+".json");
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      const item=(data.chapter.content as AoContentItem[]).find(i=>i.type==="verse"&&i.number===Number(verse));
+      const value=item?.content?.map(p=>typeof p==="string"?p:"text" in p?p.text||"":"").join("");
+      setCrossText(old=>({...old,[ref]:value||"Preview unavailable."}));
+    }catch{setCrossText(old=>({...old,[ref]:"Preview unavailable. Open the reference to read it."}));}
+  }
   function friendlyReference(ref:string){
     const [id,chapter,verse]=ref.split(".");
     const name=books.find(b=>b.id.toUpperCase()===id.toUpperCase())?.title||id;
@@ -501,7 +519,7 @@ export default function PassDailyBibleReader() {
               if (item.type === "verse") return (
                 <p className="pass-ao-verse" key={index}>
                   <sup>{item.number}</sup>
-                  <span>{renderAoVerseContent(item.content)}</span>
+                  <span>{renderAoVerseContent(item.content)}</span>{crossReferences[bookId.toUpperCase()+"."+chapterNumber+"."+item.number]&&<button type="button" aria-label={"Cross-references for verse "+item.number} onClick={()=>setCrossVerse(item.number||null)} style={{display:"inline-flex",verticalAlign:"middle",padding:4,marginLeft:4,border:0,background:"transparent",color:"#52765b"}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M6 8h12M6 12h8"/></svg></button>}
                 </p>
               );
               return null;
@@ -510,6 +528,7 @@ export default function PassDailyBibleReader() {
         )}
 
         </BibleStudyTools>}
+        {crossVerse!==null&&<dialog ref={crossDialog} onClose={()=>setCrossVerse(null)} aria-label="Scripture cross-references" style={{position:"fixed",inset:"auto 0 0",margin:"0 auto",width:"min(100%,640px)",maxHeight:"75vh",overflowY:"auto",border:"1px solid #d1dfd3",borderRadius:"24px 24px 0 0",padding:24,background:"#fff",color:"#213b2a"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><h3>{selectedBook?.title} {chapterNumber}:{crossVerse}</h3><button type="button" onClick={()=>crossDialog.current?.close()}>Close</button></div><p>Related Scriptures · PASS Daily study references</p>{(crossReferences[bookId.toUpperCase()+"."+chapterNumber+"."+crossVerse]||[]).map(ref=><div key={ref} style={{padding:"12px 0",borderTop:"1px solid #ddd"}}><button type="button" onClick={()=>void previewCross(ref)}>{friendlyReference(ref)} · Preview KJV</button>{crossText[ref]&&<p>{crossText[ref]}</p>}<a style={{display:"block"}} href={"/bible?ref="+encodeURIComponent(friendlyReference(ref))} target="_blank" rel="noopener noreferrer">Open passage ↗</a></div>)}</dialog>}
         {selectedBook&&!loadingChapter&&<nav className="pass-reader-navigation" aria-label="Bottom chapter navigation"><button type="button" disabled={chapterNumber<=1&&books[0]?.id===bookId} onClick={()=>{changeChapter(chapterNumber-1);document.querySelector(".pass-reader-reading-area")?.scrollIntoView({block:"start"});}}>← Previous</button><span>{selectedBook.title} {chapterNumber}</span><button type="button" disabled={chapterNumber>=selectedBook.chapters&&books[books.length-1]?.id===bookId} onClick={()=>{changeChapter(chapterNumber+1);document.querySelector(".pass-reader-reading-area")?.scrollIntoView({block:"start"});}}>Next →</button></nav>}
 
         {selectedTranslation && (
