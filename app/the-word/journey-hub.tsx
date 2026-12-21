@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
-import { collection, doc, onSnapshot, query, where, runTransaction, updateDoc, serverTimestamp, type DocumentData } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, where, runTransaction, setDoc, updateDoc, serverTimestamp, type DocumentData } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb } from "../../lib/firebase/client";
 import { dateForDay, displayDate, groupStatus, today, validDate, validZone, orientationDateFor, unlockedWeek, type GroupEdition, type Enrollment } from "../../lib/reading-journeys";
 import GroupProfile from "../components/group-profile";
@@ -25,6 +25,7 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
   const [zone,setZone]=useState("America/Toronto");
   const [start,setStart]=useState("");
   const [consent,setConsent]=useState(false);
+  const [groupName,setGroupName]=useState("");
   const [choice,setChoice]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
@@ -50,7 +51,7 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
     catch{setEnrollmentError(true);}
   },[user]);
   async function enroll(plan:JourneyPlan, group?:GroupEdition){
-    if(!user || busy)return;
+    if(!user || busy || (group&&!groupName.trim()))return;
     if(group?!groupStatus(group).open:!validDate(start)||start<today(zone))return;
     setBusy(true);setMessage("");
     const id=group?"group-"+group.id:"individual-"+plan.id;
@@ -60,6 +61,7 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
         if((await tx.get(ref)).exists())return;
         tx.set(ref,{planId:plan.id,mode:group?"group":"individual",groupId:group?.id||"",startDate:group?.startDate||start,timeZone:group?.timeZone||zone,completedDays:0,emailReminders:consent,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
       });
+      if(group)await setDoc(doc(db,"groups",group.id,"members",user.uid),{name:groupName.trim(),contactEmail:"",updatedAt:serverTimestamp()});
       setChoice(null);setMessage(group?"Registration recorded. Your team assignment is pending.":"Your individual journey is ready.");
     }catch{setMessage("Enrollment could not be saved. Please try again later; browsing and guest reading are still available.");}
     finally{setBusy(false);}
@@ -73,7 +75,7 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
   
   const renderEnrollment=(e:Enrollment)=> { const plan=getPlan(e.planId)!;return <div className="journey-enrollment" key={e.id}><div><strong>{e.mode==="individual"?plan.title:groups.find(g=>g.id===e.groupId)?.title||plan.title+" · Group"}</strong><p>{e.mode==="individual"?"Individual": "Group"} · {e.completedDays}/{plan.days.length} {plan.kind==="prayer"?"prayer":"reading"} days complete</p><progress max={plan.days.length} value={e.completedDays}/><label className="journey-consent"><input type="checkbox" checked={e.emailReminders} disabled={busy} onChange={()=>void changeReminder(e)}/> Email Encouragement Reminders</label>{user&&e.mode==="group"&&<GroupProfile user={user} groupId={e.groupId}/>}</div><Link className="button button-primary" href={"/the-word/my-journey?enrollment="+encodeURIComponent(e.id)}>Continue Journey →</Link></div>; };
   function form(plan:JourneyPlan,group?:GroupEdition){
-    return <form className="journey-enroll-form" onSubmit={e=>{e.preventDefault();void enroll(plan,group)}}>{!group&&<label>Start Date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required min={today(zone)}/></label>}<label className="journey-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I would like occasional email encouragement (optional). Group reminders are planned for 2 or 7 overdue reading days and scheduled catch-up days; no daily emails. Delivery is pending activation.</label>{group&&<p>By joining, you agree to the published schedule and to share your group reading progress with authorized leaders. Your team will be assigned later. Your personal reflections remain private. After registration, add your name and optional contact preference in My Enrolled Journeys.</p>}<button className="button button-primary" disabled={busy||enrollmentError}>{busy?"Saving…":group?"Confirm Registration":"Start My Journey"}</button><button type="button" className="journey-inline" onClick={()=>setChoice(null)}>Cancel</button></form>;
+    return <form className="journey-enroll-form" onSubmit={e=>{e.preventDefault();void enroll(plan,group)}}>{group&&<label>Your Name for Group Accountability<input required maxLength={80} autoComplete="name" value={groupName} onChange={e=>setGroupName(e.target.value)}/></label>}{!group&&<label>Start Date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required min={today(zone)}/></label>}<label className="journey-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I would like occasional email encouragement (optional). Group reminders are planned for 2 or 7 overdue reading days and scheduled catch-up days; no daily emails. Delivery is pending activation.</label>{group&&<p>By joining, you agree to the published schedule and to share your group reading progress with authorized leaders. Your team will be assigned later. Your personal reflections remain private. Your name is shared with authorized leaders regardless of email preference. You may separately enable personal email support in My Enrolled Journeys.</p>}<button className="button button-primary" disabled={busy||enrollmentError}>{busy?"Saving…":group?"Confirm Registration":"Start My Journey"}</button><button type="button" className="journey-inline" onClick={()=>setChoice(null)}>Cancel</button></form>;
   }
   return <section className="journey-hub" id="journeys">
     <div className="journey-hub-heading"><div><p className="eyebrow">SCRIPTURE & PRAYER</p><h2>{compact?"My Journeys":"Choose Your Journey"}</h2><p>Read and pray at your own pace or grow alongside a team with a shared schedule and accountability.</p></div>{compact&&<Link href="/the-word#journeys">Explore All Journeys →</Link>}</div>
@@ -88,7 +90,7 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
           {status.state!=="Upcoming"&&<><p><strong>Group: Day {status.due}/{plan.days.length}</strong>{status.catchUp?" · Catch-Up Day":""}</p><progress max={plan.days.length} value={status.due}/></>}{enrolled&&<p>My Progress: {enrolled.completedDays}/{plan.days.length} days</p>}
           <button className="journey-inline" type="button" onClick={()=>{setSchedule(schedule===g.id?null:g.id);setWeek(1)}}>{schedule===g.id?"Hide":"View"} Available Reading Schedule</button>
           {schedule===g.id&&<div className="journey-schedule"><label>Week <select value={shownWeek} onChange={e=>setWeek(Number(e.target.value))}>{Array.from({length:availableWeek},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select></label><ul>{plan.days.filter(d=>d.week===shownWeek).map(d=><li key={d.day}><strong>{displayDate(dateForDay(g.startDate,d.day,plan.daysPerWeek))}</strong> · Day {d.day}: {d.reading}</li>)}</ul><small>{rhythmLabel(plan)}. {availableWeek<planWeeks(plan)?"The next week’s readings unlock when the current week is completed.":"All weeks are now available."}</small></div>}
-          {enrolled?<Link className="button button-primary" href={"/the-word/my-journey?enrollment="+encodeURIComponent(enrolled.id)}>Open Group Journey →</Link>:status.open?(authReady&&!user?<Link className="button button-primary" href={signIn}>Sign In to Register →</Link>:user&&choice==="group:"+g.id?form(plan,g):<button disabled={!authReady||enrollmentError} className="button button-primary" onClick={()=>{setChoice("group:"+g.id);setConsent(false)}}>Register for Group →</button>):<p className="journey-muted">Choose individual reading or await another edition.</p>}
+          {enrolled?<Link className="button button-primary" href={"/the-word/my-journey?enrollment="+encodeURIComponent(enrolled.id)}>Open Group Journey →</Link>:status.open?(authReady&&!user?<Link className="button button-primary" href={signIn}>Sign In to Register →</Link>:user&&choice==="group:"+g.id?form(plan,g):<button disabled={!authReady||enrollmentError} className="button button-primary" onClick={()=>{setChoice("group:"+g.id);setConsent(false);setGroupName(user?.displayName||"")}}>Register for Group →</button>):<p className="journey-muted">Choose individual reading or await another edition.</p>}
         </div></article>})}</div>}
     </div>}
     {track!=="group"&&<div className="journey-track"><h3>Individual Journeys</h3><p className="journey-muted">Choose your own start date and progress at a steady pace.</p>
