@@ -575,3 +575,7 @@ footer.pass-brand-footer small{color:#49634c!important}
   .word-section-header>.reader-account-link { grid-row:1; grid-column:2; }
   .bible-page-panel { margin:16px auto 36px; width:calc(100% - 6vw); padding:14px; }
 }
+
+/* Photography enhances browsing, not the focused daily reading workspace. */
+.journey-image.journey-photo { height:clamp(128px,15vw,190px); background:#e0e9d8; overflow:hidden; }
+.journey-photo img { width:100%; height:100%; display:block; object-fit:cover; object-position:center; }

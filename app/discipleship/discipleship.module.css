@@ -85,3 +85,7 @@
 .scriptureBody{padding:1.25rem 1.4rem;font-family:Georgia,serif;line-height:1.85}.scriptureBody h3{font-family:inherit;font-size:1.1rem;margin:1.25rem 0 .25rem}.scriptureBody p{margin:.4rem 0}.scriptureBody sup,.scriptureTooltip sup{font:700 .7rem system-ui;color:#397845}
 .scriptureFooter{padding:1rem 1.4rem;display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#f5f9f3;border-top:1px solid #dce9d8}.scriptureFooter a{color:#27623b}
 @media(max-width:520px){.frameworkStage summary{padding:.9rem;gap:.65rem}.scriptureHeading,.scriptureBody,.scriptureFooter{padding:1rem}.scriptureDialog{max-height:90dvh}.scriptureHeading .secondary{font-size:.85rem}}
+
+.schoolPhoto { border-radius:10px; overflow:hidden; height:clamp(122px,15vw,180px); background:#e0e9d8; margin-bottom:1rem; }
+.schoolPhoto img { width:100%; height:100%; object-fit:cover; display:block; }
+@media(max-width:600px){ .schoolPhoto { height:150px; } }
