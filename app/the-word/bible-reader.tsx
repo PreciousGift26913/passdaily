@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import WordStudy from "./word-study";
+import BibleStudyTools from "./bible-study-tools";
 
 type Provider = "youversion" | "ao" | "apibible";
 type Translation = {
@@ -479,6 +480,7 @@ export default function PassDailyBibleReader() {
         )}
         {error && <div className="pass-reader-error" role="alert">{error}</div>}
 
+        {!loadingChapter && !loadingBooks && selectedTranslation && selectedBook && (yvPassage?.content || apiPassage?.content || chapterData?.chapter?.content) && <BibleStudyTools key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} scope={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} reference={selectedBook.title+" "+chapterNumber+(verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"-"+verseRange.last:""):"")+" ("+selectedTranslation.abbreviation+")"} attribution={String(selectedTranslation.attribution||"")} openText={selectedTranslation.provider==="ao"}>
         {!loadingChapter && yvPassage?.content && selectedTranslation?.provider === "youversion" && (
           <div className="pass-yv-content" data-yv-sdk="" data-slot="yv-bible-renderer" dangerouslySetInnerHTML={{ __html: yvPassage.content }} />
         )}
@@ -503,6 +505,8 @@ export default function PassDailyBibleReader() {
             })}
           </div>
         )}
+
+        </BibleStudyTools>}
 
         {selectedTranslation && (
           <div className="pass-reader-attribution">
