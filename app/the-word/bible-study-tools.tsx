@@ -92,7 +92,14 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
     if(!verse||!content.current.contains(verse))return;
     const range=document.createRange();range.selectNodeContents(verse);
     const anchor=anchorOf(content.current,range);
-    if(anchor){setPicked(anchor);setEditing(false);setNote("");setMessage("");}
+    if(!anchor)return;
+    // A second tap on the selected verse dismisses the study tools without saving.
+    if(picked&&picked.signature===anchor.signature&&picked.start===anchor.start&&picked.end===anchor.end){
+      setPicked(null);setEditing(false);setNote("");setMessage("");
+      window.getSelection()?.removeAllRanges();
+      return;
+    }
+    setPicked(anchor);setEditing(false);setNote("");setMessage("");
   }
   function persist(next:Mark[]){
     if(!storageKey||loadedKey!==storageKey){setMessage("Please wait while your study space loads.");return false;}
@@ -118,7 +125,7 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
     <style>{Object.entries(colors).map(([name,color])=>`::highlight(pass-study-${name}){background-color:${color};color:#13271d}`).join("")+"::highlight(pass-study-selected){text-decoration:underline 2px #2f855a}"}</style>
     {picked&&<div role="region" aria-label="Selected Scripture actions" style={{position:"fixed",bottom:"max(16px, env(safe-area-inset-bottom))",left:"50%",transform:"translateX(-50%)",width:"min(92vw, 560px)",maxHeight:"65vh",overflowY:"auto",zIndex:1000,border:"1px solid #c8d9cb",borderRadius:16,padding:14,background:"#f5faf6",color:"#213b2a",boxShadow:"0 8px 32px #0003"}}>
       <strong>Selected Scripture</strong>
-      <p style={{margin:"6px 0",fontSize:14}}>Tap a verse where supported, or select Scripture text to highlight it or add a note.</p>
+      <p style={{margin:"6px 0",fontSize:14}}>Tap a verse to select it, and tap it again to dismiss these tools. You can also select Scripture text directly.</p>
       <small>Saved privately in this browser, separately for each signed-in reader or guest. Not synced across devices.</small>
       {!supported&&<p style={{fontSize:13}}>Your browser does not support inline highlighting. Highlights and notes remain available in the saved items list.</p>}
       <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:10}}>
