@@ -356,8 +356,11 @@ export default function PassDailyBibleReader() {
   }
 
   function changeChapter(next: number) {
-    if (!selectedBook || next < 1 || next > selectedBook.chapters) return;
-    setChapterNumber(next);
+    if (!selectedBook) return;
+    const index=books.findIndex(b=>b.id===bookId);
+    if(next<1){const previous=books[index-1];if(!previous)return;setBookId(previous.id);setChapterNumber(previous.chapters);}
+    else if(next>selectedBook.chapters){const following=books[index+1];if(!following)return;setBookId(following.id);setChapterNumber(1);}
+    else setChapterNumber(next);
     setVerseRange(null);
   }
 
@@ -467,12 +470,12 @@ export default function PassDailyBibleReader() {
       {selectedBook && <WordStudy key={bookId+":"+chapterNumber} bookId={bookId.toUpperCase()} bookTitle={selectedBook.title} chapter={chapterNumber} firstVerse={verseRange?.first}/>}
       <div className="pass-reader-reading-area">
         <div className="pass-reader-navigation">
-          <button type="button" onClick={() => changeChapter(chapterNumber - 1)} disabled={!selectedBook || chapterNumber <= 1}>← Previous</button>
+          <button type="button" onClick={() => changeChapter(chapterNumber - 1)} disabled={!selectedBook || (chapterNumber <= 1 && books[0]?.id===bookId)}>← Previous</button>
           <div>
             <p className="eyebrow">{selectedTranslation?selectedTranslation.abbreviation+" · "+selectedTranslation.title:"READ THE WORD"}</p>
             <h3>{selectedBook?.title || "Preparing Your Bible"} {selectedBook ? chapterNumber : ""}{verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"–"+verseRange.last:""):""}</h3>{verseRange&&<button type="button" onClick={()=>setVerseRange(null)}>Show Whole Chapter</button> }
           </div>
-          <button type="button" onClick={() => changeChapter(chapterNumber + 1)} disabled={!selectedBook || chapterNumber >= selectedBook.chapters}>Next →</button>
+          <button type="button" onClick={() => changeChapter(chapterNumber + 1)} disabled={!selectedBook || (chapterNumber >= selectedBook.chapters && books[books.length-1]?.id===bookId)}>Next →</button>
         </div>
 
         {(loadingVersions || loadingBooks || loadingChapter) && (
@@ -507,6 +510,7 @@ export default function PassDailyBibleReader() {
         )}
 
         </BibleStudyTools>}
+        {selectedBook&&!loadingChapter&&<nav className="pass-reader-navigation" aria-label="Bottom chapter navigation"><button type="button" disabled={chapterNumber<=1&&books[0]?.id===bookId} onClick={()=>{changeChapter(chapterNumber-1);document.querySelector(".pass-reader-reading-area")?.scrollIntoView({block:"start"});}}>← Previous</button><span>{selectedBook.title} {chapterNumber}</span><button type="button" disabled={chapterNumber>=selectedBook.chapters&&books[books.length-1]?.id===bookId} onClick={()=>{changeChapter(chapterNumber+1);document.querySelector(".pass-reader-reading-area")?.scrollIntoView({block:"start"});}}>Next →</button></nav>}
 
         {selectedTranslation && (
           <div className="pass-reader-attribution">
