@@ -108,6 +108,9 @@ export default function PassDailyBibleReader() {
   const [booksOwner, setBooksOwner] = useState("");
   const [bookId, setBookId] = useState("JHN");
   const [chapterNumber, setChapterNumber] = useState(3);
+  const [planTask,setPlanTask]=useState<{key:string;ref:string}|null>(null);
+  const [planRead,setPlanRead]=useState(false);
+  useEffect(()=>{const p=new URLSearchParams(window.location.search),key=p.get("task"),ref=p.get("ref");if(key&&ref&&key.startsWith("passdaily-chapter:")&&key.length<500){setPlanTask({key,ref});try{setPlanRead(localStorage.getItem(key)==="1")}catch{}}},[]);
   const [chapterData, setChapterData] = useState<any>(null);
   const [yvPassage, setYvPassage] = useState<{ content: string; reference?: string } | null>(null);
   const [apiPassage, setApiPassage] = useState<ApiPassage | null>(null);
@@ -528,6 +531,7 @@ export default function PassDailyBibleReader() {
         )}
 
         </BibleStudyTools>}
+        {planTask&&!loadingChapter&&!loadingBooks&&selectedBook&&(yvPassage?.content||apiPassage?.content||chapterData?.chapter?.content)&&(()=>{const target=parseReference(planTask.ref,books);return target&&target.bookId===bookId&&target.chapter===chapterNumber&&(target.first||0)===(verseRange?.first||0)&&(target.last||0)===(verseRange?.last||0)})()&&<div style={{margin:"20px 0"}}><button type="button" className="button button-primary" disabled={planRead} onClick={()=>{try{localStorage.setItem(planTask.key,"1");setPlanRead(true)}catch{window.alert("Could not save chapter progress. Please try again.")}}}>{planRead?"✓ Reading completed":"Mark as Read"}</button>{planRead&&<p>Return to your reading journey to continue.</p>}</div>}
         {crossVerse!==null&&<dialog ref={crossDialog} onClose={()=>setCrossVerse(null)} aria-label="Scripture cross-references" style={{position:"fixed",inset:"auto 0 0",margin:"0 auto",width:"min(100%,640px)",maxHeight:"75vh",overflowY:"auto",border:"1px solid #d1dfd3",borderRadius:"24px 24px 0 0",padding:24,background:"#fff",color:"#213b2a"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><h3>{selectedBook?.title} {chapterNumber}:{crossVerse}</h3><button type="button" onClick={()=>crossDialog.current?.close()}>Close</button></div><p>Related Scriptures · PASS Daily study references</p>{(crossReferences[bookId.toUpperCase()+"."+chapterNumber+"."+crossVerse]||[]).map(ref=><div key={ref} style={{padding:"12px 0",borderTop:"1px solid #ddd"}}><button type="button" onClick={()=>void previewCross(ref)}>{friendlyReference(ref)} · Preview KJV</button>{crossText[ref]&&<p>{crossText[ref]}</p>}<a style={{display:"block"}} href={"/bible?ref="+encodeURIComponent(friendlyReference(ref))} target="_blank" rel="noopener noreferrer">Open passage ↗</a></div>)}</dialog>}
         {selectedBook&&!loadingChapter&&<nav className="pass-reader-navigation" aria-label="Bottom chapter navigation"><button type="button" disabled={chapterNumber<=1&&books[0]?.id===bookId} onClick={()=>{changeChapter(chapterNumber-1);document.querySelector(".pass-reader-reading-area")?.scrollIntoView({block:"start"});}}>← Previous</button><span>{selectedBook.title} {chapterNumber}</span><button type="button" disabled={chapterNumber>=selectedBook.chapters&&books[books.length-1]?.id===bookId} onClick={()=>{changeChapter(chapterNumber+1);document.querySelector(".pass-reader-reading-area")?.scrollIntoView({block:"start"});}}>Next →</button></nav>}
 
