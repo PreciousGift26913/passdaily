@@ -84,6 +84,7 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
     css.set("pass-study-selected",new H(...(range?[range]:[])));
     return ()=>{for(const color of Object.keys(colors))css.delete("pass-study-"+color);css.delete("pass-study-selected");};
   },[activeMarks,picked,children]);
+  useEffect(()=>{if(!picked)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){setPicked(null);setEditing(false);window.getSelection()?.removeAllRanges();}};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[picked]);
   function tapVerse(event:React.MouseEvent<HTMLDivElement>){
     if(!content.current||!(event.target instanceof Element)||event.target.closest("a,button"))return;
     if(window.getSelection()?.toString().trim())return;
@@ -110,13 +111,13 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
     try{
       if(text&&(!openText||!selected)){setMessage("Select Scripture in an open edition first.");return;}
       const value=text?selected+"\n— "+reference+(attribution?"\n"+attribution:""):reference+"\n"+window.location.origin+"/bible?ref="+encodeURIComponent(reference.replace(/ \([^)]*\)$/,""));
-      await navigator.clipboard.writeText(value);setMessage(text?"Scripture copied.":"Passage reference copied.");
+      await navigator.clipboard.writeText(value);setMessage(text?"Scripture copied.":"Passage reference copied.");setPicked(null);setEditing(false);window.getSelection()?.removeAllRanges();
     }catch{setMessage("Clipboard access is unavailable. You can select and copy the reference manually.");}
   }
   return <section aria-label="Bible study">
     <style>{Object.entries(colors).map(([name,color])=>`::highlight(pass-study-${name}){background-color:${color};color:#13271d}`).join("")+"::highlight(pass-study-selected){text-decoration:underline 2px #2f855a}"}</style>
-    <div style={{border:"1px solid #c8d9cb",borderRadius:12,padding:12,margin:"12px 0",background:"#f5faf6",color:"#213b2a"}}>
-      <strong>Personal Study</strong>
+    {picked&&<div role="region" aria-label="Selected Scripture actions" style={{position:"fixed",bottom:"max(16px, env(safe-area-inset-bottom))",left:"50%",transform:"translateX(-50%)",width:"min(92vw, 560px)",maxHeight:"65vh",overflowY:"auto",zIndex:1000,border:"1px solid #c8d9cb",borderRadius:16,padding:14,background:"#f5faf6",color:"#213b2a",boxShadow:"0 8px 32px #0003"}}>
+      <strong>Selected Scripture</strong>
       <p style={{margin:"6px 0",fontSize:14}}>Tap a verse where supported, or select Scripture text to highlight it or add a note.</p>
       <small>Saved privately in this browser, separately for each signed-in reader or guest. Not synced across devices.</small>
       {!supported&&<p style={{fontSize:13}}>Your browser does not support inline highlighting. Highlights and notes remain available in the saved items list.</p>}
@@ -129,9 +130,11 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
       {!openText&&<small>Text copying is enabled for open editions; use Copy Reference for other translations.</small>}
       {picked&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:10}}><span>Highlight:</span>{(Object.keys(colors) as Color[]).map(color=><button key={color} type="button" disabled={!storageKey} aria-label={"Highlight "+color} title={"Highlight "+color} onClick={()=>save({color})} style={{minHeight:40,minWidth:40,border:"1px solid #789080",borderRadius:8,background:colors[color],color:"#13271d"}}>{color[0].toUpperCase()+color.slice(1)}</button>)}</div>}
       {editing&&picked&&<form onSubmit={e=>{e.preventDefault();if(note.trim())save({note:note.trim()});}}><label>My reflection<textarea required maxLength={2000} rows={3} value={note} onChange={e=>setNote(e.target.value)} style={{display:"block",width:"100%",margin:"8px 0"}}/></label><button type="submit" disabled={!note.trim()}>Save Note</button></form>}
+    </div>}
+    <div ref={content} onClick={tapVerse}>{children}</div>
+    <div style={{marginTop:12}}>
       {message&&<p role="status" style={{fontSize:14,margin:"8px 0 0"}}>{message}</p>}
       {activeMarks.length>0&&<details style={{marginTop:12}}><summary>{activeMarks.length} saved study item{activeMarks.length===1?"":"s"} in this passage</summary><ul style={{paddingLeft:20}}>{activeMarks.map(m=><li key={m.id} style={{marginTop:10}}>{m.color&&<span style={{background:colors[m.color],padding:"2px 6px",color:"#13271d"}}>{m.color} highlight</span>}{m.note&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.note}</p>}<button type="button" onClick={()=>{setPicked(m);setNote(m.note||"");setEditing(true);}}>Edit Note / Select</button>{" "}<button type="button" onClick={()=>{if(persist(activeMarks.filter(x=>x.id!==m.id))){setPicked(null);setEditing(false);setMessage("Study item removed.");}}}>Remove</button></li>)}</ul></details>}
     </div>
-    <div ref={content} onClick={tapVerse}>{children}</div>
   </section>;
 }
