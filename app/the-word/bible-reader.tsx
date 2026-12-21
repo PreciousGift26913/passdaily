@@ -120,6 +120,7 @@ export default function PassDailyBibleReader() {
   const [searchToken,setSearchToken]=useState("");
   const [submittedQuery,setSubmittedQuery]=useState("");
   const searchRequest=useRef<AbortController|null>(null);
+  const initialPassageHandled=useRef(false);
   const locationRef=useRef({bookId,chapterNumber});
   locationRef.current={bookId,chapterNumber};
   const filteredTranslations=useMemo(()=>findVersions(translations,versionQuery),[translations,versionQuery]);
@@ -260,11 +261,15 @@ export default function PassDailyBibleReader() {
         setBooks(nextBooks);
         setBooksOwner(translation.key);
         const previous=locationRef.current;
-        const preferredBook = nextBooks.find((item) => item.id === previous.bookId) || nextBooks.find((item) => item.id === "JHN") || nextBooks[0];
+        const requested=!initialPassageHandled.current?new URLSearchParams(window.location.search).get("ref"):null;
+        const passage=requested?parseReference(requested,nextBooks):null;
+        if(nextBooks.length)initialPassageHandled.current=true;
+        const preferredBook = (passage?nextBooks.find(item=>item.id===passage.bookId):undefined) || nextBooks.find((item) => item.id === previous.bookId) || nextBooks.find((item) => item.id === "JHN") || nextBooks[0];
         if (preferredBook) {
           setBookId(preferredBook.id);
-          setChapterNumber(preferredBook.id===previous.bookId?Math.min(previous.chapterNumber,preferredBook.chapters):1);
-          if(preferredBook.id!==previous.bookId)setVerseRange(null);
+          setChapterNumber(passage?passage.chapter:preferredBook.id===previous.bookId?Math.min(previous.chapterNumber,preferredBook.chapters):1);
+          if(passage)setVerseRange(passage.first&&passage.last?{first:passage.first,last:passage.last}:null);
+          else if(preferredBook.id!==previous.bookId)setVerseRange(null);
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Unable to load Bible books.");
