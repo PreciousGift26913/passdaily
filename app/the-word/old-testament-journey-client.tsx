@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { milestoneAfterDay, planDays, weekThemes } from "./old-testament-plan";
 import { unlockedWeek } from "../../lib/reading-journeys";
+import ReadingLinks from "./reading-links";
 import BrandFooter from "../components/brand-footer";
 import ReaderAccountLink from "../components/reader-account-link";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
@@ -192,7 +193,7 @@ export default function OldTestamentJourneyClient() {
           <article className="ot-day-detail">
             <div className="ot-detail-topline"><span>WEEK {currentDay.week} · DAY {currentDay.day}</span><span>{isCurrentDayComplete ? "COMPLETED" : isLocked ? "PREVIEW · LOCKED" : "YOUR NEXT STEP"}</span></div>
             <h3>{currentDay.title || "Today's Reading"}</h3>
-            <div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{currentDay.reading}</strong>{!isLocked && <a href="/bible" target="_blank" rel="noopener noreferrer">Open in the PASS Daily Bible Reader ↗</a>}</div>
+            <div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{currentDay.reading}</strong>{!isLocked && <ReadingLinks reading={currentDay.reading}/>}</div>
             {currentDay.introduction ? (
               <div className="ot-introduction"><span className="ot-scripture-label">BEFORE YOU READ</span><p>{currentDay.introduction}</p></div>
             ) : (
