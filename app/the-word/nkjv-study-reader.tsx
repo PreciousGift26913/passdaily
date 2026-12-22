@@ -106,7 +106,7 @@ export default function NkjvStudyReader({html,chapter,bookTitle,editionId,copyri
   }
   return <>
     <div className="pass-ao-content" style={{lineHeight:1.95,whiteSpace:"pre-wrap"}} aria-label="NKJV Scripture with publisher cross-references">
-      {study.blocks.map((block,i)=>block.heading?<h4 className="pass-ao-heading" key={i}>{block.heading}</h4>:<p className="pass-ao-verse" key={i} style={{paddingLeft:/^q[2-9]/.test(block.style)?20:undefined}}>{renderParts(block.parts)}</p>)}
+      {study.blocks.map((block,i)=>block.heading?<h4 className="pass-ao-heading" key={i}>{block.heading}</h4>:<p className="pass-ao-verse" key={i} style={{display:"block",overflowWrap:"break-word",paddingLeft:/^q[2-9]/.test(block.style)?20:undefined}}>{renderParts(block.parts)}</p>)}
     </div>
     {active&&selected&&<dialog ref={dialog} onClose={()=>setActive(null)} onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.currentTarget.close();}}} aria-label="NKJV phrase references" style={{position:"fixed",inset:"auto 0 0",margin:"0 auto",width:"min(96%,680px)",maxHeight:"80vh",overflowY:"auto",border:"1px solid #c3dbc7",borderRadius:"18px 18px 0 0",padding:"clamp(16px,4vw,28px)",background:"#f9fcf8",color:"#213b2a",boxSizing:"border-box"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><small style={{color:"#52765b",fontWeight:600}}>NKJV · Scripture Study</small><h3 style={{margin:"4px 0"}}>{bookTitle} {active.verse.split(".").slice(1).join(":")}</h3></div><button type="button" onClick={()=>dialog.current?.close()}>Close</button></div>
