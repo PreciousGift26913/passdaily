@@ -186,6 +186,18 @@ service cloud.firestore {
         && (request.resource.data.completedDays == resource.data.completedDays || request.resource.data.completedDays == resource.data.completedDays + 1);
       allow delete: if false;
     }
+    // Private cross-device reading and study data. No leadership access.
+    match /users/{uid}/privateSync/{id} {
+      allow get: if owner(uid);
+      allow list, delete: if false;
+      allow create, update: if owner(uid)
+        && id.size() > 0 && id.size() <= 500
+        && request.resource.data.keys().hasOnly(['entries','updatedAt'])
+        && request.resource.data.keys().hasAll(['entries','updatedAt'])
+        && request.resource.data.entries is map
+        && request.resource.data.entries.size() <= 3000
+        && request.resource.data.updatedAt == request.time;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
