@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 const BASE = "https://rest.api.bible/v1";
 const TTL = 15 * 60 * 1000;
-type Edition = { key: string; provider: "apibible"; id: string; title: string; abbreviation: string; attribution?: string };
+type Edition = { key: string; provider: "apibible"; id: string; title: string; abbreviation: string; attribution?: string; features?: { crossReferences?: boolean; footnotes?: boolean } };
 type Book = { id: string; title: string; abbreviation?: string; chapters: number };
 type Cached<T> = { until: number; promise: Promise<T> };
 let catalogueCache: Cached<Edition[]> | undefined;
@@ -48,11 +48,11 @@ async function getCatalogue(): Promise<Edition[]> {
     for (const [abbr, title] of [["NLT", "New Living Translation"], ["MSG", "The Message"], ["GNT", "Good News Translation"], ["NKJV", "New King James Version"]]) {
       const candidates = items.filter((item: any) => typeof item.id === "string" && /^[A-Za-z0-9_-]+$/.test(item.id) &&
         (!item.language?.id || /^(eng|en)$/i.test(item.language.id)));
-      const match = candidates.find((item: any) => normalize(item.abbreviation) === normalize(abbr)) ||
+      const match = (abbr === "NKJV" ? candidates.find((item: any) => (normalize(item.abbreviation) === "nkjv" || normalize(item.name).startsWith("newkingjamesversion")) && item.features?.crossReferences === true) : undefined) || candidates.find((item: any) => normalize(item.abbreviation) === normalize(abbr)) ||
         candidates.find((item: any) => normalize(item.name) === normalize(title)) ||
-        (abbr === "GNT" ? candidates.find((item: any) => normalize(item.abbreviation) === "gntd" && normalize(item.name).startsWith("goodnewstranslation")) : undefined);
+        (abbr === "GNT" ? candidates.find((item: any) => normalize(item.abbreviation) === "gntd" && normalize(item.name).startsWith("goodnewstranslation")) : undefined) || (abbr === "NKJV" ? candidates.find((item: any) => normalize(item.name).startsWith("newkingjamesversion") || normalize(item.abbreviation).startsWith("nkjv")) : undefined);
       if (match) editions.push({ key: "apibible:" + match.id, provider: "apibible", id: match.id,
-        title: match.name || title, abbreviation: match.abbreviation || abbr, attribution: match.copyright || undefined });
+        title: match.name || title, abbreviation: match.abbreviation || abbr, attribution: match.copyright || undefined, features: {crossReferences: match.features?.crossReferences, footnotes: match.features?.footnotes} });
     }
     return editions;
   })();
@@ -95,9 +95,11 @@ export async function GET(request: NextRequest) {
           return reply({ error: "Invalid verse range." }, 400);
         endpoint = first === last ? "/verses/" + chapter + "." + first : "/passages/" + chapter + "." + first + "-" + chapter + "." + last;
       }
-      const payload = await upstream(path + endpoint + passageParams);
+      const edition = editions.find(item => item.id === id);
+      const structuredStudy = params.get("study") === "1" && (normalize(edition?.abbreviation).startsWith("nkjv") || normalize(edition?.title).startsWith("newkingjamesversion"));
+      const payload = await upstream(path + endpoint + (structuredStudy ? "?content-type=html&include-verse-numbers=true&include-titles=true&include-notes=true" : passageParams));
       if (typeof payload.data?.content !== "string" || !payload.data.content.trim()) throw new ProviderError("No Scripture text was returned for this passage.", 502);
-      return reply({ content: payload.data.content, copyright: payload.data.copyright, reference: payload.data.reference, fumsToken: payload.meta?.fumsToken });
+      return reply({ content: payload.data.content, copyright: payload.data.copyright, reference: payload.data.reference, fumsToken: payload.meta?.fumsToken, format: structuredStudy ? "html" : "text" });
     }
     const query = (params.get("query") || "").trim();
     const offset = Number(params.get("offset") || 0);
