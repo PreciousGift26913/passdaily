@@ -66,7 +66,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         catch(caught){
           if(!(typeof caught==="object"&&caught&&"code" in caught&&caught.code==="auth/user-not-found"))throw caught;
         }
-        setMessage("If an eligible account exists for this address, a password reset email will be sent. Check your inbox and Spam/Junk. If you normally use Google or Microsoft, sign in using that provider.");
+        setMessage("If an eligible account exists for this address, a password reset email will be sent. Check your inbox and Spam/Junk. If you normally use Google, Microsoft or Yahoo, sign in using that provider.");
       } else if(mode==="sign-up"){
         const credential=await createUserWithEmailAndPassword(auth,email.trim(),password);
         setVerificationUser(credential.user);
@@ -123,6 +123,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <p>Verify <strong>{verificationUser.email||"your email address"}</strong> before continuing. Open the verification link in your email. If you haven't received one, check Spam/Junk or request a new link.</p>
       <button className="button button-primary" type="button" onClick={checkVerification} disabled={busy}>{busy?"Please Wait…":"I've Verified My Email"}</button>
       <button className="button" type="button" onClick={resendVerification} disabled={busy||remaining>0}>{remaining>0?`Resend in ${remaining}s`:"Resend Verification Email"}</button>
+      {/@(?:yahoo\.[a-z.]+|ymail\.com|rocketmail\.com)$/i.test(verificationUser.email||"")&&<><p>If your verification email is not arriving, you can sign in directly using your Yahoo account instead.</p><button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("yahoo")}><span aria-hidden="true" style={{color:"#6001d2",fontWeight:800}}>Y!</span>Continue with Yahoo</button></>}
       <button className="text-link auth-action" type="button" onClick={useAnotherAccount} disabled={busy}>Use Another Account</button>
       {feedback}
     </section>;
@@ -132,6 +133,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     {!resetMode&&<><div className="auth-provider-list">
       <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("google")}><span className="auth-provider-google" aria-hidden="true">G</span>Continue with Google</button>
       {microsoftEnabled&&<button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("microsoft")}><span className="auth-provider-microsoft" aria-hidden="true"><i/><i/><i/><i/></span>Continue with Microsoft</button>}
+      <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("yahoo")}><span aria-hidden="true" style={{color:"#6001d2",fontWeight:800}}>Y!</span>Continue with Yahoo</button>
     </div><div className="auth-divider"><span>Or Use Email</span></div></>}
     <form className="account-form" onSubmit={submit}>
       {resetMode&&<><h2>Reset Your Password</h2><p>Enter your account email address and we'll request a password reset link.</p></>}
