@@ -61,3 +61,12 @@ export function orientationDateFor(value: unknown, zone: string): string | undef
   }
   return undefined;
 }
+
+/** Reading-day schedule comparison; catch-up days are never counted as new assignments. */
+export function readingPace(completed:number,due:number,overdue:number,total:number){
+  const late=Math.max(0,overdue-completed),ahead=Math.max(0,completed-due);
+  const dayLabel=(n:number)=>n+" reading "+(n===1?"day":"days");
+  const status=completed>=total?"Completed":late?dayLabel(late)+" overdue":ahead?dayLabel(ahead)+" ahead":due===0?"Not started":completed<due?"Today's reading pending":"On track";
+  const category=completed>=total?"complete":late>=7?"seven":late>=2?"two":late?"behind":ahead?"ahead":due===0?"upcoming":completed<due?"today":"ontrack";
+  return {late,ahead,status,category};
+}
