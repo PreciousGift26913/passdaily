@@ -45,7 +45,7 @@ async function getCatalogue(): Promise<Edition[]> {
     const payload = await upstream("/bibles");
     const items = Array.isArray(payload.data) ? payload.data : [];
     const editions: Edition[] = [];
-    for (const [abbr, title] of [["NLT", "New Living Translation"], ["MSG", "The Message"], ["GNT", "Good News Translation"]]) {
+    for (const [abbr, title] of [["NLT", "New Living Translation"], ["MSG", "The Message"], ["GNT", "Good News Translation"], ["NKJV", "New King James Version"]]) {
       const candidates = items.filter((item: any) => typeof item.id === "string" && /^[A-Za-z0-9_-]+$/.test(item.id) &&
         (!item.language?.id || /^(eng|en)$/i.test(item.language.id)));
       const match = candidates.find((item: any) => normalize(item.abbreviation) === normalize(abbr)) ||
