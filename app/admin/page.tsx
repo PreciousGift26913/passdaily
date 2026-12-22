@@ -7,6 +7,7 @@ import {getFirebaseAuth,getFirebaseDb} from "../../lib/firebase/client";
 import {getPlan} from "../the-word/journey-plans";
 import {dateForDay,today,validDate,validZone,readingPace,type Enrollment} from "../../lib/reading-journeys";
 import BrandFooter from "../components/brand-footer";
+import MemberDirectory from "../components/member-directory";
 import HierarchyManager from "../components/hierarchy-manager";
 import ProgrammeManager,{type ManagedGroup} from "../components/programme-manager";
 import {PASS_LOGO_DATA} from "../pass-logo-data";
@@ -129,6 +130,7 @@ export default function AdminPage(){
    <p>Encourage consistency, support readers and manage group teams. Private individual progress and God-shots are not included.</p>
    {groupError&&<p role="alert">{groupError}</p>}{dataError&&<p role="alert">{dataError} {indexUrl&&<a href={indexUrl} target="_blank" rel="noreferrer">Create Required Index</a>}</p>}{detailError&&<p role="alert">{detailError}</p>}
    <ProgrammeManager groups={groups} onSelect={setGroupId}/><div className="director-panel"><label htmlFor="admin-group">Selected Programme</label><select id="admin-group" value={groupId} disabled={!groupLoaded||busy} onChange={e=>setGroupId(e.target.value)}>{!groups.length&&<option value="">No Programmes</option>}{groups.map(g=><option key={g.id} value={g.id}>{g.title} · {g.startDate}{g.published?"":" (Draft)"}</option>)}</select>{group&&plan&&<p>{due}/{plan.days.length} scheduled days · {group.timeZone}</p>}</div>
+   {user&&<MemberDirectory key={user.uid+":"+groupId} user={user} group={group} enrolledUids={all.map(p=>p.uid)} groupDataReady={loaded}/>}
    {group&&<>{!ready?(dataError||groupError||detailError?<div className="director-panel"><h2>Reporting Unavailable</h2><p>{indexUrl?"Finish creating the required Firestore index. When it is enabled, refresh to load the report.":"Resolve the reporting error above, then try again."}</p><button type="button" className="button button-primary" onClick={()=>window.location.reload()}>Refresh Report</button></div>:<p role="status">Loading group reporting…</p>):<>
     <div className="director-metrics">{[["Registered Readers",people.length],["On Track",people.filter(p=>pace(p).category==="ontrack"||pace(p).category==="complete").length],["Reading Ahead",ahead.length],["Today Pending",people.filter(p=>pace(p).category==="today").length],["Need Encouragement",behind.length],["2–6 Days Overdue",people.filter(p=>pace(p).category==="two").length],["7+ Days Overdue",people.filter(p=>pace(p).category==="seven").length],["Unassigned",unassigned.length]].map(([name,n])=><div key={name}><strong>{n}</strong><span>{name}</span></div>)}</div>
     {notice&&<p role="status" className="journey-alert">{notice}</p>}
