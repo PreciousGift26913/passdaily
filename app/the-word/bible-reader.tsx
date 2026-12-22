@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import WordStudy from "./word-study";
 import BibleStudyTools from "./bible-study-tools";
+import NkjvStudyReader from "./nkjv-study-reader";
 import {onAuthStateChanged} from "firebase/auth";
 import {getFirebaseAuth} from "../../lib/firebase/client";
 import {usePrivateSync} from "../../lib/private-sync";
@@ -61,7 +62,7 @@ type AoContentItem = {
 const initialCrossReferences:Record<string,string[]> = {"1PE.2.4":["PSA.118.22","ISA.28.16"],"1PE.2.5":["EPH.2.21","ROM.12.1"],"1PE.2.6":["ISA.28.16","ROM.9.33"],"1PE.2.7":["PSA.118.22","MAT.21.42"],"1PE.2.8":["ISA.8.14","ROM.9.33"],"1PE.2.9":["EXO.19.6","ISA.9.2","ISA.42.16","ACT.26.18","2CO.4.6"],"JHN.3.16":["ROM.5.8","1JN.4.9","JHN.3.36"],"GEN.1.1":["JHN.1.1","HEB.11.3"],"GEN.1.26":["GEN.5.1","JAS.3.9"]};
 const YV_API = "https://api.youversion.com/v1";
 const AO_API = "https://bible.helloao.org/api";
-type ApiPassage = { content: string; copyright?: string; reference?: string; fumsToken?: string };
+type ApiPassage = { content: string; copyright?: string; reference?: string; fumsToken?: string; format?: "html"|"text" };
 async function apiBible<T>(params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/bible?" + new URLSearchParams(params), { signal, cache: "no-store" });
   const payload = await response.json();
@@ -333,6 +334,7 @@ export default function PassDailyBibleReader() {
           if (active) setYvPassage(payload);
         } else if (translation.provider === "apibible") {
           const params: Record<string,string> = {op:"passage",id:String(translation.id),chapter:bookId+"."+chapterNumber};
+          if(normalizeBook(translation.abbreviation).startsWith("nkjv")||normalizeBook(translation.title).startsWith("newkingjamesversion"))params.study="1";
           if(verseRange){params.first=String(verseRange.first);params.last=String(verseRange.last);}
           const payload = await apiBible<ApiPassage>(params);
           if(active){setApiPassage(payload);reportBibleView(payload.fumsToken);}
@@ -551,7 +553,7 @@ export default function PassDailyBibleReader() {
         )}
         {error && <div className="pass-reader-error" role="alert">{error}</div>}
         {!loadingChapter&&!loadingBooks&&selectedBook&&<div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",padding:"8px 0 14px"}}>
-          <label htmlFor="pass-cross-verse" style={{fontWeight:600}}>Cross-references</label>
+          <label htmlFor="pass-cross-verse" style={{fontWeight:600}}>{apiPassage?.format==="html"?"Additional related Scriptures":"Cross-references"}</label>
           <select id="pass-cross-verse" value="" disabled={!crossOptions.length} onChange={e=>{if(e.target.value)openCross(Number(e.target.value))}}>
             <option value="">{crossOptions.length?"Choose a verse":crossIndex.key!==crossChapterKey||crossIndex.status==="loading"?"Loading references…":crossIndex.status==="error"?"References unavailable":"No related verses"}</option>
             {crossOptions.map(v=><option key={v} value={v}>Verse {v} ({chapterCrossReferences[String(v)].length})</option>)}
@@ -564,7 +566,7 @@ export default function PassDailyBibleReader() {
         )}
 
         {!loadingChapter && apiPassage?.content && selectedTranslation?.provider === "apibible" && (
-          <div className="pass-ao-content" style={{whiteSpace:"pre-wrap",lineHeight:1.9}}>{apiPassage.content}</div>
+          apiPassage.format==="html"?<NkjvStudyReader key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?.first||"all")} html={apiPassage.content} chapter={bookId.toUpperCase()+"."+chapterNumber} bookTitle={selectedBook?.title||bookId} editionId={String(selectedTranslation.id)} copyright={apiPassage.copyright} onView={reportBibleView}/>:<div className="pass-ao-content" style={{whiteSpace:"pre-wrap",lineHeight:1.9}}>{apiPassage.content}</div>
         )}
 
         {!loadingChapter && chapterData?.chapter?.content && selectedTranslation?.provider === "ao" && (
