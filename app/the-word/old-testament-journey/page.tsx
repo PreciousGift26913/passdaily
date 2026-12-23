@@ -1,9 +1,7 @@
+import { publicMetadata } from "../../seo";
 import OldTestamentJourneyClient from "../old-testament-journey-client";
 
-export const metadata = {
-  title: "The Old Testament Journey | PASS Daily",
-  description: "A 32-week chronological journey through the Old Testament, with daily readings, reflection and personal progress.",
-};
+export const metadata = publicMetadata("/the-word/old-testament-journey", "Chronological Old Testament Reading Journey | PASS Daily", "Read the Old Testament chronologically in 188 reading days, with daily reflection and a weekly catch-up day. Track your progress at your own pace.");
 
 export default function OldTestamentJourneyPage() {
   return <OldTestamentJourneyClient />;

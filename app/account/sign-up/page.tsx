@@ -1,3 +1,5 @@
+import { privateMetadata } from "../../seo";
+export const metadata = privateMetadata("Create an Account | PASS Daily");
 import Link from "next/link";
 import BrandFooter from "../../components/brand-footer";
 import AuthSwitch from "../auth-switch";

@@ -1,12 +1,9 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "../seo";
 import PassDailyBibleReader from "../the-word/bible-reader";
 import WordSectionHeader from "../components/word-section-header";
 import BrandFooter from "../components/brand-footer";
 
-export const metadata: Metadata = {
-  title: "Bible Reader | PASS Daily",
-  description: "Read, search and study Scripture in your preferred Bible translation.",
-};
+export const metadata = publicMetadata("/bible", "Read the Bible Online | PASS Daily", "Read and study Scripture in your preferred Bible translation. Search passages, explore cross-references, highlight verses and take notes.");
 
 export default function BiblePage() {
   return (

@@ -1,9 +1,9 @@
+import { publicMetadata } from "../seo";
 import JourneyHub from "./journey-hub";
 import WordSectionHeader from "../components/word-section-header";
 import BrandFooter from "../components/brand-footer";
-import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Reading Plans | PASS Daily", description: "Explore individual and group Bible reading and prayer journeys." };
+export const metadata = publicMetadata("/the-word", "Free Bible Reading Plans & Prayer Journeys | PASS Daily", "Choose chronological or canonical Old and New Testament reading plans, a 16-day Proverbs journey or a 30-day Psalms prayer journey. Read alone or with a group.");
 
 export default function TheWordPage() {
   return (

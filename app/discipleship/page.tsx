@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "../seo";
 import BrandFooter from "../components/brand-footer";
 import ReaderAccountLink from "../components/reader-account-link";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
@@ -7,7 +7,7 @@ import SchoolMap from "./school-map";
 import FormationFramework from "./formation-framework";
 import styles from "./discipleship.module.css";
 
-export const metadata: Metadata = { title: "Discipleship | PASS Daily", description: "A progressive school of biblical doctrine, Christian formation and disciple-making." };
+export const metadata = publicMetadata("/discipleship", "Free Christian Discipleship Course | PASS Daily", "Grow from the foundations of salvation and faith to biblical doctrine, spiritual formation, prayer, and practical Christian living through self-paced study.");
 
 export default function DiscipleshipPage() {
   return <main className="word-page">
