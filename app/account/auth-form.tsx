@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  createUserWithEmailAndPassword, onAuthStateChanged, reload, sendEmailVerification,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
+  createUserWithEmailAndPassword, onAuthStateChanged, reload,
+  signInWithEmailAndPassword, signInWithPopup, signOut,
   updateProfile, type User,
 } from "firebase/auth";
+import {requestAccountVerification,requestAccountReset} from "../../lib/auth-mail-client";
 import { getFirebaseAuth } from "../../lib/firebase/client";
 import { makeProvider, microsoftEnabled, authError, type ProviderKind } from "./auth-providers";
 
@@ -52,7 +53,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
   }
   async function requestVerification(user:User){
     const time=Date.now();setNow(time);setCooldownUntil(time+60000);
-    await sendEmailVerification(user);
+    const result=await requestAccountVerification(user);
+    if(result==="verified"){await reload(user);if(user.emailVerified){await finishSignIn(user);return;}}
     setMessage("A verification email has been requested. Check your inbox, Spam/Junk and Promotions folders.");
   }
 
@@ -62,7 +64,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     try {
       const auth=getFirebaseAuth();
       if(resetMode){
-        try {await sendPasswordResetEmail(auth,email.trim());}
+        try {await requestAccountReset(auth,email.trim());}
         catch(caught){
           if(!(typeof caught==="object"&&caught&&"code" in caught&&caught.code==="auth/user-not-found"))throw caught;
         }

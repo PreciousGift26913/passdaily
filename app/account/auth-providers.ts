@@ -22,6 +22,8 @@ export function authError(error: unknown) {
     case "auth/invalid-credential":
     case "auth/wrong-password":
     case "auth/user-not-found": return "The email address or password is incorrect, or this sign-in method is not connected to your account.";
+    case "auth-mail/attestation": return "We could not verify this request. Refresh the page and try again.";
+    case "auth-mail/unavailable": return "Email delivery is temporarily unavailable. Please try again later.";
     case "auth/too-many-requests": return "Too many requests. Please wait a little before trying again.";
     case "auth/network-request-failed": return "We couldn't connect. Check your internet connection and try again.";
     case "auth/popup-blocked": return "Your browser blocked the sign-in window. Allow pop-ups for PASS Daily and try again.";

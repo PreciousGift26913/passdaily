@@ -8,13 +8,15 @@ type EmailContent = {
   paragraphs:string[];
   journey?:{title:string;behind:number};
   encouragement?:string;
-  action:"journey"|"home";
+  action:"journey"|"home"|"verify"|"reset";
+  securityLink?:string;
   preferences?:boolean;
 };
 export function brandedEmail(content:EmailContent) {
-  const {heading,paragraphs,journey,encouragement,action,preferences}=content;
-  const actionUrl=SITE+(action==="journey"?"/account":"/");
-  const actionLabel=action==="journey"?"Continue My Journey":"Visit PASS Daily";
+  const {heading,paragraphs,journey,encouragement,action,preferences,securityLink}=content;
+  const actionUrl=action==="verify"||action==="reset"?securityLink: SITE+(action==="journey"?"/account":"/");
+  if(!actionUrl)throw Error("Missing email action link");
+  const actionLabel=action==="verify"?"Verify My Email":action==="reset"?"Reset My Password":action==="journey"?"Continue My Journey":"Visit PASS Daily";
   const signature="With encouragement,\nThe PASS Daily Team\nPlant a Spiritual Seed Daily\n"+SITE;
   const optOut="You requested reading encouragement. To stop these reminders, open My Growth and turn off email reminders for the journey.";
   const text=[heading,"Hello,",...paragraphs,journey?("Journey: "+journey.title+"\nOverdue reading days: "+journey.behind):"",actionLabel+": "+actionUrl,encouragement||"",signature,preferences?optOut+" "+SITE+"/account":""].filter(Boolean).join("\n\n");
@@ -27,7 +29,7 @@ export function brandedEmail(content:EmailContent) {
 <p style="margin:0 0 16px;">Hello,</p>
 ${paragraphs.map(p=>`<p style="margin:0 0 16px;">${escapeHtml(p)}</p>`).join("")}
 ${journey?`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eff6eb;border:1px solid #dce8d6;border-radius:8px;margin:0 0 20px;"><tr><td style="padding:16px;color:#244c32;"><strong>${escapeHtml(journey.title)}</strong><br>Overdue reading days: <strong>${journey.behind}</strong></td></tr></table>`:""}
-<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 22px;"><tr><td bgcolor="#315e3b" style="border-radius:6px;"><a href="${actionUrl}" style="display:inline-block;padding:12px 23px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">${actionLabel}</a></td></tr></table>
+<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 22px;"><tr><td bgcolor="#315e3b" style="border-radius:6px;"><a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:12px 23px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">${actionLabel}</a></td></tr></table>
 ${encouragement?`<p style="margin:0 0 20px;">${escapeHtml(encouragement)}</p>`:""}
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #dce8d6;margin-top:8px;"><tr><td style="padding-top:23px;">
 <p style="margin:0 0 12px;">With encouragement,<br><strong>The PASS Daily Team</strong></p>
