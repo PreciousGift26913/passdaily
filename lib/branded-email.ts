@@ -31,7 +31,7 @@ ${journey?`<table role="presentation" width="100%" cellspacing="0" cellpadding="
 ${encouragement?`<p style="margin:0 0 20px;">${escapeHtml(encouragement)}</p>`:""}
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #dce8d6;margin-top:8px;"><tr><td style="padding-top:23px;">
 <p style="margin:0 0 12px;">With encouragement,<br><strong>The PASS Daily Team</strong></p>
-<a href="${SITE}" style="text-decoration:none;"><img src="cid:pass-daily-logo" width="239" height="80" alt="PASS Daily logo" style="display:block;border:0;max-width:100%;height:auto;"></a>
+<a href="${SITE}" style="text-decoration:none;"><img src="cid:pass-daily-logo" width="180" height="60" alt="PASS Daily logo" style="display:block;border:0;max-width:100%;height:auto;"></a>
 <p style="margin:12px 0 0;font-size:13px;color:#46634c;">Plant a Spiritual Seed Daily<br><a href="${SITE}" style="color:#315e3b;">www.passdaily.org</a></p>
 </td></tr></table>
 </td></tr>
