@@ -11,7 +11,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
 const DAY=86400000;
-const SITE="https://passdaily.vercel.app";
+const SITE="https://www.passdaily.org";
 function reply(data:unknown,status=200){return NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});}
 function authorized(req:NextRequest){
   const secret=process.env.CRON_SECRET;
