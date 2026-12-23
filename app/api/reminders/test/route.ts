@@ -1,3 +1,4 @@
+import {brandedEmail} from "../../../../lib/branded-email";
 import {NextRequest} from "next/server";
 import {randomUUID} from "node:crypto";
 import {cert,getApps,initializeApp} from "firebase-admin/app";
@@ -38,7 +39,7 @@ export async function POST(req:NextRequest){
     });
     let response:Response;
     try{
-      response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"passdaily-test-"+result.id},body:JSON.stringify({from,to:[reader.email],subject:"PASS Daily | Email delivery test",text:"Hello,\n\nThis is a private PASS Daily email delivery test you requested in the Leadership Dashboard. No readers have received this message.\n\nIf you received it, our branded sender is reaching your inbox.\n\nPASS Daily\nhttps://www.passdaily.org"}),signal:AbortSignal.timeout(8000)});
+      response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"passdaily-test-"+result.id},body:JSON.stringify({from,to:[reader.email],subject:"PASS Daily | Email delivery test",...brandedEmail({heading:"Email delivery test",paragraphs:["This is a private PASS Daily email delivery test you requested in the Leadership Dashboard. No readers have received this message.","If you received it, our branded sender is reaching your inbox."],action:"home"})}),signal:AbortSignal.timeout(8000)});
     }catch{
       await result.set({status:"unknown",updatedAt:FieldValue.serverTimestamp()},{merge:true});
       return memberResponse({error:"The email provider did not confirm the request. Check your inbox and Resend logs before retrying."},502);

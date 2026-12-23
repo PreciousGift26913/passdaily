@@ -1,3 +1,4 @@
+import {brandedEmail} from "../../../../lib/branded-email";
 import { NextRequest,NextResponse } from "next/server";
 import { createHash,timingSafeEqual } from "node:crypto";
 import { cert,getApps,initializeApp } from "firebase-admin/app";
@@ -11,7 +12,6 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
 const DAY=86400000;
-const SITE="https://www.passdaily.org";
 function reply(data:unknown,status=200){return NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});}
 function authorized(req:NextRequest){
   const secret=process.env.CRON_SECRET;
@@ -42,7 +42,7 @@ function schedule(data:DocumentData,group:DocumentData|undefined,now:Date){
 }
 function email(reason:ReminderReason,title:string,behind:number){
   const intro=reason==="seven-days"?"We noticed that you may need a little extra support with your reading journey. Please reach out to your team leader if you would like help getting back on track.":reason==="two-days"?"You are a little behind the planned reading schedule. Take a moment to pick up where you left off. Small steps make a difference.":"Today is your scheduled catch-up day. Use it to revisit any unfinished readings at your own pace.";
-  return "Hello,\n\n"+intro+"\n\nJourney: "+title+"\nOverdue reading days: "+behind+"\n\nContinue your journey: "+SITE+"/account\n\nRemember: this is about growth, not competition. God bless you.\n\nPASS Daily\n\nYou requested reading encouragement. To stop these reminders, open My Growth and turn off email reminders for the journey: "+SITE+"/account";
+  return brandedEmail({heading:reason==="catch-up"?"A little catch-up time":"Your reading journey",paragraphs:[intro],journey:{title,behind},encouragement:"Remember: this is about growth, not competition. God bless you.",action:"journey",preferences:true});
 }
 export async function GET(req:NextRequest){
   if(!authorized(req))return reply({error:"Unauthorized"},401);
@@ -99,7 +99,7 @@ export async function GET(req:NextRequest){
           attempted++;
           let delivered=false;
           try{
-            const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+mailKey,"Content-Type":"application/json","Idempotency-Key":"passdaily-"+stateId+"-"+reservation.date+"-"+reservation.reason},body:JSON.stringify({from,to:[user.email],subject:reservation.reason==="catch-up"?"PASS Daily | A little catch-up time":"PASS Daily | Your reading journey",text:email(reservation.reason,reservation.title,reservation.behind)}),signal:AbortSignal.timeout(7000)});
+            const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+mailKey,"Content-Type":"application/json","Idempotency-Key":"passdaily-"+stateId+"-"+reservation.date+"-"+reservation.reason},body:JSON.stringify({from,to:[user.email],subject:reservation.reason==="catch-up"?"PASS Daily | A little catch-up time":"PASS Daily | Your reading journey",...email(reservation.reason,reservation.title,reservation.behind)}),signal:AbortSignal.timeout(7000)});
             delivered=response.ok;
           }catch{/* delivery outcome may be ambiguous; never retry automatically */}
           await stateRef.set({status:delivered?"accepted":"failed",updatedAt:FieldValue.serverTimestamp()},{merge:true});
