@@ -14,10 +14,29 @@ const origins=new Set(["https://www.passdaily.org","https://passdaily.org","http
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Authorization"}});
 const DAY=86400000;
 type Kind="verify"|"reset";
+type Phase="config"|"auth-app"|"counter-app"|"verify-token"|"lookup"|"request-limit"|"send-limit"|"generate-link"|"check-link"|"render"|"provider";
+class DeliveryError extends Error{
+  constructor(public phase:Phase, public category:string){super("Account email delivery failed");}
+}
+function errorCategory(error:unknown){
+  if(error instanceof DeliveryError)return error.category;
+  if(typeof error==="object"&&error&&"code" in error){
+    const code=error.code;
+    if(typeof code==="number"&&Number.isInteger(code)&&code>=0&&code<=16)return "grpc-"+code;
+    if(typeof code==="string"&&/^auth\/[a-z0-9-]{1,60}$/.test(code))return code;
+  }
+  return error instanceof SyntaxError?"invalid-json":error instanceof TypeError?"type-error":"other";
+}
+async function step<T>(phase:Phase,fn:()=>T|Promise<T>):Promise<T>{
+  try{return await fn();}catch(error){if(error instanceof DeliveryError)throw error;throw new DeliveryError(phase,errorCategory(error));}
+}
+function report(error:unknown,phase:Phase){
+  console.error("PASS Daily auth mail request failed",JSON.stringify({phase:error instanceof DeliveryError?error.phase:phase,category:errorCategory(error)}));
+}
 function appFrom(name:string,raw:string|undefined){
   if(!raw)throw Error("Service configuration missing");
   const account=JSON.parse(raw);
-  if(account.project_id!==process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID)throw Error("Project mismatch");
+  if(account.project_id!==process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID)throw new DeliveryError(name==="passdaily-auth-mail"?"auth-app":"counter-app","project-mismatch");
   return getApps().find(a=>a.name===name)||initializeApp({credential:cert(account),projectId:account.project_id},name);
 }
 const normalEmail=(value:unknown)=>typeof value==="string"&&value.trim().length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())?value.trim().toLowerCase():"";
@@ -50,24 +69,29 @@ async function reserveSend(db:Firestore,now:number){
 }
 function checkedLink(link:string,kind:Kind){
   const u=new URL(link);
-  if(u.protocol!=="https:"||u.host!==process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID+".firebaseapp.com"||
-    u.pathname!=="/__/auth/action"||u.searchParams.get("mode")!==(kind==="verify"?"verifyEmail":"resetPassword")||
-    !u.searchParams.get("oobCode")||u.username||u.password)throw Error("Unexpected email action link");
+  const project=process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  if(u.protocol!=="https:"||u.username||u.password)throw new DeliveryError("check-link","invalid-protocol");
+  if(u.host!==project+".firebaseapp.com"&&u.host!==project+".web.app")throw new DeliveryError("check-link","unexpected-host");
+  if(u.pathname!=="/__/auth/action")throw new DeliveryError("check-link","unexpected-path");
+  if(u.searchParams.get("mode")!==(kind==="verify"?"verifyEmail":"resetPassword"))throw new DeliveryError("check-link","unexpected-mode");
+  if(!u.searchParams.get("oobCode"))throw new DeliveryError("check-link","missing-action-code");
   return link;
 }
 async function deliver(db:Firestore,auth:ReturnType<typeof getAuth>,user:UserRecord,kind:Kind,key:string,from:string){
   if(user.disabled||!user.email||(kind==="verify"?user.emailVerified:!user.providerData.some(p=>p.providerId==="password")))return "ineligible";
-  if(!await reserveSend(db,Date.now()))return "limited";
+  if(!await step("send-limit",()=>reserveSend(db,Date.now())))return "limited";
   // Firebase generates and validates the single-use code. Never return it to the client.
-  const link=checkedLink(kind==="verify"?await auth.generateEmailVerificationLink(user.email):await auth.generatePasswordResetLink(user.email),kind);
+  const destination=user.email;
+  const rawLink=await step("generate-link",()=>kind==="verify"?auth.generateEmailVerificationLink(destination):auth.generatePasswordResetLink(destination));
+  const link=await step("check-link",()=>checkedLink(rawLink,kind));
   const verification=kind==="verify";
-  const email=brandedEmail({
+  const email=await step("render",()=>brandedEmail({
     heading:verification?"Verify your email":"Reset your password",
     paragraphs:verification?["Thank you for joining PASS Daily. Please verify your email address to activate your account and continue your spiritual growth journey.","If you did not create this account, you can safely ignore this message."]:["A password reset was requested for your PASS Daily account. Use the secure link below to choose a new password.","If you did not request a password reset, you can ignore this message. Your password will remain unchanged."],
     action:kind,securityLink:link
-  });
-  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"passdaily-auth-"+randomUUID()},body:JSON.stringify({from,to:[user.email],subject:verification?"PASS Daily | Verify your email":"PASS Daily | Reset your password",...email}),signal:AbortSignal.timeout(8000)});
-  if(!response.ok)throw Error("Email provider rejected request");
+  }));
+  const response=await step("provider",()=>fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"passdaily-auth-"+randomUUID()},body:JSON.stringify({from,to:[user.email],subject:verification?"PASS Daily | Verify your email":"PASS Daily | Reset your password",...email}),signal:AbortSignal.timeout(8000)}));
+  if(!response.ok)throw new DeliveryError("provider","http-"+response.status);
   return "accepted";
 }
 export async function POST(req:NextRequest){
@@ -83,21 +107,21 @@ export async function POST(req:NextRequest){
     const kind=body.kind as Kind;
     if(kind==="reset"&&process.env.AUTH_MAIL_RESET_ENABLED!=="true")return reply({status:"native"});
     const key=process.env.RESEND_API_KEY,from=process.env.REMINDER_FROM_EMAIL,secret=process.env.AUTH_MAIL_RATE_SECRET;
-    if(!key||!from||!secret||secret.length<32)return reply({error:"Email delivery is temporarily unavailable."},503);
-    const app=appFrom("passdaily-auth-mail",process.env.FIREBASE_AUTH_MAIL_SERVICE_ACCOUNT),auth=getAuth(app);
-    const db=getFirestore(appFrom("passdaily-reminders",process.env.FIREBASE_REMINDER_SERVICE_ACCOUNT));
+    if(!key||!from||!secret||secret.length<32)throw new DeliveryError("config","missing-setting");
+    const app=await step("auth-app",()=>appFrom("passdaily-auth-mail",process.env.FIREBASE_AUTH_MAIL_SERVICE_ACCOUNT)),auth=getAuth(app);
+    const db=await step("counter-app",()=>getFirestore(appFrom("passdaily-reminders",process.env.FIREBASE_REMINDER_SERVICE_ACCOUNT)));
     const ip=req.headers.get("x-vercel-forwarded-for")||"";
     if(!isIP(ip))return reply({error:"Request not allowed."},403);
     if(kind==="verify"){
       const header=req.headers.get("authorization")||"";
       if(!header.startsWith("Bearer ")||header.length>10000)return reply({error:"Sign in again to continue."},401);
-      const token=await auth.verifyIdToken(header.slice(7),true).catch(()=>null);
+      const token=await auth.verifyIdToken(header.slice(7),true).catch(error=>{report(error,"verify-token");return null;});
       if(!token)return reply({error:"Sign in again to continue."},401);
-      const user=await auth.getUser(token.uid);
+      const user=await step("lookup",()=>auth.getUser(token.uid));
       const email=normalEmail(user.email);
       if(user.disabled||!email||normalEmail(token.email)!==email)return reply({error:"Sign in again to continue."},403);
       if(user.emailVerified)return reply({status:"verified"});
-      if(!await reserveRequest(db,secret,email,ip,Date.now()))return reply({error:"Please wait before requesting another email."},429);
+      if(!await step("request-limit",()=>reserveRequest(db,secret,email,ip,Date.now())))return reply({error:"Please wait before requesting another email."},429);
       const result=await deliver(db,auth,user,kind,key,from);
       if(result!=="accepted")return reply({error:"Please wait before requesting another email."},429);
       return reply({status:"accepted"});
@@ -111,16 +135,16 @@ export async function POST(req:NextRequest){
     if(!email)return reply({error:"Enter a valid email address."},400);
     // Return the same response whether or not the account exists, is disabled or uses a social provider.
     // All user-specific lookups and sends occur after the response to avoid leaking account existence through timing.
-    if(await reserveRequest(db,secret,email,ip,Date.now())){
+    if(await step("request-limit",()=>reserveRequest(db,secret,email,ip,Date.now()))){
       after(async()=>{
         try{const user=await auth.getUserByEmail(email);await deliver(db,auth,user,"reset",key,from);}
-        catch(error){if(!(typeof error==="object"&&error&&"code" in error&&error.code==="auth/user-not-found"))console.error("PASS Daily auth reset delivery failed");}
+        catch(error){if(!(typeof error==="object"&&error&&"code" in error&&error.code==="auth/user-not-found"))report(error,"lookup");}
       });
     }
     return reply({status:"requested"});
-  }catch{
-    // Never log emails, credentials, codes or provider response bodies.
-    console.error("PASS Daily auth mail request failed");
+  }catch(error){
+    // Never log emails, credentials, action codes or provider response bodies.
+    report(error,"config");
     return reply({error:"Email delivery is temporarily unavailable. Please try again later."},503);
   }
 }
