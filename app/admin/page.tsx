@@ -8,6 +8,7 @@ import {getPlan} from "../the-word/journey-plans";
 import {dateForDay,today,validDate,validZone,readingPace,type Enrollment} from "../../lib/reading-journeys";
 import BrandFooter from "../components/brand-footer";
 import MemberDirectory from "../components/member-directory";
+import {saveAssignment} from "../../lib/assignment-client";
 import ReminderTest from "../components/reminder-test";
 import HierarchyManager from "../components/hierarchy-manager";
 import ProgrammeManager,{type ManagedGroup} from "../components/programme-manager";
@@ -101,7 +102,7 @@ export default function AdminPage(){
  async function action(work:()=>Promise<unknown>,message:string){
    if(!ready||busy)return;
    setBusy(true);setNotice("");
-   try{await work();setNotice(message)}catch{setNotice("Change could not be saved. Check your connection and access.");}finally{setBusy(false)}
+   try{const result=await work();setNotice(typeof result==="string"?result:message)}catch{setNotice("Change could not be saved. Check your connection and access.");}finally{setBusy(false)}
  }
  async function createTeam(name:string,code:string){
    const id=name.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -110,11 +111,10 @@ export default function AdminPage(){
    await runTransaction(db,async tx=>{if(!(await tx.get(ref)).exists())tx.set(ref,{name:name.trim(),code:code.trim(),leaderUid:"",batchId:"",updatedAt:serverTimestamp()})});
  }
  function assign(uid:string,id:string){
-   const team=teams.find(t=>t.id===id);
-   void action(async()=>{const ref=doc(getFirebaseDb(),"groups",groupId,"assignments",uid);if(team)await setDoc(ref,{teamId:team.id,teamName:team.name,updatedAt:serverTimestamp()});else await deleteDoc(ref)},"Team assignment saved.");
+   void action(()=>saveAssignment({groupId,kind:"team",uid,unitId:id}),"Team assignment saved.");
  }
  function leader(team:Team,uid:string){
-   void action(()=>setDoc(doc(getFirebaseDb(),"groups",groupId,"teams",team.id),{name:team.name,code:team.code,batchId:team.batchId,leaderUid:uid,updatedAt:serverTimestamp()}),"Team leadership updated.");
+   void action(()=>saveAssignment({groupId,kind:"role",uid,unitId:team.id,unitType:"teams"}),"Team leadership updated.");
  }
  function followup(uid:string,status:Followup["status"],date:string){
    void action(()=>setDoc(doc(getFirebaseDb(),"groups",groupId,"followups",uid),{status,nextDate:date,updatedAt:serverTimestamp()}),"Follow-up saved.");

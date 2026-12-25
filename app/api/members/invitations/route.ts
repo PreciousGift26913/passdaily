@@ -32,7 +32,7 @@ export async function POST(req:NextRequest){
       const group=inviteableGroup(g.data());
       if(!group)throw new MemberError(409,"This programme is no longer accepting invitations.");
       if(!e.exists){
-        tx.create(enrollment,{mode:"group",groupId,planId:group.planId,startDate:group.startDate,timeZone:group.timeZone,completedDays:0,emailReminders:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+        tx.create(enrollment,{mode:"group",groupId,planId:group.planId,startDate:group.startDate,timeZone:group.timeZone,completedDays:0,emailReminders:body.emailReminders===true,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
         if(!m.exists)tx.create(member,{name,contactEmail:"",updatedAt:FieldValue.serverTimestamp()});
       }
       tx.delete(invitation);

@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {collection,doc,onSnapshot,runTransaction,serverTimestamp,updateDoc} from "firebase/firestore";
+import {saveAssignment} from "../../lib/assignment-client";
 import {getFirebaseDb} from "../../lib/firebase/client";
 type Person={uid:string;name:string};
 type Team={id:string;name:string;code:string;leaderUid:string;batchId:string};
@@ -26,7 +27,7 @@ export default function HierarchyManager({groupId,people,teams}:{groupId:string;
  async function action(fn:()=>Promise<unknown>,message:string){
    if(busy||ready!==2||error)return;
    setBusy(true);setNotice("");
-   try{await fn();setNotice(message)}catch{setNotice("Could not save change. Check your access or connection.")}finally{setBusy(false)}
+   try{const result=await fn();setNotice(typeof result==="string"?result:message)}catch{setNotice("Could not save change. Check your access or connection.")}finally{setBusy(false)}
  }
  async function create(type:"platoons"|"batches",name:string){
    const id=name.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -35,6 +36,7 @@ export default function HierarchyManager({groupId,people,teams}:{groupId:string;
    await runTransaction(db,async tx=>{if((await tx.get(ref)).exists())throw Error("Already exists");tx.set(ref,{name:name.trim(),leaderUid:"",...(type==="batches"?{platoonId:""}:{}),updatedAt:serverTimestamp()})});
  }
  function update(type:"platoons"|"batches"|"teams",id:string,field:"leaderUid"|"batchId"|"platoonId",value:string){
+   if(field==="leaderUid"){void action(()=>saveAssignment({groupId,kind:"role",uid:value,unitId:id,unitType:type}),"Leadership appointment updated.");return;}
    void action(()=>updateDoc(doc(getFirebaseDb(),"groups",groupId,type,id),{[field]:value,updatedAt:serverTimestamp()}),"Hierarchy updated.");
  }
  function leaderSelect(type:"platoons"|"batches",u:Unit){

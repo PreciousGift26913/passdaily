@@ -9,7 +9,7 @@ import {
 } from "firebase/auth";
 import {requestAccountVerification,requestAccountReset} from "../../lib/auth-mail-client";
 import { getFirebaseAuth } from "../../lib/firebase/client";
-import { makeProvider, microsoftEnabled, authError, type ProviderKind } from "./auth-providers";
+import { makeProvider, microsoftEnabled, appleEnabled, authError, type ProviderKind } from "./auth-providers";
 
 type AuthFormProps = { mode: "sign-in" | "sign-up" };
 
@@ -136,6 +136,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("google")}><span className="auth-provider-google" aria-hidden="true">G</span>Continue with Google</button>
       {microsoftEnabled&&<button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("microsoft")}><span className="auth-provider-microsoft" aria-hidden="true"><i/><i/><i/><i/></span>Continue with Microsoft</button>}
       <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("yahoo")}><span aria-hidden="true" style={{color:"#6001d2",fontWeight:800}}>Y!</span>Continue with Yahoo</button>
+      {appleEnabled&&<button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("apple")}>Continue with Apple</button>}
     </div><div className="auth-divider"><span>Or Use Email</span></div></>}
     <form className="account-form" onSubmit={submit}>
       {resetMode&&<><h2>Reset Your Password</h2><p>Enter your account email address and we'll request a password reset link.</p></>}

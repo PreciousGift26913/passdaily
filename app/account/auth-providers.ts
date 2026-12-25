@@ -1,11 +1,13 @@
 import { GoogleAuthProvider, OAuthProvider } from "firebase/auth";
 
-export type ProviderKind = "google" | "microsoft" | "yahoo";
+export type ProviderKind = "google" | "microsoft" | "yahoo" | "apple";
+export const appleEnabled=process.env.NEXT_PUBLIC_APPLE_SIGN_IN==="true";
 export const microsoftEnabled = process.env.NEXT_PUBLIC_MICROSOFT_SIGN_IN === "true";
 
 export function makeProvider(kind: ProviderKind) {
-  const provider = kind === "google" ? new GoogleAuthProvider() : new OAuthProvider(kind==="yahoo"?"yahoo.com":"microsoft.com");
+  const provider = kind === "google" ? new GoogleAuthProvider() : new OAuthProvider(kind==="yahoo"?"yahoo.com":kind==="apple"?"apple.com":"microsoft.com");
   if(kind==="yahoo"){provider.addScope("email");provider.addScope("profile");}
+  else if(kind==="apple"){provider.addScope("email");provider.addScope("name");}
   else provider.setCustomParameters({ prompt: "select_account" });
   return provider;
 }
