@@ -579,3 +579,27 @@ footer.pass-brand-footer small{color:#49634c!important}
 /* Photography enhances browsing, not the focused daily reading workspace. */
 .journey-image.journey-photo { height:clamp(128px,15vw,190px); background:#e0e9d8; overflow:hidden; }
 .journey-photo img { width:100%; height:100%; display:block; object-fit:cover; object-position:center; }
+
+/* One-time reader welcome and leadership appointment celebration. */
+.assignment-celebration{width:min(92vw,480px);max-width:480px;max-height:90dvh;padding:0;border:0;border-radius:24px;overflow:visible;background:transparent;color:#203a2b;box-shadow:0 22px 80px #162e2770;}
+.assignment-celebration::backdrop{background:rgba(12,27,20,.64);backdrop-filter:blur(4px);}
+.assignment-celebration-body{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:15px;text-align:center;margin:0;padding:34px 28px 28px;max-height:88dvh;overflow-y:auto;border:1px solid #e0ebd8;border-radius:24px;background:linear-gradient(165deg,#fff 0%,#f1f8eb 100%);}
+.assignment-celebration-logo{width:154px;height:auto;max-width:70%;object-fit:contain;margin:0 auto;}
+.assignment-celebration-body h2{font-size:clamp(1.5rem,5vw,2rem);line-height:1.16;letter-spacing:-.02em;margin:0;color:#244c32;}
+.assignment-celebration-body p{margin:0;line-height:1.55;}
+.assignment-celebration-close{position:absolute;top:10px;right:12px;display:grid;place-items:center;border:0;border-radius:50%;width:36px;height:36px;background:#e9f1e4;color:#284c32;font-size:25px;cursor:pointer;}
+.assignment-celebration-close:hover{background:#dce9d5;}
+.assignment-celebration-close:focus-visible,.assignment-celebration-body a:focus-visible,.assignment-celebration-body button:focus-visible{outline:3px solid #267c49;outline-offset:3px;}
+.assignment-celebration-list{display:grid;gap:8px;width:100%;max-height:35vh;overflow:auto;}
+.assignment-celebration-item{display:flex;flex-direction:column;gap:4px;padding:13px;border-radius:12px;border:1px solid #d2e3cb;background:#fff;}
+.assignment-celebration-item strong{color:#285e37;font-size:1.12rem;}
+.assignment-celebration-item span{font-size:.87rem;color:#52665a;overflow-wrap:anywhere;}
+.assignment-celebration-blessing{font-size:.93rem;color:#405d46;font-style:italic;}
+.assignment-celebration-body .button{width:100%;justify-content:center;}
+.assignment-confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2;isolation:isolate;}
+.assignment-confetti-piece{position:absolute;top:-20px;display:block;width:var(--confetti-size);height:calc(var(--confetti-size) * 1.6);background:var(--confetti-color);border-radius:2px;opacity:0;animation:assignment-confetti-fall var(--confetti-duration) var(--confetti-delay) ease-out 1 forwards;}
+.assignment-confetti-piece:nth-child(4n){height:var(--confetti-size);border-radius:50%;}
+.assignment-confetti-piece:nth-child(5n){width:calc(var(--confetti-size) * .7);border-radius:4px;}
+@keyframes assignment-confetti-fall{0%{opacity:0;transform:translate3d(0,-25px,0) rotate(0deg)}8%{opacity:1}72%{opacity:1}100%{opacity:0;transform:translate3d(var(--confetti-drift),105vh,0) rotate(var(--confetti-spin));}}
+@media(prefers-reduced-motion:reduce){.assignment-confetti{display:none;}}
+@media(max-width:480px){.assignment-celebration-body{padding:32px 19px 24px;gap:13px;}}

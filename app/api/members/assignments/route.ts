@@ -25,6 +25,7 @@ export async function POST(req:NextRequest){
   const body=await req.json().catch(()=>null);
   if(!body||!validId(body.groupId)||!["team","role"].includes(body.kind))throw new MemberError(400,"Invalid assignment.");
   const groupId=body.groupId as string,kind=body.kind as "team"|"role";
+  const celebrationId=randomUUID();
   const uid=body.uid,unitId=body.unitId,unitType=body.unitType;
   if(kind==="team"&&(!validUid(uid)||(unitId!==""&&!validId(unitId))))throw new MemberError(400,"Invalid team assignment.");
   if(kind==="role"&&(!["teams","batches","platoons"].includes(unitType)||!validId(unitId)||(uid!==""&&!validUid(uid))))throw new MemberError(400,"Invalid leadership appointment.");
@@ -42,16 +43,35 @@ export async function POST(req:NextRequest){
    if(!g||typeof g.title!=="string")throw new MemberError(404,"Programme not found.");
    if(uid&&(!e||e.mode!=="group"||e.groupId!==groupId||e.planId!==g.planId))throw new MemberError(409,"The reader must be enrolled in this programme.");
    if(unitId&&(!u||typeof u.name!=="string"))throw new MemberError(404,"Team or leadership unit not found.");
+   const previousUid=kind==="role"&&validUid(old.data()?.leaderUid)?old.data()!.leaderUid as string:"";
+   if(kind==="team"&&(!unitId&&!old.exists||unitId&&old.data()?.teamId===unitId))return {changed:false,appointment:null};
+   if(kind==="role"&&old.data()?.leaderUid===uid)return {changed:false,appointment:null};
+
+   // Queue the one-time welcome in the same transaction as the authoritative assignment.
+   // The reader can claim their own queued notices, but this data grants no permissions.
+   const slot=kind==="team"?"team:"+groupId:"role:"+groupId+":"+unitType+":"+unitId;
+   const noticeUids=Array.from(new Set([uid,previousUid].filter((v):v is string=>validUid(v))));
+   const noticeRefs=noticeUids.map(person=>db.doc("users/"+person+"/privateSync/assignment-celebrations"));
+   const notices=await Promise.all(noticeRefs.map(ref=>tx.get(ref)));
+   const appointment=uid&&unitId?{uid,programme:g.title,unit:u!.name,role:kind==="team"?"Reader":roles[unitType as keyof typeof roles]} as Appointment:null;
    if(kind==="team"){
-    if(!unitId){if(old.exists)tx.delete(target);return {changed:old.exists,appointment:null};}
-    if(old.data()?.teamId===unitId)return {changed:false,appointment:null};
-    tx.set(target,{teamId:unitId,teamName:u!.name,updatedAt:FieldValue.serverTimestamp()});
-   }else{
-    if(old.data()?.leaderUid===uid)return {changed:false,appointment:null};
-    tx.update(target,{leaderUid:uid,updatedAt:FieldValue.serverTimestamp()});
-    if(!uid)return {changed:true,appointment:null};
+    if(!unitId)tx.delete(target);
+    else tx.set(target,{teamId:unitId,teamName:u!.name,updatedAt:FieldValue.serverTimestamp()});
+   }else tx.update(target,{leaderUid:uid,updatedAt:FieldValue.serverTimestamp()});
+
+   for(let i=0;i<noticeRefs.length;i++){
+    const current=notices[i].data()?.entries;
+    const entries:Record<string,unknown>=current&&typeof current==="object"&&!Array.isArray(current)?{...current}:{};
+    // Superseded or removed appointments must not produce a stale celebration.
+    delete entries[slot];
+    if(appointment&&noticeUids[i]===uid){
+      entries[slot]={id:celebrationId,groupId,programme:appointment.programme,unit:appointment.unit,role:appointment.role,createdAtMs:Date.now()};
+    }
+    // Keep this small even if a reader has not visited for an extended period.
+    const ordered=Object.entries(entries).sort((a,b)=>Number((b[1] as {createdAtMs?:number})?.createdAtMs||0)-Number((a[1] as {createdAtMs?:number})?.createdAtMs||0));
+    if(notices[i].exists||appointment&&noticeUids[i]===uid)tx.set(noticeRefs[i],{entries:Object.fromEntries(ordered.slice(0,100)),updatedAt:FieldValue.serverTimestamp()});
    }
-   return {changed:true,appointment:{uid,programme:g.title,unit:u!.name,role:kind==="team"?"Reader":roles[unitType as keyof typeof roles]} as Appointment};
+   return {changed:true,appointment};
   });
   if(!result.changed)return memberResponse({message:"No changes needed."});
   if(!result.appointment)return memberResponse({message:"Assignment updated. The reader dashboard reflects the change."});

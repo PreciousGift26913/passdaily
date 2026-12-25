@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "./seo";
 import "./globals.css";
+import AssignmentCelebration from "./components/assignment-celebration";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -11,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body>{children}<AssignmentCelebration/></body></html>;
 }
