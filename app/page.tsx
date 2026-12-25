@@ -41,6 +41,7 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="daily-verse-banner"><div><p className="eyebrow">DAILY SCRIPTURE</p><h2>Plant a Spiritual Seed Today.</h2><p>Take a moment to reflect, pray and share a verse with someone.</p></div><a className="button button-primary" href="/daily-verse">Read Today’s Verse →</a></section>
       <section className="pass-daily-welcome"><div><p className="eyebrow">A WORD OF ENCOURAGEMENT</p><h2>Keep Planting. Keep Growing.</h2><p>Small, faithful steps in God’s Word can shape a life rooted in Him. You do not have to rush; simply keep coming back to the Word.</p></div></section>
 
       <section className="visual-story"><div className="visual-story-image" style={{backgroundImage:"url('https://images.unsplash.com/photo-1775204653609-61995122d8d2?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><span>GROW, ONE DAY AT A TIME</span></div><div className="visual-story-copy"><p className="eyebrow">A LIVING FAITH</p><h2>Let Faith Take Shape in Everyday Life.</h2><p>From quiet moments in Scripture to meaningful fellowship with others, every step is part of a growing relationship with God.</p></div><div className="visual-story-image visual-story-community" style={{backgroundImage:"url('https://images.unsplash.com/photo-1729089049653-24312fdca908?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><span>GROW TOGETHER</span></div></section>

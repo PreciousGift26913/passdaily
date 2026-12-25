@@ -1,0 +1,10 @@
+"use client";
+import {useEffect,useState} from "react";
+import Link from "next/link";
+import type {InstallPrompt} from "../components/pwa-bootstrap";
+export default function InstallApp(){
+ const [prompt,setPrompt]=useState<InstallPrompt|null>(null),[installed,setInstalled]=useState(false),[message,setMessage]=useState("");
+ useEffect(()=>{const update=()=>{setPrompt(window.passDailyInstallPrompt||null);setInstalled(window.matchMedia("(display-mode: standalone)").matches||(navigator as Navigator&{standalone?:boolean}).standalone===true)};update();window.addEventListener("passdaily-install-ready",update);return()=>window.removeEventListener("passdaily-install-ready",update)},[]);
+ async function install(){if(!prompt)return;try{await prompt.prompt();const choice=await prompt.userChoice;setMessage(choice.outcome==="accepted"?"Installation accepted.":"You can install later.");}catch{setMessage("Use your browser's install menu instead.");}finally{delete window.passDailyInstallPrompt;setPrompt(null);}}
+ return <section className="install-layout"><div className="install-preview"><img src="/icons/icon-192.png" alt="PASS Daily app icon"/><h2>PASS Daily</h2><p>Your daily companion for Scripture, prayer and discipleship.</p>{installed?<p role="status">You are using the installed app.</p>:prompt?<button className="button button-primary" onClick={()=>void install()}>Install PASS Daily</button>:<p>Follow the instructions for your device.</p>}<p role="status">{message}</p><Link href="/account" className="journey-inline">Open My Growth →</Link></div><div className="install-instructions"><h2>Install on Your Device</h2><h3>iPhone and iPad</h3><p>Open PASS Daily in Safari. Tap Share, choose Add to Home Screen, and tap Add.</p><h3>Android</h3><p>Open PASS Daily in Chrome. Select Install App or Add to Home Screen in the browser menu.</p><h3>Desktop</h3><p>In Chrome or Edge, select the install icon in the address bar or the installation option in the menu.</p><p className="community-muted">Installation is free; online Bible reading and account sync require an internet connection. Your existing account and progress remain the same.</p></div></section>;
+}

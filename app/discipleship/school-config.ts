@@ -5,6 +5,9 @@ export const HOLY_SPIRIT_PREFIX = "passdaily:discipleship:holy-spirit:v1:";
 export const DOCTRINES_PREFIX = "passdaily:discipleship:doctrines:v1:";
 export const SPIRITUAL_FORMATION_PREFIX = "passdaily:discipleship:spiritual-formation:v1:";
 export const SPIRITUAL_LIFE_PREFIX = "passdaily:discipleship:spiritual-life:v1:";
+export const ETERNITY_PREFIX="passdaily:discipleship:eternity:v1:";
+export const MATURITY_PREFIX="passdaily:discipleship:maturity:v1:";
+export const DISCIPLES_PREFIX="passdaily:discipleship:disciples:v1:";
 export const SCHOOL_PROGRESS_EVENT = "passdaily:discipleship-progress";
 export const schoolLevels: {id:string;title:string;goal:string;topics:string;sessions:number|null;href:string|null}[] = [
   {
@@ -68,24 +71,24 @@ export const schoolLevels: {id:string;title:string;goal:string;topics:string;ses
     "title": "Eternity and End Times",
     "goal": "Living faithfully in eternal hope.",
     "topics": "Death, resurrection, Christ’s return, judgement, heaven, hell, eternal life and new creation; differing views of chronology.",
-    "sessions": null,
-    "href": null
+    "sessions": 6,
+    "href": "/discipleship/eternity"
   },
   {
     "id": "maturity",
     "title": "Christian Maturity",
     "goal": "Responsibility and service.",
     "topics": "Trials, perseverance, relationships, leadership, accountability, service, and responsible Christian living.",
-    "sessions": null,
-    "href": null
+    "sessions": 6,
+    "href": "/discipleship/maturity"
   },
   {
     "id": "disciples",
     "title": "Making Disciples",
     "goal": "Multiplication through faithful teaching.",
     "topics": "Evangelism, teaching Scripture, mentoring, spiritual leadership and multiplication.",
-    "sessions": null,
-    "href": null
+    "sessions": 6,
+    "href": "/discipleship/disciples"
   }
 ];
 export function localCompletion(prefix:string, id:string, total:number):number {

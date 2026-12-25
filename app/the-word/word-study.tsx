@@ -80,7 +80,7 @@ export default function WordStudy({bookId,bookTitle,chapter,firstVerse}:{bookId:
   const results=words.filter(w=>!term||[w.text,w.transliteration,w.gloss,w.strongs].some(s=>typeof s==="string"&&normalize(s).includes(term)));
   return <section className="pass-study">
     <div className="pass-study-heading">
-      <div><h3>Word Study</h3><p>Explore Hebrew, Aramaic and Greek words with English meanings.</p></div>
+      <div><h3>Word Study</h3><p>Explore Hebrew, Aramaic and Greek words with English meanings. <a className="journey-inline" href="/lexicon">Open Bible Lexicon →</a></p></div>
       <button type="button" className="pass-study-toggle" aria-expanded={open} aria-controls="pass-study-content" onClick={()=>setOpen(v=>!v)}>{open?"Close Word Study":"Open Word Study"}</button>
     </div>
     {open&&<div id="pass-study-content" className="pass-study-content">

@@ -684,3 +684,57 @@ footer.pass-brand-footer small{color:#49634c!important}
 .notifications-error{padding:12px;border-radius:9px;background:#fff1ec;color:#843626;}
 .notifications-page button:focus-visible,.notifications-page a:focus-visible,.notifications-nav:focus-visible{outline:3px solid #438654;outline-offset:3px;}
 @media(max-width:600px){.notifications-shell{padding:25px 12px 40px;}.notification-item{padding:15px;gap:10px;grid-template-columns:36px minmax(0,1fr);}.notification-icon{width:36px;height:36px;font-size:1.2rem;}}
+
+/* Daily Scripture, install experience, original-language library and audio. */
+.daily-verse-banner{max-width:1200px;margin:30px auto;padding:27px clamp(16px,5vw,48px);background:#eaf4e5;border:1px solid #d7e5ce;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+.daily-verse-banner h2{margin:6px 0 10px;color:#285339;line-height:1.2;}
+.daily-verse-banner p{margin:0;line-height:1.6;}
+.daily-verse-shell{max-width:1200px;margin:0 auto;padding:40px 22px 65px;}
+.daily-verse-shell>h1{font-size:clamp(2.3rem,5vw,3.75rem);color:#244d32;line-height:1.12;margin:8px 0 12px;}
+.daily-verse-intro{color:#506554;font-size:1.08rem;line-height:1.55;margin:0 0 30px;}
+.daily-verse-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr);gap:30px;align-items:start;}
+.daily-verse-card{aspect-ratio:1;min-height:300px;padding:7%;border-radius:18px;color:#fff9e9;background:linear-gradient(140deg,#102e24,#47734c);display:flex;flex-direction:column;justify-content:space-between;text-align:center;align-items:center;position:relative;overflow:hidden;box-shadow:0 8px 22px #162e2520;}
+.daily-verse-card::before{content:"";position:absolute;inset:5%;border:1px solid currentColor;border-radius:6px;opacity:.35;pointer-events:none;}
+.verse-theme-cream{background:linear-gradient(145deg,#fff9e9,#d8e6c9);color:#214632;}
+.verse-theme-midnight{background:linear-gradient(145deg,#192942,#354d64);color:#fff9e9;}
+.verse-card-brand{display:grid;justify-items:center;gap:8px;font-size:.88rem;text-transform:uppercase;letter-spacing:.12em;font-weight:600;}
+.verse-card-brand img{width:clamp(115px,22vw,190px);height:auto;background:#fff;border-radius:7px;padding:5px 9px;}
+.daily-verse-card blockquote{font-family:Georgia,serif;font-size:clamp(1.15rem,2.6vw,2rem);line-height:1.4;margin:12px 0;font-weight:600;}
+.verse-card-reference{font-weight:700;margin:5px 0;}
+.daily-verse-card footer{display:grid;gap:3px;font-size:.86rem;}
+.daily-verse-card footer small{opacity:.85;}
+.verse-theme-select{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px;color:#405e48;}
+.theme-swatch{border:2px solid transparent;border-radius:50%;width:32px;height:32px;cursor:pointer;position:relative;}
+.theme-swatch[aria-pressed=true]{outline:2px solid #3e7750;outline-offset:3px;}
+.swatch-forest{background:#295139;}.swatch-cream{background:#e7e9d4;}.swatch-midnight{background:#233953;}
+.verse-share-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0;}
+.verse-share-status{min-height:1.3em;color:#41644a;}
+.verse-devotion,.install-preview,.install-instructions,.lexicon-search-panel,.lexicon-definition{border:1px solid #dae7d6;border-radius:17px;background:#fff;padding:24px;min-width:0;}
+.verse-devotion{display:flex;flex-direction:column;align-items:flex-start;gap:14px;}
+.verse-devotion h2,.verse-devotion h3,.verse-devotion p{margin:0;line-height:1.55;}
+.verse-devotion h2,.verse-devotion h3{color:#275338;}
+.install-layout,.lexicon-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px;}
+.install-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;}
+.install-preview img{width:145px;height:145px;border-radius:28px;box-shadow:0 8px 20px #23422a15;}
+.install-preview h2,.install-preview p{margin:0;}
+.install-instructions h2,.install-instructions h3,.lexicon-definition h2,.lexicon-definition h3{color:#244d32;}
+.install-instructions p,.lexicon-definition p{line-height:1.6;}
+.lexicon-search-panel{display:grid;align-content:start;gap:12px;}
+.lexicon-filter{display:grid;gap:7px;font-weight:600;}
+.lexicon-filter select,.audio-controls select{border:1px solid #c8d9c3;background:white;border-radius:9px;font:inherit;padding:8px;max-width:100%;}
+.lexicon-results{display:grid;gap:6px;max-height:400px;overflow-y:auto;}
+.lexicon-examples{display:grid;gap:8px;justify-items:start;}
+.lexicon-sense{border-top:1px solid #e1eadc;padding:15px 0;overflow-wrap:anywhere;}
+.lexicon-sense h3{font-size:1.5rem;margin:0;}
+.audio-reader{border:1px solid #dce9d8;background:#f5faf2;border-radius:12px;margin:15px 0;padding:14px 17px;}
+.audio-reader-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#2d5337;}
+.audio-reader-heading div{display:grid;gap:3px;}
+.audio-reader-heading small{color:#58735d;}
+.audio-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding-top:13px;}
+.audio-controls>p,.audio-controls>small{width:100%;margin:0;line-height:1.5;}
+.audio-controls>label{display:grid;gap:4px;}
+.audio-buttons{display:flex;gap:9px;flex-wrap:wrap;}
+.audio-controls progress{width:100%;height:9px;accent-color:#397d4d;}
+.push-settings{margin-top:20px;border:1px solid #dbe8d6;padding:16px;border-radius:12px;background:#f6faf4;}
+.push-settings h3,.push-settings p{margin:0 0 10px;}
+@media(max-width:800px){.daily-verse-grid,.install-layout,.lexicon-layout{grid-template-columns:minmax(0,1fr);gap:16px;}.daily-verse-shell{padding:25px 14px 44px;}.daily-verse-card blockquote{font-size:clamp(1.12rem,4vw,1.65rem);}.daily-verse-card{min-height:340px;aspect-ratio:auto;}.daily-verse-banner{margin:18px 12px;}.verse-devotion,.lexicon-search-panel,.lexicon-definition,.install-preview,.install-instructions{padding:18px;}}

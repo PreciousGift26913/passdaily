@@ -1,3 +1,4 @@
+import {deliverPushReminders} from "../../../../lib/push-reminders";
 import {brandedEmail} from "../../../../lib/branded-email";
 import { NextRequest,NextResponse } from "next/server";
 import { createHash,timingSafeEqual } from "node:crypto";
@@ -44,7 +45,7 @@ function email(reason:ReminderReason,title:string,behind:number){
   const intro=reason==="seven-days"?"We noticed that you may need a little extra support with your reading journey. Please reach out to your team leader if you would like help getting back on track.":reason==="two-days"?"You are a little behind the planned reading schedule. Take a moment to pick up where you left off. Small steps make a difference.":"Today is your scheduled catch-up day. Use it to revisit any unfinished readings at your own pace.";
   return brandedEmail({heading:reason==="catch-up"?"A little catch-up time":"Your reading journey",paragraphs:[intro],journey:{title,behind},encouragement:"Remember: this is about growth, not competition. God bless you.",action:"journey",preferences:true});
 }
-export async function GET(req:NextRequest){
+async function emailReminders(req:NextRequest){
   if(!authorized(req))return reply({error:"Unauthorized"},401);
   if(process.env.VERCEL_ENV!=="production"||process.env.REMINDERS_ENABLED!=="true")return reply({status:"disabled"});
   const mailKey=process.env.RESEND_API_KEY,from=process.env.REMINDER_FROM_EMAIL;
@@ -110,4 +111,11 @@ export async function GET(req:NextRequest){
     }
     return reply({status:"complete",checked,attempted,sent,failed,limited:limited||checked>=1000||Date.now()-started>=42000});
   }catch{return reply({error:"Reminder check could not complete",checked,attempted,sent,failed},500);}
+}
+
+export async function GET(req:NextRequest){
+ if(!authorized(req))return reply({error:"Unauthorized"},401);
+ if(process.env.PUSH_ENABLED!=="true"||process.env.VERCEL_ENV!=="production")return emailReminders(req);
+ const [email,push]=await Promise.all([emailReminders(req),deliverPushReminders()]);
+ return reply({email:await email.json(),push},email.status);
 }

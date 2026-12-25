@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import WordStudy from "./word-study";
+import KjvAudio from "./kjv-audio";
 import BibleStudyTools from "./bible-study-tools";
 import NkjvStudyReader from "./nkjv-study-reader";
 import {onAuthStateChanged} from "firebase/auth";
@@ -603,6 +604,7 @@ export default function PassDailyBibleReader() {
         <small>{selectedTranslation?.provider==="ao"?"Reference lookup or search text in the current chapter. For whole-Bible search, choose a YouVersion or API.Bible edition.":"Search a reference, verse, phrase or topic in the selected translation."}</small>
       </form>
       {(searchMessage||searchResults.length>0)&&<div className="pass-scripture-results" aria-live="polite"><p>{searchMessage}</p><div>{searchResults.map(ref=><button key={ref} type="button" onClick={()=>{const p=parseUsfm(ref,books);if(p)goToPassage(p);else setSearchMessage("This result is not supported in the selected edition.")}}>{friendlyReference(ref)}</button>)}</div>{searchToken&&<button type="button" className="pass-more-results" onClick={()=>void searchScripture(true)} disabled={searchBusy}>Load More Results</button>}</div>}
+      {selectedBook&&<KjvAudio key={bookId+":"+chapterNumber+":"+(verseRange?.first||"all")+":"+(verseRange?.last||"all")} bookId={bookId.toUpperCase()} bookTitle={selectedBook.title} chapter={chapterNumber} first={verseRange?.first} last={verseRange?.last}/>}
       {selectedBook && <WordStudy key={bookId+":"+chapterNumber} bookId={bookId.toUpperCase()} bookTitle={selectedBook.title} chapter={chapterNumber} firstVerse={verseRange?.first}/>}
       <div className="pass-reader-reading-area">
         <div className="pass-reader-navigation">
