@@ -1,0 +1,7 @@
+# Notification centre
+
+The initial release computes a private, current inbox on demand from the verified reader’s enrollment, pending invitations, current assignments, leadership appointments and unread activity in their assigned team. Occasional encouragement is shown at 2 or 7 overdue reading/prayer days and scheduled catch-up days with work outstanding. There are no new emails, SMS, push alerts, scheduled jobs or polling. Existing communication preferences are not changed.
+
+Read receipts are private, server-managed under `users/{uid}/notificationState/centre`, limited to 400 entries. Only the authenticated user updates their own receipt state; direct Firestore client access remains denied. Inbox results are limited to 160 notices with up to 40 current enrollments and 40 pending invitations. Because notices are derived from current data, revoked assignments, accepted invitations and resolved reminders disappear rather than remain as an archive. Initial read receipts start empty; current assignments may appear once for established readers. Community notices cover assigned team activity; supervisory multi-team notifications are a future enhancement.
+
+QA: Confirm verified sign-in, per-account isolation, invite acceptance/removal, current assignment and role changes, 2- and 7-day thresholds, catch-up days, completed and upcoming journeys, mark one/all read across devices, and sign-out/account switching. No production test accounts or member messages should be created without authorization.
