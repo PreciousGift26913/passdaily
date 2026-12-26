@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {onIdTokenChanged,type User} from "firebase/auth";
 import {getFirebaseAuth} from "../../lib/firebase/client";
 import Link from "next/link";
+import {mediaUrl,mediaSrcSet,fallbackMedia} from "../../lib/public-media";
 import {verseForDate,type VerseEntry} from "./daily-verses";
 
 type Theme="natural"|"warm"|"evening";
@@ -104,7 +105,9 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  if(!entry)return <div className="verse-loading" role="status">Preparing today’s Scripture…</div>;
  const [top,mid,bottom,accent]=themes[theme];
  return <><div className="daily-verse-grid"><div>
-  <article className={"daily-verse-card verse-artwork"+(entry.verse.length>170?" verse-artwork-long":"")} style={{backgroundImage:"linear-gradient(180deg,"+top+" 0%,"+mid+" 44%,"+bottom+" 100%),url('"+imagePath(entry)+"')","--verse-accent":accent} as React.CSSProperties}>
+  <article className={"daily-verse-card verse-artwork"+(entry.verse.length>170?" verse-artwork-long":"")} style={{"--verse-accent":accent} as React.CSSProperties}>
+   <img key={entry.image} className="verse-artwork-photo" src={mediaUrl(imagePath(entry),"w-640,q-80")} srcSet={mediaSrcSet(imagePath(entry),[480,640,960])} sizes="(max-width: 700px) 90vw, 560px" alt="" aria-hidden="true" loading={home?"lazy":"eager"} onError={e=>fallbackMedia(e.currentTarget,imagePath(entry))}/>
+   <div aria-hidden="true" className="verse-artwork-shade" style={{backgroundImage:"linear-gradient(180deg,"+top+" 0%,"+mid+" 44%,"+bottom+" 100%)"}}/>
    {entry.greeting&&<p className="verse-seasonal-greeting">{entry.greeting}</p>}
    <div className="verse-artwork-text"><blockquote>{entry.verse}</blockquote><p className="verse-artwork-reference">{entry.ref} · KJV</p></div>
    <div className="verse-artwork-actions" aria-label="Scripture card actions">
@@ -127,6 +130,9 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  </div><div className="verse-devotion"><p className="eyebrow">{entry.occasion?entry.occasion.toUpperCase():entry.promise?"GOD’S PROMISE":"TODAY’S REFLECTION"}</p><h2>{entry.occasion==="Christmas Day"?"The Gift of Our Saviour":entry.promise||"Plant the Word in Your Heart"}</h2><p>{entry.reflection}</p><h3>Prayer</h3><p>{entry.prayer}</p><Link className="button button-primary" href={"/bible?ref="+encodeURIComponent(entry.ref)}>Read in Context →</Link>{home?<Link className="journey-inline" href="/daily-verse">Open Daily Verse →</Link>:<Link className="journey-inline" href="/the-word">Explore Reading Journeys →</Link>}<p className="community-muted">King James Version · A curated Scripture for each day and special Christian occasions.</p></div></div>
  <style jsx global>{`
  .daily-verse-card.verse-artwork{display:flex;align-items:stretch;justify-content:flex-end;aspect-ratio:1;min-height:0;padding:7.4% 8.3%;border-radius:16px;background-size:cover;background-position:center;container-type:inline-size;color:#fffdf4;text-align:left;text-shadow:0 2px 9px #000d;overflow:hidden}
+ .daily-verse-card.verse-artwork{isolation:isolate;background:#233b30}
+ .verse-artwork-photo,.verse-artwork-shade{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;pointer-events:none;z-index:-2}
+ .verse-artwork-shade{z-index:-1}
  .daily-verse-card.verse-artwork::before{display:none}
  .verse-artwork .verse-artwork-text{width:100%;display:flex;flex-direction:column;gap:clamp(9px,2.4cqi,17px)}
  .daily-verse-card.verse-artwork blockquote{font-family:Georgia,serif;font-size:clamp(.99rem,6.8cqi,2.4rem);line-height:1.31;font-weight:500;margin:0;overflow-wrap:break-word}

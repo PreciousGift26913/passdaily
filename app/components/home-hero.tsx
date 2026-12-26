@@ -1,11 +1,13 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {mediaUrl,mediaSrcSet,fallbackMedia} from "../../lib/public-media";
 
 const localVideo="/seasonal/new-year-2027.mp4";
 const localPoster="/seasonal/new-year-2027-poster.webp";
 // Public ImageKit media URLs only; never use an upload API key on the client.
-const videoURL=process.env.NEXT_PUBLIC_NEW_YEAR_VIDEO_URL||localVideo;
-const posterURL=process.env.NEXT_PUBLIC_NEW_YEAR_POSTER_URL||localPoster;
+const videoURL=process.env.NEXT_PUBLIC_NEW_YEAR_VIDEO_URL||mediaUrl(localVideo);
+const posterURL=process.env.NEXT_PUBLIC_NEW_YEAR_POSTER_URL||mediaUrl(localPoster,"w-960,q-80");
+const normalHero="/passdaily-hero.webp";
 const dateFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",year:"numeric",month:"2-digit",day:"2-digit"});
 function torontoDate(date:Date){
  const parts=dateFormat.formatToParts(date);
@@ -56,7 +58,8 @@ export default function HomeHero(){
   if(playing){setPaused(true);video.current?.pause()}
   else {setPaused(false);void video.current?.play().catch(()=>setPlaying(false))}
  };
- return <section ref={section} className={celebrate?"hero hero-new-year":"hero"}>
+ return <section ref={section} className={celebrate?"hero hero-new-year":"hero hero-cdn"}>
+  {!celebrate&&<img className="hero-cdn-photo" src={mediaUrl(normalHero,"w-960,q-80")} srcSet={mediaSrcSet(normalHero,[640,960,1440,1920])} sizes="100vw" alt="" aria-hidden="true" fetchPriority="high" onError={e=>fallbackMedia(e.currentTarget,normalHero)}/>}
   {celebrate&&<>
    <img className="new-year-media" src={poster} alt="" aria-hidden="true" fetchPriority="high" onError={()=>{if(poster!==localPoster)setPoster(localPoster)}}/>
    {allowMotion&&loadVideo&&!failed&&<video ref={video} className={"new-year-media new-year-video"+(playing?" is-playing":"")} src={source} muted loop playsInline preload="none" aria-hidden="true" onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>{if(source!==localVideo)setSource(localVideo);else setFailed(true);setPlaying(false)}}/>}
