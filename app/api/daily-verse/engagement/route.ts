@@ -1,7 +1,7 @@
 import {NextRequest} from "next/server";
 import {FieldValue,type QueryDocumentSnapshot} from "firebase-admin/firestore";
-import {memberIdentity,memberResponse,memberFailure,MemberError,validUid} from "../../../lib/member-admin-server";
-import {today} from "../../../lib/reading-journeys";
+import {memberIdentity,memberResponse,memberFailure,MemberError,validUid} from "../../../../lib/member-admin-server";
+import {today} from "../../../../lib/reading-journeys";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const count=(v:unknown)=>typeof v==="number"&&Number.isSafeInteger(v)?Math.max(0,v):0;
