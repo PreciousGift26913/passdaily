@@ -56,22 +56,33 @@ async function emailReminders(req:NextRequest){
     const {db,auth}=admin();
     // Use the existing collection-group mode index, not a new composite index.
     const base=db.collectionGroup("enrollments").where("mode","==","group").orderBy(FieldPath.documentId()).limit(100);
-    let cursor:QueryDocumentSnapshot|undefined;
+    // Resume after the last scanned enrollment when the runtime or sending budget
+    // interrupts a run. Smaller programmes still receive a complete daily scan.
+    const cursorRef=db.doc("reminderMaintenance/emailCursor");
+    let previousPath:unknown;
+    try{previousPath=(await cursorRef.get()).data()?.path}catch{/* fall back to a complete scan if the cursor is unavailable */}
+    let resumePath=typeof previousPath==="string"&&previousPath.length<=1500&&/^(?:[^/]+\/[^/]+\/)*enrollments\/[^/]+$/.test(previousPath)?previousPath:"";
+    let cursor:QueryDocumentSnapshot|undefined,reachedEnd=false;
+    const groups=new Map<string,DocumentData|undefined>();
     while(Date.now()-started<42000&&checked<1000){
-      const page=await (cursor?base.startAfter(cursor):base).get();
-      if(page.empty)break;
+      const page=await (cursor?base.startAfter(cursor):resumePath?base.startAfter(db.doc(resumePath)):base).get();
+      if(page.empty){
+        if(!cursor&&resumePath){resumePath="";continue;}
+        reachedEnd=true;break;
+      }
       for(const entry of page.docs){
         if(Date.now()-started>=42000||checked>=1000||attempted>=30){limited=true;break;}
         cursor=entry;checked++;
         const p=entry.ref.path.split("/"), initial=entry.data();
         if(p.length!==4||p[0]!=="users"||p[2]!=="enrollments"||typeof initial.groupId!=="string"||!(/^[A-Za-z0-9_-]{1,120}$/).test(initial.groupId)||p[3]!=="group-"+initial.groupId)continue;
+        if(initial.emailReminders!==true)continue;
         const uid=p[1],groupRef=db.doc("groups/"+initial.groupId);
         const stateId=createHash("sha256").update(entry.ref.path).digest("hex");
         const stateRef=db.doc("reminderDeliveries/"+stateId),recipientRef=db.doc("reminderRecipients/"+uid),budgetRef=db.doc("reminderDailyBudget/"+runDay);
         try{
-          const firstGroup=(await groupRef.get()).data(),first=schedule(initial,firstGroup,now);
+          if(!groups.has(initial.groupId))groups.set(initial.groupId,(await groupRef.get()).data());
+          const first=schedule(initial,groups.get(initial.groupId),now);
           if(!first)continue;
-          if(initial.emailReminders!==true)continue;
           if(first.behind===0){
             await db.runTransaction(async tx=>{const [current,group,previous]=await Promise.all([tx.get(entry.ref),tx.get(groupRef),tx.get(stateRef)]);const data=current.data(),fresh=data&&schedule(data,group.data(),now);if(previous.exists&&fresh?.behind===0)tx.delete(stateRef);});
             continue;
@@ -98,19 +109,26 @@ async function emailReminders(req:NextRequest){
           });
           if(!reservation)continue;
           attempted++;
-          let delivered=false;
+          let delivered=false,providerStatus:number|null=null;
           try{
             const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+mailKey,"Content-Type":"application/json","Idempotency-Key":"passdaily-"+stateId+"-"+reservation.date+"-"+reservation.reason},body:JSON.stringify({from,to:[user.email],subject:reservation.reason==="catch-up"?"PASS Daily | A little catch-up time":"PASS Daily | Your reading journey",...email(reservation.reason,reservation.title,reservation.behind)}),signal:AbortSignal.timeout(7000)});
-            delivered=response.ok;
+            providerStatus=response.status;delivered=response.ok;
           }catch{/* delivery outcome may be ambiguous; never retry automatically */}
-          await stateRef.set({status:delivered?"accepted":"failed",updatedAt:FieldValue.serverTimestamp()},{merge:true});
+          await stateRef.set({status:delivered?"accepted":"failed",providerStatus,updatedAt:FieldValue.serverTimestamp()},{merge:true});
           if(delivered)sent++;else failed++;
         }catch{failed++;}
       }
-      if(limited||page.size<100)break;
+      if(limited)break;
+      if(page.size<100){reachedEnd=true;break;}
     }
-    return reply({status:"complete",checked,attempted,sent,failed,limited:limited||checked>=1000||Date.now()-started>=42000});
-  }catch{return reply({error:"Reminder check could not complete",checked,attempted,sent,failed},500);}
+    limited=!reachedEnd&&(limited||checked>=1000||Date.now()-started>=42000);
+    let cursorSaved=true;
+    try{await cursorRef.set({path:reachedEnd?"":cursor?.ref.path||resumePath,updatedAt:FieldValue.serverTimestamp()});}
+    catch{cursorSaved=false;}
+    const summary={status:"complete",checked,attempted,sent,failed,limited,cursorSaved};
+    console.info("PASS Daily reminder run",JSON.stringify({...summary,accepted:sent}));
+    return reply(summary);
+  }catch{console.error("PASS Daily reminder run failed",JSON.stringify({checked,attempted,accepted:sent,failed}));return reply({error:"Reminder check could not complete",checked,attempted,sent,failed},500);}
 }
 
 export async function GET(req:NextRequest){
