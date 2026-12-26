@@ -32,7 +32,7 @@ export const dailyVerses = [
 ["Jude 1:24","Now unto him that is able to keep you from falling, and to present you faultless before the presence of his glory with exceeding joy,","Depend upon God’s preserving grace as you pursue faithful living.","Lord, keep me close to you and steadfast in faith."]
 ] as const;
 
-export type VerseEntry = {ref:string;verse:string;reflection:string;prayer:string;image:string;occasion?:string;promise?:string};
+export type VerseEntry = {ref:string;verse:string;reflection:string;prayer:string;image:string;occasion?:string;promise?:string;greeting?:string};
 // Ordinary-day promises, with reflections that respect each passage's context.
 const promiseVerses:VerseEntry[]=[
   {
@@ -161,6 +161,7 @@ export function verseForDate(date:string):VerseEntry{
  const day=Math.floor(Date.parse(date+"T00:00:00Z")/86400000);
  const i=Number.isFinite(day)?((day%dailyVerses.length)+dailyVerses.length)%dailyVerses.length:0;
  if(date.slice(5)==="12-25")return seasonal.christmas;
+ if(date==="2027-01-01")return {...seasonal.newYear,image:"new-year-2027",greeting:"Happy New Year 2027"};
  if(date.slice(5)==="01-01")return seasonal.newYear;
  const year=Number(date.slice(0,4));
  if(Number.isInteger(year)&&year>=1900&&year<=2200){

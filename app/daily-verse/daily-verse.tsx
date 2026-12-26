@@ -19,6 +19,7 @@ async function buildCard(e:VerseEntry,theme:Theme){
  cover(c,await picture(imagePath(e)));
  const g=c.createLinearGradient(0,0,0,1080);g.addColorStop(0,top);g.addColorStop(.44,mid);g.addColorStop(1,bottom);c.fillStyle=g;c.fillRect(0,0,1080,1080);
  c.textAlign="left";c.textBaseline="middle";c.shadowColor="rgba(0,0,0,.9)";c.shadowBlur=8;
+ if(e.greeting){c.fillStyle="rgba(4,12,25,.70)";c.fillRect(65,48,950,78);c.textAlign="center";c.fillStyle="#fff3cb";c.font="600 43px Georgia, serif";c.fillText(e.greeting,540,87);c.textAlign="left";}
  let size=e.verse.length>170?50:64,lines:string[]=[];
  while(size>=30){c.font="500 "+size+"px Georgia, serif";lines=wrap(c,e.verse,900);if(lines.length*size*1.31<=410)break;size-=2;}
  const lineHeight=size*1.31, lastCenter=930;
@@ -104,6 +105,7 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  const [top,mid,bottom,accent]=themes[theme];
  return <><div className="daily-verse-grid"><div>
   <article className={"daily-verse-card verse-artwork"+(entry.verse.length>170?" verse-artwork-long":"")} style={{backgroundImage:"linear-gradient(180deg,"+top+" 0%,"+mid+" 44%,"+bottom+" 100%),url('"+imagePath(entry)+"')","--verse-accent":accent} as React.CSSProperties}>
+   {entry.greeting&&<p className="verse-seasonal-greeting">{entry.greeting}</p>}
    <div className="verse-artwork-text"><blockquote>{entry.verse}</blockquote><p className="verse-artwork-reference">{entry.ref} · KJV</p></div>
    <div className="verse-artwork-actions" aria-label="Scripture card actions">
     <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}><VerseIcon kind="like" filled={activeLike}/>{activeLike&&burst&&<span className="verse-heart-burst" aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>♥</span>)}</span>}</span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>

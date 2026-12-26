@@ -1,6 +1,7 @@
 import { publicMetadata } from "./seo";
 export const metadata = publicMetadata("/", "PASS Daily | Free Bible Reading Plans, Prayer & Discipleship", "Read the Bible online, follow free Bible reading and prayer plans, and grow in Christ through self-paced discipleship and supportive group accountability.");
 
+import HomeHero from "./components/home-hero";
 import SiteHeader from "./components/site-header";
 import BrandFooter from "./components/brand-footer";
 import DailyVerse from "./daily-verse/daily-verse";
@@ -17,15 +18,7 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.passdaily.org/#website",name:"PASS Daily",alternateName:"Plant a Spiritual Seed Daily",url:"https://www.passdaily.org/",inLanguage:"en"},{"@type":"Organization","@id":"https://www.passdaily.org/#organization",name:"PASS Daily",url:"https://www.passdaily.org/",logo:"https://www.passdaily.org/pass-daily-logo.webp"}]})}} />
       <SiteHeader />
 
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">PLANT A SPIRITUAL SEED DAILY</p>
-          <h1>Rooted in the Word.<br /><em>Growing</em> Every Day.</h1>
-          <p className="hero-intro">Read the Bible, follow free reading and prayer plans, and grow through Christian discipleship — one day at a time.</p>
-          <div className="hero-actions"><a className="button button-primary" href="/the-word#journeys">Explore Reading Plans <span aria-hidden="true">→</span></a><a className="text-link" href="/bible">Open the Bible</a><a className="text-link" href="/account/sign-in">Sign In</a></div>
-          <div className="hero-welcome"><p className="hero-note">Come as you are. There is room to grow.</p></div>
-        </div>
-      </section>
+      <HomeHero />
 
       <section className="daily-verse-shell" id="daily-verse"><h2 style={{fontSize:"clamp(1.85rem,4vw,2.65rem)",color:"#244d32",margin:"0 0 20px"}}>Today’s Verse</h2><DailyVerse home/></section>
 
