@@ -84,8 +84,9 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  }
  function submitComment(e:FormEvent){e.preventDefault();if(comment.trim())void commentAction("comment")}
  const key=date+":"+theme;
- useEffect(()=>{if(!date)return;let active=true;setCardError(false);setPrepared(null);buildCard(verseForDate(date),theme).then(blob=>{if(active)setPrepared({key:date+":"+theme,blob})}).catch(()=>{if(active)setCardError(true)});return()=>{active=false}},[date,theme]);
  const blob=prepared?.key===key?prepared.blob:null;
+ const [cardRetry,setCardRetry]=useState(0);
+ useEffect(()=>{if(panel!=="share"||!date||blob)return;let active=true;setCardError(false);buildCard(verseForDate(date),theme).then(image=>{if(active)setPrepared({key:date+":"+theme,blob:image})}).catch(()=>{if(active)setCardError(true)});return()=>{active=false}},[date,theme,panel,blob,cardRetry]);
  async function share(kind:"card"|"text"|"download"){
   if(!entry||busy)return;setBusy(true);setStatus("");const message=entry.verse+"\n— "+entry.ref+" (KJV)\nhttps://www.passdaily.org/daily-verse";
   try{
@@ -120,7 +121,7 @@ export default function DailyVerse({home=false}:{home?:boolean}){
   </div>}
   <div className="verse-artwork-options"><div className="verse-theme-select"><span>Photo tone</span>{(["natural","warm","evening"] as const).map(t=><button type="button" key={t} className={"theme-swatch swatch-"+t} aria-label={t+" tone"} title={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}/>)}</div></div>
   {discussionError&&user&&<p className="verse-engagement-error" role="status">{discussionError}</p>}
-  <p role="status" className="verse-share-status">{status||(!blob?(cardError?"Image preparation failed. Refresh to try again.":"Preparing your shareable Scripture card…"):"")}</p>
+  {panel==="share"&&<><p role="status" className="verse-share-status">{status||(!blob?(cardError?"Image preparation failed. You can still share the text.":"Preparing your shareable Scripture card…"):"")}</p>{cardError&&!blob&&<button type="button" className="journey-inline" onClick={()=>{setCardError(false);setStatus("");setCardRetry(n=>n+1)}}>Retry Image</button>}</>}
  </div><div className="verse-devotion"><p className="eyebrow">{entry.occasion?entry.occasion.toUpperCase():"TODAY’S REFLECTION"}</p><h2>{entry.occasion==="Christmas Day"?"The Gift of Our Saviour":"Plant the Word in Your Heart"}</h2><p>{entry.reflection}</p><h3>Prayer</h3><p>{entry.prayer}</p><Link className="button button-primary" href={"/bible?ref="+encodeURIComponent(entry.ref)}>Read in Context →</Link>{home?<Link className="journey-inline" href="/daily-verse">Open Daily Verse →</Link>:<Link className="journey-inline" href="/the-word">Explore Reading Journeys →</Link>}<p className="community-muted">King James Version · A curated Scripture for each day and special Christian occasions.</p></div></div>
  <style jsx global>{`
  .daily-verse-card.verse-artwork{display:flex;align-items:stretch;justify-content:flex-end;aspect-ratio:1;min-height:0;padding:7.4% 8.3%;border-radius:16px;background-size:cover;background-position:center;container-type:inline-size;color:#fffdf4;text-align:left;text-shadow:0 2px 9px #000d;overflow:hidden}
