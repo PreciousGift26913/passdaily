@@ -44,7 +44,9 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  const [date,setDate]=useState(""),[theme,setTheme]=useState<Theme>("natural"),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[prepared,setPrepared]=useState<{key:string;blob:Blob}|null>(null),[cardError,setCardError]=useState(false);
  useEffect(()=>{setDate(dateNow());const update=()=>setDate(dateNow());window.addEventListener("focus",update);const timer=window.setInterval(update,60000);return()=>{window.removeEventListener("focus",update);window.clearInterval(timer)}},[]);
  const entry=date?verseForDate(date):null;
- const [liked,setLiked]=useState(false),[pulse,setPulse]=useState(0);
+ const [liked,setLiked]=useState(false),[pulse,setPulse]=useState(0),[burst,setBurst]=useState(false);
+ useEffect(()=>{if(!pulse)return;const timer=window.setTimeout(()=>setBurst(false),1000);return()=>window.clearTimeout(timer)},[pulse]);
+ useEffect(()=>{setBurst(false)},[date]);
  const [user,setUser]=useState<User|null>(null),[engagement,setEngagement]=useState<Engagement|null>(null),[panel,setPanel]=useState<"share"|"comments"|null>(null),[actionBusy,setActionBusy]=useState(false),[discussionError,setDiscussionError]=useState(""),[comment,setComment]=useState("");
  const requested=useRef(0),writeInProgress=useRef(false);
  const likeKey=date?"passdaily.daily-verse.like."+date:"";
@@ -64,11 +66,11 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  const activeLike=user&&engagement?engagement.liked:liked;
  async function toggleLike(){
   if(writeInProgress.current)return;
-  if(!user){const next=!liked;setLiked(next);if(next)setPulse(p=>p+1);try{if(next)localStorage.setItem(likeKey,"1");else localStorage.removeItem(likeKey)}catch{}return;}
+  if(!user){const next=!liked;setLiked(next);if(next){setPulse(p=>p+1);setBurst(true)}else setBurst(false);try{if(next)localStorage.setItem(likeKey,"1");else localStorage.removeItem(likeKey)}catch{}return;}
   if(!engagement){void loadEngagement(panel==="comments");return;}
   const next=!engagement.liked;
   writeInProgress.current=true;requested.current++;setActionBusy(true);setDiscussionError("");
-  try{const data=await engagementRequest<Engagement>(user,false,{date,action:"like",active:next});if(data.date===date){setEngagement(old=>({...old,...data}));if(next)setPulse(p=>p+1)}}
+  try{const data=await engagementRequest<Engagement>(user,false,{date,action:"like",active:next});if(data.date===date){setEngagement(old=>({...old,...data}));if(next){setPulse(p=>p+1);setBurst(true)}else setBurst(false)}}
   catch(e){setDiscussionError(e instanceof Error?e.message:"Unable to save reaction.")}
   finally{writeInProgress.current=false;setActionBusy(false)}
  }
@@ -103,7 +105,7 @@ export default function DailyVerse({home=false}:{home?:boolean}){
   <article className={"daily-verse-card verse-artwork"+(entry.verse.length>170?" verse-artwork-long":"")} style={{backgroundImage:"linear-gradient(180deg,"+top+" 0%,"+mid+" 44%,"+bottom+" 100%),url('"+imagePath(entry)+"')","--verse-accent":accent} as React.CSSProperties}>
    <div className="verse-artwork-text"><blockquote>{entry.verse}</blockquote><p className="verse-artwork-reference">{entry.ref} · KJV</p></div>
    <div className="verse-artwork-actions" aria-label="Scripture card actions">
-    <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}><VerseIcon kind="like" filled={activeLike}/></span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>
+    <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}><VerseIcon kind="like" filled={activeLike}/>{activeLike&&burst&&<span className="verse-heart-burst" aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>♥</span>)}</span>}</span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>
     <button type="button" className="verse-artwork-action" aria-label="Comments" title="Comments" aria-expanded={panel==="comments"} aria-controls="verse-comment-panel" onClick={()=>setPanel(p=>p==="comments"?null:"comments")}><VerseIcon kind="comment"/>{visibleComments!==undefined&&<span className="verse-action-count">{visibleComments}</span>}</button>
     <button type="button" className="verse-artwork-action" aria-label="Share" title="Share" aria-expanded={panel==="share"} aria-controls="verse-share-panel" onClick={()=>setPanel(p=>p==="share"?null:"share")}><VerseIcon kind="share"/></button>
    </div>
@@ -135,10 +137,21 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  .verse-artwork-action:focus-visible{outline:2px solid #fff;outline-offset:2px}
  .verse-artwork-action:disabled{opacity:.65;cursor:wait}
  .verse-artwork-action[aria-pressed=true]{color:#ff7788}
- .verse-heart{display:flex;align-items:center;justify-content:center}
- .verse-heart.liked{animation:verse-heart-pop .48s cubic-bezier(.22,1,.36,1) both}
+ .verse-heart{position:relative;display:flex;align-items:center;justify-content:center}
+ .verse-heart-burst{position:absolute;inset:0;pointer-events:none;z-index:3}
+ .verse-heart-burst span{position:absolute;top:50%;left:50%;font:700 var(--size,15px)/1 system-ui,sans-serif;color:var(--heart-color,#ff7788);text-shadow:0 1px 4px #0006;opacity:0;animation:verse-heart-float .78s cubic-bezier(.2,.75,.32,1) var(--delay,0ms) both}
+ .verse-heart-burst span:nth-child(1){--x:-33px;--y:-39px;--tilt:-25deg;--size:18px;--heart-color:#ff8496}
+ .verse-heart-burst span:nth-child(2){--x:-23px;--y:-59px;--tilt:18deg;--size:12px;--heart-color:#ffd1b6;--delay:35ms}
+ .verse-heart-burst span:nth-child(3){--x:-8px;--y:-47px;--tilt:-12deg;--size:21px;--heart-color:#ef4e75;--delay:65ms}
+ .verse-heart-burst span:nth-child(4){--x:9px;--y:-70px;--tilt:15deg;--size:14px;--heart-color:#ffb6c8;--delay:15ms}
+ .verse-heart-burst span:nth-child(5){--x:28px;--y:-49px;--tilt:26deg;--size:19px;--heart-color:#ff7189;--delay:45ms}
+ .verse-heart-burst span:nth-child(6){--x:41px;--y:-27px;--tilt:34deg;--size:12px;--heart-color:#ffd1b6;--delay:90ms}
+ .verse-heart-burst span:nth-child(7){--x:-44px;--y:-17px;--tilt:-34deg;--size:11px;--heart-color:#ffb6c8;--delay:80ms}
+ .verse-heart-burst span:nth-child(8){--x:3px;--y:-35px;--tilt:8deg;--size:11px;--heart-color:#fff0dc;--delay:110ms}
+ @keyframes verse-heart-float{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}18%{opacity:1}58%{opacity:1;transform:translate(calc(-50% + var(--x) * .82),calc(-50% + var(--y) * .82)) rotate(var(--tilt)) scale(1.05)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--tilt)) scale(.65)}}
+ .verse-heart.liked>svg{animation:verse-heart-pop .48s cubic-bezier(.22,1,.36,1) both}
  @keyframes verse-heart-pop{0%{transform:scale(.7)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
- @media(prefers-reduced-motion:reduce){.verse-heart.liked{animation:none}.verse-artwork-action{transition:none}}
+ @media(prefers-reduced-motion:reduce){.verse-heart.liked>svg{animation:none}.verse-heart-burst{display:none}.verse-artwork-action{transition:none}}
  .verse-action-count{font-size:.76rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
  .verse-interaction-panel{margin-top:10px;background:white;border:1px solid #dbe5d8;border-radius:13px;padding:16px;color:#244d32;animation:verse-panel-enter .18s ease-out;overflow-wrap:anywhere}
  @keyframes verse-panel-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
