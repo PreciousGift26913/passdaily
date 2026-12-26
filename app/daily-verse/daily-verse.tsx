@@ -1,5 +1,7 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
+import {onIdTokenChanged,type User} from "firebase/auth";
+import {getFirebaseAuth} from "../../lib/firebase/client";
 import Link from "next/link";
 import {verseForDate,type VerseEntry} from "./daily-verses";
 
@@ -25,14 +27,60 @@ async function buildCard(e:VerseEntry,theme:Theme){
  return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Unable to create the card.")),"image/png"));
 }
 function download(blob:Blob,date:string){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="PASS-Daily-"+date+".png";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-export default function DailyVerse(){
+type VerseComment={id?:string;body:string;own:boolean};
+type Engagement={date:string;likes:number;comments:number;liked:boolean;discussion?:VerseComment[];own?:{status:string;body:string}|null;moderator?:boolean;pending?:VerseComment[]};
+async function engagementRequest<T>(user:User,discussion:boolean,body?:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
+ const headers:Record<string,string>={Authorization:"Bearer "+await user.getIdToken()};
+ if(body)headers["Content-Type"]="application/json";
+ const res=await fetch("/api/daily-verse/engagement"+(discussion?"?discussion=1":""),{method:body?"POST":"GET",headers,body:body?JSON.stringify(body):undefined,cache:"no-store",signal});
+ const data=await res.json().catch(()=>null);
+ if(!res.ok||!data)throw Error(data?.error||"Engagement is temporarily unavailable.");
+ return data as T;
+}
+function VerseIcon({kind,filled=false}:{kind:"like"|"comment"|"share";filled?:boolean}){
+ return <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill={filled?"currentColor":"none"}>{kind==="like"?<path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z"/>:kind==="comment"?<path d="M21 11.4a8.7 8.7 0 0 1-9.1 8.3c-1.3 0-2.4-.2-3.5-.7L3 21l1.5-5a8 8 0 0 1-1.7-4.6A8.7 8.7 0 0 1 12 3a8.7 8.7 0 0 1 9 8.4Z"/>:<><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M5 11H4v9h16v-9h-1"/></>}</svg>
+}
+export default function DailyVerse({home=false}:{home?:boolean}){
  const [date,setDate]=useState(""),[theme,setTheme]=useState<Theme>("natural"),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[prepared,setPrepared]=useState<{key:string;blob:Blob}|null>(null),[cardError,setCardError]=useState(false);
  useEffect(()=>{setDate(dateNow());const update=()=>setDate(dateNow());window.addEventListener("focus",update);const timer=window.setInterval(update,60000);return()=>{window.removeEventListener("focus",update);window.clearInterval(timer)}},[]);
  const entry=date?verseForDate(date):null;
- const [liked,setLiked]=useState(false);
+ const [liked,setLiked]=useState(false),[pulse,setPulse]=useState(0);
+ const [user,setUser]=useState<User|null>(null),[engagement,setEngagement]=useState<Engagement|null>(null),[panel,setPanel]=useState<"share"|"comments"|null>(null),[actionBusy,setActionBusy]=useState(false),[discussionError,setDiscussionError]=useState(""),[comment,setComment]=useState("");
+ const requested=useRef(0),writeInProgress=useRef(false);
  const likeKey=date?"passdaily.daily-verse.like."+date:"";
  useEffect(()=>{if(!likeKey)return;try{setLiked(localStorage.getItem(likeKey)==="1")}catch{setLiked(false)}},[likeKey]);
- function toggleLike(){const next=!liked;setLiked(next);try{if(next)localStorage.setItem(likeKey,"1");else localStorage.removeItem(likeKey)}catch{/* reaction still works for the current session */}}
+ useEffect(()=>{try{return onIdTokenChanged(getFirebaseAuth(),u=>setUser(u?.emailVerified?u:null))}catch{return undefined}},[]);
+ useEffect(()=>{setEngagement(null);setDiscussionError("");setComment("");requested.current++},[date,user]);
+ const loadEngagement=useCallback(async(discussion:boolean,signal?:AbortSignal)=>{
+  if(!user||!date||writeInProgress.current)return;
+  const seq=++requested.current;
+  try{const data=await engagementRequest<Engagement>(user,discussion,undefined,signal);if(!signal?.aborted&&seq===requested.current&&data.date===date){setEngagement(old=>discussion?data:{...old,...data});setDiscussionError("")}}
+  catch(e){if(!signal?.aborted&&seq===requested.current)setDiscussionError(e instanceof Error?e.message:"Engagement is unavailable.")}
+ },[date,user]);
+ useEffect(()=>{if(!user||!date)return;const controller=new AbortController();const refresh=()=>{if(document.visibilityState==="visible")void loadEngagement(panel==="comments",controller.signal)};
+ refresh();const timer=window.setInterval(refresh,45000);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
+ return()=>{controller.abort();window.clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh)}},[user,date,panel,loadEngagement]);
+ const visibleLikes=engagement?.date===date?engagement.likes:undefined,visibleComments=engagement?.date===date?engagement.comments:undefined;
+ const activeLike=user&&engagement?engagement.liked:liked;
+ async function toggleLike(){
+  if(writeInProgress.current)return;
+  if(!user){const next=!liked;setLiked(next);if(next)setPulse(p=>p+1);try{if(next)localStorage.setItem(likeKey,"1");else localStorage.removeItem(likeKey)}catch{}return;}
+  if(!engagement){void loadEngagement(panel==="comments");return;}
+  const next=!engagement.liked;
+  writeInProgress.current=true;requested.current++;setActionBusy(true);setDiscussionError("");
+  try{const data=await engagementRequest<Engagement>(user,false,{date,action:"like",active:next});if(data.date===date){setEngagement(old=>({...old,...data}));if(next)setPulse(p=>p+1)}}
+  catch(e){setDiscussionError(e instanceof Error?e.message:"Unable to save reaction.")}
+  finally{writeInProgress.current=false;setActionBusy(false)}
+ }
+ async function commentAction(action:string,id?:string){
+  if(!user||writeInProgress.current)return;
+  writeInProgress.current=true;requested.current++;setActionBusy(true);setDiscussionError("");
+  try{await engagementRequest(user,false,{date,action,...(id?{id}:{}),...(action==="comment"?{body:comment.trim()}:{})});if(action==="comment")setComment("");}
+  catch(e){setDiscussionError(e instanceof Error?e.message:"Unable to save comment.");return;}
+  finally{writeInProgress.current=false;setActionBusy(false)}
+  void loadEngagement(true);
+ }
+ function submitComment(e:FormEvent){e.preventDefault();if(comment.trim())void commentAction("comment")}
  const key=date+":"+theme;
  useEffect(()=>{if(!date)return;let active=true;setCardError(false);setPrepared(null);buildCard(verseForDate(date),theme).then(blob=>{if(active)setPrepared({key:date+":"+theme,blob})}).catch(()=>{if(active)setCardError(true)});return()=>{active=false}},[date,theme]);
  const blob=prepared?.key===key?prepared.blob:null;
@@ -54,15 +102,24 @@ export default function DailyVerse(){
  return <><div className="daily-verse-grid"><div>
   <article className={"daily-verse-card verse-artwork"+(entry.verse.length>170?" verse-artwork-long":"")} style={{backgroundImage:"linear-gradient(180deg,"+top+" 0%,"+mid+" 44%,"+bottom+" 100%),url('"+imagePath(entry)+"')","--verse-accent":accent} as React.CSSProperties}>
    <div className="verse-artwork-text"><blockquote>{entry.verse}</blockquote><p className="verse-artwork-reference">{entry.ref} · KJV</p></div>
+   <div className="verse-artwork-actions" aria-label="Scripture card actions">
+    <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}><VerseIcon kind="like" filled={activeLike}/></span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>
+    <button type="button" className="verse-artwork-action" aria-label="Comments" title="Comments" aria-expanded={panel==="comments"} aria-controls="verse-comment-panel" onClick={()=>setPanel(p=>p==="comments"?null:"comments")}><VerseIcon kind="comment"/>{visibleComments!==undefined&&<span className="verse-action-count">{visibleComments}</span>}</button>
+    <button type="button" className="verse-artwork-action" aria-label="Share" title="Share" aria-expanded={panel==="share"} aria-controls="verse-share-panel" onClick={()=>setPanel(p=>p==="share"?null:"share")}><VerseIcon kind="share"/></button>
+   </div>
   </article>
-  <div className="verse-artwork-actions" aria-label="Scripture card actions">
-   <button type="button" className="verse-artwork-action" aria-pressed={liked} onClick={toggleLike}><span aria-hidden="true" className="verse-heart">{liked?"♥":"♡"}</span><span>{liked?"Liked":"Like"}</span></button>
-   <button type="button" className="verse-artwork-action" disabled={busy||!blob} onClick={()=>void share("card")}><span aria-hidden="true" className="verse-action-symbol">↗</span><span>Share</span></button>
-   <button type="button" className="verse-artwork-action" disabled={busy||!blob} onClick={()=>void share("download")}><span aria-hidden="true" className="verse-action-symbol">↓</span><span>Download</span></button>
-  </div>
-  <div className="verse-artwork-options"><div className="verse-theme-select"><span>Photo tone</span>{(["natural","warm","evening"] as const).map(t=><button type="button" key={t} className={"theme-swatch swatch-"+t} aria-label={t+" tone"} title={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}/>)}</div><div className="verse-artwork-text-actions"><button className="journey-inline" type="button" disabled={busy} onClick={()=>void share("text")}>Share Scripture</button><button className="journey-inline" type="button" onClick={()=>void copy()}>Copy</button></div></div>
+  {panel==="share"&&<div className="verse-interaction-panel" id="verse-share-panel"><div className="verse-panel-heading"><strong>Share Scripture</strong><button type="button" aria-label="Close share options" onClick={()=>setPanel(null)}>×</button></div><div className="verse-panel-buttons"><button className="button button-primary" type="button" disabled={busy||!blob} onClick={()=>void share("card")}>Share Image</button><button className="button button-light" type="button" disabled={busy||!blob} onClick={()=>void share("download")}>Save Image</button><button className="journey-inline" type="button" onClick={()=>void share("text")}>Share Text</button><button className="journey-inline" type="button" onClick={()=>void copy()}>Copy Verse</button></div></div>}
+  {panel==="comments"&&<div className="verse-interaction-panel" id="verse-comment-panel"><div className="verse-panel-heading"><strong>Comments {visibleComments!==undefined?"("+visibleComments+")":""}</strong><button type="button" aria-label="Close comments" onClick={()=>setPanel(null)}>×</button></div>
+   {!user?<p><Link href="/account/sign-in" className="journey-inline">Sign in</Link> with a verified account to join the conversation.</p>:<>
+    {engagement?.discussion?engagement.discussion.length?engagement.discussion.map((c,i)=><div className="verse-comment" key={c.id||i}><strong>{c.own?"You":"PASS Daily reader"}</strong><p>{c.body}</p>{engagement.moderator&&c.id&&<button type="button" className="journey-inline" disabled={actionBusy} onClick={()=>void commentAction("remove",c.id)}>Remove</button>}</div>):<p className="community-muted">Be the first to comment.</p>:<p className="community-muted">Loading comments…</p>}
+    {engagement?.own&&(engagement.own.status==="approved"||engagement.own.status==="pending")?<div className="verse-own-comment">{engagement.own.status==="pending"&&<p>Your comment is awaiting review: {engagement.own.body}</p>}<button type="button" disabled={actionBusy} className="journey-inline" onClick={()=>void commentAction("withdraw")}>Withdraw my comment</button></div>:<form onSubmit={submitComment}><label htmlFor="verse-comment-field">Leave a comment</label><textarea id="verse-comment-field" rows={2} maxLength={600} required value={comment} onChange={e=>setComment(e.target.value)} placeholder="Amen, or share a thought about today’s verse…" /><p className="community-muted">One comment per day, shared without your name. Brief encouragement may appear immediately; other comments are reviewed.</p><button className="button button-primary" type="submit" disabled={actionBusy||!comment.trim()||!engagement?.discussion}>Post Comment</button></form>}
+    {engagement?.moderator&&!!engagement.pending?.length&&<div className="verse-moderation"><strong>Awaiting Review</strong>{engagement.pending.map(c=><div className="verse-comment" key={c.id}><p>{c.body}</p><div className="verse-panel-buttons"><button type="button" disabled={actionBusy} className="button button-primary" onClick={()=>void commentAction("approve",c.id)}>Approve</button><button type="button" disabled={actionBusy} className="journey-inline" onClick={()=>void commentAction("reject",c.id)}>Reject</button></div></div>)}</div>}
+   </>}
+  </div>}
+  <div className="verse-artwork-options"><div className="verse-theme-select"><span>Photo tone</span>{(["natural","warm","evening"] as const).map(t=><button type="button" key={t} className={"theme-swatch swatch-"+t} aria-label={t+" tone"} title={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}/>)}</div></div>
+  {discussionError&&user&&<p className="verse-engagement-error" role="status">{discussionError}</p>}
   <p role="status" className="verse-share-status">{status||(!blob?(cardError?"Image preparation failed. Refresh to try again.":"Preparing your shareable Scripture card…"):"")}</p>
- </div><div className="verse-devotion"><p className="eyebrow">{entry.occasion?entry.occasion.toUpperCase():"TODAY’S REFLECTION"}</p><h2>{entry.occasion==="Christmas Day"?"The Gift of Our Saviour":"Plant the Word in Your Heart"}</h2><p>{entry.reflection}</p><h3>Prayer</h3><p>{entry.prayer}</p><Link className="button button-primary" href={"/bible?ref="+encodeURIComponent(entry.ref)}>Read in Context →</Link><Link className="journey-inline" href="/the-word">Explore Reading Journeys →</Link><p className="community-muted">King James Version · A curated Scripture for each day and special Christian occasions.</p></div></div>
+ </div><div className="verse-devotion"><p className="eyebrow">{entry.occasion?entry.occasion.toUpperCase():"TODAY’S REFLECTION"}</p><h2>{entry.occasion==="Christmas Day"?"The Gift of Our Saviour":"Plant the Word in Your Heart"}</h2><p>{entry.reflection}</p><h3>Prayer</h3><p>{entry.prayer}</p><Link className="button button-primary" href={"/bible?ref="+encodeURIComponent(entry.ref)}>Read in Context →</Link>{home?<Link className="journey-inline" href="/daily-verse">Open Daily Verse →</Link>:<Link className="journey-inline" href="/the-word">Explore Reading Journeys →</Link>}<p className="community-muted">King James Version · A curated Scripture for each day and special Christian occasions.</p></div></div>
  <style jsx global>{`
  .daily-verse-card.verse-artwork{display:flex;align-items:stretch;justify-content:flex-end;aspect-ratio:1;min-height:0;padding:7.4% 8.3%;border-radius:16px;background-size:cover;background-position:center;container-type:inline-size;color:#fffdf4;text-align:left;text-shadow:0 2px 9px #000d;overflow:hidden}
  .daily-verse-card.verse-artwork::before{display:none}
@@ -70,19 +127,38 @@ export default function DailyVerse(){
  .daily-verse-card.verse-artwork blockquote{font-family:Georgia,serif;font-size:clamp(.99rem,6.8cqi,2.4rem);line-height:1.31;font-weight:500;margin:0;overflow-wrap:break-word}
  .daily-verse-card.verse-artwork.verse-artwork-long blockquote{font-size:clamp(.86rem,5.5cqi,1.9rem)}
  .verse-artwork .verse-artwork-reference{font-size:clamp(.75rem,3.3cqi,1.15rem);font-weight:600;line-height:1.3;letter-spacing:.025em;color:var(--verse-accent);margin:0}
- .verse-artwork-actions{display:flex;align-items:stretch;margin-top:12px;border:1px solid #dbe5d8;border-radius:12px;background:#fff;overflow:hidden}
- .verse-artwork-action{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-right:1px solid #e6ece4;background:transparent;padding:13px 7px;font-family:inherit;font-size:.88rem;font-weight:600;color:#274d37;cursor:pointer}
- .verse-artwork-action:last-child{border-right:0}
- .verse-artwork-action:hover,.verse-artwork-action:focus-visible{background:#eff5ed}
- .verse-artwork-action:focus-visible{outline:2px solid #447653;outline-offset:-3px}
- .verse-artwork-action:disabled{opacity:.46;cursor:wait}
- .verse-artwork-action[aria-pressed=true]{color:#a63843;background:#fff5f5}
- .verse-heart,.verse-action-symbol{font-size:1.5rem;line-height:1}
+ .verse-artwork-actions{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:4px 8px;background:#10251d9c;border:1px solid #ffffff34;border-radius:100px;backdrop-filter:blur(7px);z-index:2}
+ .daily-verse-card.verse-artwork{padding-bottom:calc(7.4% + 48px)}
+ .verse-artwork-action{min-width:47px;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 8px;border:0;border-radius:20px;color:#fff;background:transparent;cursor:pointer;transition:background .18s,transform .18s}
+ .verse-artwork-action:hover,.verse-artwork-action:focus-visible,.verse-artwork-action[aria-expanded=true]{background:#ffffff24}
+ .verse-artwork-action:active{transform:scale(.9)}
+ .verse-artwork-action:focus-visible{outline:2px solid #fff;outline-offset:2px}
+ .verse-artwork-action:disabled{opacity:.65;cursor:wait}
+ .verse-artwork-action[aria-pressed=true]{color:#ff7788}
+ .verse-heart{display:flex;align-items:center;justify-content:center}
+ .verse-heart.liked{animation:verse-heart-pop .48s cubic-bezier(.22,1,.36,1) both}
+ @keyframes verse-heart-pop{0%{transform:scale(.7)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
+ @media(prefers-reduced-motion:reduce){.verse-heart.liked{animation:none}.verse-artwork-action{transition:none}}
+ .verse-action-count{font-size:.76rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+ .verse-interaction-panel{margin-top:10px;background:white;border:1px solid #dbe5d8;border-radius:13px;padding:16px;color:#244d32;animation:verse-panel-enter .18s ease-out;overflow-wrap:anywhere}
+ @keyframes verse-panel-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+ .verse-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+ .verse-panel-heading button{font-size:1.6rem;background:none;border:0;cursor:pointer;color:#244d32;line-height:1}
+ .verse-panel-buttons{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+ .verse-panel-buttons button.journey-inline,.verse-interaction-panel button.journey-inline{background:none;border:0;cursor:pointer}
+ .verse-interaction-panel .button-light{margin:0}
+ .verse-interaction-panel form{display:grid;gap:8px}
+ .verse-interaction-panel textarea{font:inherit;border:1px solid #d6dfd4;border-radius:8px;padding:9px;width:100%;resize:vertical}
+ .verse-interaction-panel p{margin:5px 0;font-size:.88rem}
+ .verse-comment{border-top:1px solid #e3eae0;padding:12px 0}
+ .verse-comment strong{font-size:.8rem}
+ .verse-own-comment,.verse-moderation{border-top:1px solid #dbe5d8;padding-top:10px;margin-top:10px}
+ .verse-engagement-error{font-size:.84rem;color:#91454c}
  .verse-artwork-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px}
  .verse-artwork-options .verse-theme-select{margin:0;font-size:.84rem;gap:9px}
  .verse-artwork-options .theme-swatch{width:27px;height:27px}
  .verse-artwork-text-actions{display:flex;gap:12px;align-items:center}
  .verse-artwork-text-actions button{background:transparent;border:0;padding:4px 0;cursor:pointer}
- @media(max-width:400px){.daily-verse-card.verse-artwork{aspect-ratio:1;min-height:0;padding:7.4% 8.3%}.verse-artwork-action{gap:6px;padding:12px 5px;font-size:.8rem}.verse-artwork .verse-artwork-text{gap:8px}}
+ @media(max-width:400px){.daily-verse-card.verse-artwork{aspect-ratio:1;min-height:0;padding:6% 7% calc(5% + 43px)}.verse-artwork-action{min-height:36px;min-width:40px;padding:4px 7px}.verse-artwork-action svg{width:20px;height:20px}.verse-artwork-actions{bottom:7px;padding:3px 5px}.verse-artwork .verse-artwork-text{gap:8px}}
  `}</style></>;
 }

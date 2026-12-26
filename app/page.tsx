@@ -3,6 +3,7 @@ export const metadata = publicMetadata("/", "PASS Daily | Free Bible Reading Pla
 
 import SiteHeader from "./components/site-header";
 import BrandFooter from "./components/brand-footer";
+import DailyVerse from "./daily-verse/daily-verse";
 const pathways = [
   { number: "01", title: "Reading Plans", text: "Follow a Bible reading or prayer plan individually or with a group.", href: "/the-word", label: "Explore Reading Plans" },
   { number: "02", title: "Messages", text: "Discover carefully curated teachings by topic and minister, connected to Scripture.", href: "#messages", label: "Explore Messages" },
@@ -26,6 +27,8 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="daily-verse-shell" id="daily-verse"><h2 style={{fontSize:"clamp(1.85rem,4vw,2.65rem)",color:"#244d32",margin:"0 0 20px"}}>Today’s Verse</h2><DailyVerse home/></section>
+
       <section className="section intro-section" id="our-purpose">
         <div><p className="eyebrow">MORE THAN A READING PLAN</p><h2>Let the Word Take Root<br />in Everyday Life.</h2></div>
         <p className="section-lead">PASS Daily helps make spiritual growth intentional and practical. We move beyond reading alone — making space to understand what Scripture reveals, respond in prayer, practise what we learn, and grow together.</p>
@@ -40,8 +43,6 @@ export default function Home() {
           <article><span className="step">04 / PRAY</span><h3>Respond to God</h3><p>Turn what you have learned into a simple, honest prayer.</p><b>Grow through fellowship with God.</b></article>
         </div>
       </section>
-
-      <section className="daily-verse-banner"><div><p className="eyebrow">DAILY SCRIPTURE</p><h2>Plant a Spiritual Seed Today.</h2><p>Take a moment to reflect, pray and share a verse with someone.</p></div><a className="button button-primary" href="/daily-verse">Read Today’s Verse →</a></section>
       <section className="pass-daily-welcome"><div><p className="eyebrow">A WORD OF ENCOURAGEMENT</p><h2>Keep Planting. Keep Growing.</h2><p>Small, faithful steps in God’s Word can shape a life rooted in Him. You do not have to rush; simply keep coming back to the Word.</p></div></section>
 
       <section className="visual-story"><div className="visual-story-image" style={{backgroundImage:"url('https://images.unsplash.com/photo-1775204653609-61995122d8d2?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><span>GROW, ONE DAY AT A TIME</span></div><div className="visual-story-copy"><p className="eyebrow">A LIVING FAITH</p><h2>Let Faith Take Shape in Everyday Life.</h2><p>From quiet moments in Scripture to meaningful fellowship with others, every step is part of a growing relationship with God.</p></div><div className="visual-story-image visual-story-community" style={{backgroundImage:"url('https://images.unsplash.com/photo-1729089049653-24312fdca908?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><span>GROW TOGETHER</span></div></section>
