@@ -123,7 +123,7 @@ async function emailReminders(req:NextRequest){
     }
     limited=!reachedEnd&&(limited||checked>=1000||Date.now()-started>=42000);
     let cursorSaved=true;
-    try{await cursorRef.set({path:reachedEnd?"":cursor?.ref.path||resumePath,updatedAt:FieldValue.serverTimestamp()});}
+    try{await cursorRef.set({path:reachedEnd?"":cursor?.ref.path||resumePath,updatedAt:FieldValue.serverTimestamp(),lastRun:{checked,attempted,accepted:sent,failed,limited,completedAt:FieldValue.serverTimestamp()}});}
     catch{cursorSaved=false;}
     const summary={status:"complete",checked,attempted,sent,failed,limited,cursorSaved};
     console.info("PASS Daily reminder run",JSON.stringify({...summary,accepted:sent}));
