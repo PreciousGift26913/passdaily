@@ -32,7 +32,118 @@ export const dailyVerses = [
 ["Jude 1:24","Now unto him that is able to keep you from falling, and to present you faultless before the presence of his glory with exceeding joy,","Depend upon God’s preserving grace as you pursue faithful living.","Lord, keep me close to you and steadfast in faith."]
 ] as const;
 
-export type VerseEntry = {ref:string;verse:string;reflection:string;prayer:string;image:string;occasion?:string};
+export type VerseEntry = {ref:string;verse:string;reflection:string;prayer:string;image:string;occasion?:string;promise?:string};
+// Ordinary-day promises, with reflections that respect each passage's context.
+const promiseVerses:VerseEntry[]=[
+  {
+    "ref": "Isaiah 41:10",
+    "verse": "Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.",
+    "reflection": "God gave this assurance to his people in their fear. Remember his faithfulness, and depend on his presence and strength through the responsibilities of today.",
+    "prayer": "Father, strengthen me to walk faithfully, trusting your presence even when I am afraid.",
+    "image": "promise-presence",
+    "promise": "God’s Presence"
+  },
+  {
+    "ref": "James 1:5",
+    "verse": "If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.",
+    "reflection": "When trials leave you uncertain, ask God for wisdom rather than rushing ahead. In faith, seek counsel that accords with his Word.",
+    "prayer": "Father, give me wisdom to discern and do what is right in your sight.",
+    "image": "promise-wisdom",
+    "promise": "Wisdom"
+  },
+  {
+    "ref": "John 14:27",
+    "verse": "Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid.",
+    "reflection": "Jesus offers a peace that does not depend on an absence of trouble. Let his words steady your heart when circumstances feel unsettled.",
+    "prayer": "Lord Jesus, let your peace govern my thoughts and responses today.",
+    "image": "promise-peace",
+    "promise": "Peace"
+  },
+  {
+    "ref": "1 John 5:14",
+    "verse": "And this is the confidence that we have in him, that, if we ask any thing according to his will, he heareth us:",
+    "reflection": "God invites us to pray confidently according to his will. Bring your concerns to him with trust, and remain open to his wisdom rather than insisting on your own timing.",
+    "prayer": "Father, teach me to pray in agreement with your will and to trust that you hear me.",
+    "image": "promise-prayer",
+    "promise": "Confidence in Prayer"
+  },
+  {
+    "ref": "Philippians 4:19",
+    "verse": "But my God shall supply all your need according to his riches in glory by Christ Jesus.",
+    "reflection": "Paul's assurance follows the Philippians' generous partnership in the gospel. Trust God with your needs, practise generosity and learn contentment in Christ.",
+    "prayer": "Father, help me trust your provision and steward faithfully what you give.",
+    "image": "promise-provision",
+    "promise": "Provision"
+  },
+  {
+    "ref": "Hebrews 10:23",
+    "verse": "Let us hold fast the profession of our faith without wavering; (for he is faithful that promised;)",
+    "reflection": "The reason to persevere is not the strength of our resolve, but the faithfulness of God. Hold firmly to the hope you confess in Christ.",
+    "prayer": "Lord, strengthen my faith and help me persevere because you are faithful.",
+    "image": "promise-faithfulness",
+    "promise": "Faithfulness"
+  },
+  {
+    "ref": "Matthew 18:20",
+    "verse": "For where two or three are gathered together in my name, there am I in the midst of them.",
+    "reflection": "In the context of life together as disciples, Jesus assures his followers of his presence. Gather with others in his name, pursuing reconciliation, agreement and prayer.",
+    "prayer": "Lord Jesus, unite us in your name and help us honour your presence in our fellowship.",
+    "image": "promise-fellowship",
+    "promise": "Fellowship with Christ"
+  },
+  {
+    "ref": "Romans 15:13",
+    "verse": "Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost.",
+    "reflection": "Paul prays for believers to overflow with hope as they trust God. Hope is a gift of the Holy Spirit, not a denial of present difficulties.",
+    "prayer": "God of hope, fill me with joy and peace as I believe your Word.",
+    "image": "promise-hope",
+    "promise": "Hope"
+  },
+  {
+    "ref": "Psalm 46:1",
+    "verse": "God is our refuge and strength, a very present help in trouble.",
+    "reflection": "Trouble is not evidence that God has abandoned you. Turn to him as your refuge, asking for courage, wisdom and faithful support.",
+    "prayer": "Lord, be my refuge and strengthen me to face today's challenges.",
+    "image": "promise-refuge",
+    "promise": "Refuge and Strength"
+  },
+  {
+    "ref": "1 John 1:9",
+    "verse": "If we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all unrighteousness.",
+    "reflection": "The promise of forgiveness calls us to honesty before God. Confess what is wrong, turn away from it and receive his cleansing with gratitude.",
+    "prayer": "Father, forgive my sins and give me a heart that walks in the light.",
+    "image": "promise-mercy",
+    "promise": "Forgiveness"
+  },
+  {
+    "ref": "Psalm 32:8",
+    "verse": "I will instruct thee and teach thee in the way which thou shalt go: I will guide thee with mine eye.",
+    "reflection": "Receive God's instruction with a willing heart. Seek his direction in Scripture and be ready to change course when obedience requires it.",
+    "prayer": "Lord, teach me your ways and guide me in truth today.",
+    "image": "promise-guidance",
+    "promise": "Guidance"
+  },
+  {
+    "ref": "Matthew 11:28",
+    "verse": "Come unto me, all ye that labour and are heavy laden, and I will give you rest.",
+    "reflection": "Jesus invites the weary to come to him. Bring your burdens into his care and learn the way of his gentle and humble heart.",
+    "prayer": "Lord Jesus, help me come to you honestly and find rest in your care.",
+    "image": "promise-rest",
+    "promise": "Rest"
+  }
+];
+const originalEntries:VerseEntry[]=dailyVerses.map(([ref,verse,reflection,prayer],i)=>({ref,verse,reflection,prayer,image:String(i+1).padStart(2,"0")}));
+const ordinaryRotation:VerseEntry[]=[];
+let originalIndex=0;
+for(const [index,promise] of promiseVerses.entries()){
+ ordinaryRotation.push(promise);
+ const count=Math.floor((index+1)*originalEntries.length/promiseVerses.length)-Math.floor(index*originalEntries.length/promiseVerses.length);
+ for(let n=0;n<count&&originalIndex<originalEntries.length;n++)ordinaryRotation.push(originalEntries[originalIndex++]);
+}
+ordinaryRotation.push(...originalEntries.slice(originalIndex));
+// Preserve the previously displayed calendar, including social drafts already created today.
+const promisesBegin=Date.parse("2026-12-27T00:00:00Z")/86400000;
+
 const seasonal:Record<string,VerseEntry>={
  christmas:{ref:"Isaiah 9:6",verse:"For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.",reflection:"Christmas invites us to rejoice in the gift of Jesus Christ. In the humility of his coming, we see God's gracious love; in the titles of the promised Son, we see the hope, wisdom and peace of his reign.",prayer:"Father, thank you for the gift of your Son. May the peace of Christ fill our hearts and homes, and may we share his love with others today.",image:"christmas",occasion:"Christmas Day"},
  goodFriday:{ref:"Isaiah 53:5",verse:"But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.",reflection:"At the cross, Jesus bears the weight of our sin. Reflect on his costly love and respond with gratitude, repentance and faith.",prayer:"Lord Jesus, thank you for your sacrifice. Teach me to live in the grace and mercy you have shown.",image:"good-friday",occasion:"Good Friday"},
@@ -58,5 +169,6 @@ export function verseForDate(date:string):VerseEntry{
   if(date===iso(easter))return seasonal.easter;
   if(date===iso(pentecost))return seasonal.pentecost;
  }
- const [ref,verse,reflection,prayer]=dailyVerses[i];return {ref,verse,reflection,prayer,image:String(i+1).padStart(2,"0")};
+ if(Number.isFinite(day)&&day>=promisesBegin)return ordinaryRotation[(day-promisesBegin)%ordinaryRotation.length];
+ return originalEntries[i];
 }

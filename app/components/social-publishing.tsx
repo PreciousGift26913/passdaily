@@ -29,7 +29,7 @@ export default function SocialPublishing({user}:{user:User}){
  const fb=channels.filter(c=>c.service==="facebook"&&/page/i.test(c.descriptor));
  const label=(c:Channel)=>[c.displayName||c.name,c.name!==c.displayName?c.name:"",c.organization,c.externalLink||"",c.isDisconnected?"Disconnected":c.isLocked?"Locked":c.isQueuePaused?"Queue paused":"Connected"].filter(Boolean).join(" · ");
  const valid=ig.some(c=>c.id===selection.instagramId&&eligible(c))&&fb.some(c=>c.id===selection.facebookId&&eligible(c));
- return <section className="director-panel"><h2>Daily Verse Social Publishing</h2><p>Connect the official PASS Daily accounts through Buffer. Confirm the correct destination accounts before preparing artwork and publishing.</p>
+ return <section className="director-panel social-publishing-panel"><h2>Daily Verse Social Publishing</h2><p>Connect the official PASS Daily accounts through Buffer. Confirm the correct destination accounts before preparing artwork and publishing.</p>
  <p><strong>{status?status.configured?"API key configured":"API key not configured":busy?"Checking configuration…":"Configuration unavailable"}</strong></p>
  {status?.selection&&<p>Destination accounts saved. Check the connections again to review or change them.</p>}
  <button className="button button-light" type="button" disabled={busy||!status?.configured} onClick={()=>void request(true)}>Check Buffer Connections</button>

@@ -9,7 +9,7 @@ export function socialDate(now=new Date()){
 }
 export function socialCaption(date:string){
   const e=verseForDate(date);
-  return e.verse+"\n— "+e.ref+" (KJV)\n\n"+e.reflection+"\n\nRead, reflect and pray with PASS Daily.\nhttps://www.passdaily.org/daily-verse\n\n#PASSDaily #VerseOfTheDay #BibleVerse #PlantASpiritualSeed";
+  return e.verse+"\n— "+e.ref+" (KJV)\n\n"+e.reflection+"\n\nRead, reflect and pray with PASS Daily.\nhttps://www.passdaily.org/daily-verse\n\n#PASSDaily #VerseOfTheDay #BibleVerse #PlantASpiritualSeed"+(e.promise?" #BiblePromises":"");
 }
 export async function socialCard(date:string):Promise<Buffer>{
   const e=verseForDate(date);
