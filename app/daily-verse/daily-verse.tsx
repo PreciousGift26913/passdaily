@@ -45,7 +45,7 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  useEffect(()=>{setDate(dateNow());const update=()=>setDate(dateNow());window.addEventListener("focus",update);const timer=window.setInterval(update,60000);return()=>{window.removeEventListener("focus",update);window.clearInterval(timer)}},[]);
  const entry=date?verseForDate(date):null;
  const [liked,setLiked]=useState(false),[pulse,setPulse]=useState(0),[burst,setBurst]=useState(false);
- useEffect(()=>{if(!pulse)return;const timer=window.setTimeout(()=>setBurst(false),1000);return()=>window.clearTimeout(timer)},[pulse]);
+ useEffect(()=>{if(!pulse)return;const timer=window.setTimeout(()=>setBurst(false),2100);return()=>window.clearTimeout(timer)},[pulse]);
  useEffect(()=>{setBurst(false)},[date]);
  const [user,setUser]=useState<User|null>(null),[engagement,setEngagement]=useState<Engagement|null>(null),[panel,setPanel]=useState<"share"|"comments"|null>(null),[actionBusy,setActionBusy]=useState(false),[discussionError,setDiscussionError]=useState(""),[comment,setComment]=useState("");
  const requested=useRef(0),writeInProgress=useRef(false);
@@ -139,16 +139,16 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  .verse-artwork-action[aria-pressed=true]{color:#ff7788}
  .verse-heart{position:relative;display:flex;align-items:center;justify-content:center}
  .verse-heart-burst{position:absolute;inset:0;pointer-events:none;z-index:3}
- .verse-heart-burst span{position:absolute;top:50%;left:50%;font:700 var(--size,15px)/1 system-ui,sans-serif;color:var(--heart-color,#ff7788);text-shadow:0 1px 4px #0006;opacity:0;animation:verse-heart-float .78s cubic-bezier(.2,.75,.32,1) var(--delay,0ms) both}
+ .verse-heart-burst span{position:absolute;top:50%;left:50%;font:700 var(--size,15px)/1 system-ui,sans-serif;color:var(--heart-color,#ff7788);text-shadow:0 1px 4px #0006;opacity:0;animation:verse-heart-float 1.65s cubic-bezier(.25,.45,.35,1) var(--delay,0ms) both}
  .verse-heart-burst span:nth-child(1){--x:-33px;--y:-39px;--tilt:-25deg;--size:18px;--heart-color:#ff8496}
- .verse-heart-burst span:nth-child(2){--x:-23px;--y:-59px;--tilt:18deg;--size:12px;--heart-color:#ffd1b6;--delay:35ms}
+ .verse-heart-burst span:nth-child(2){--x:-23px;--y:-59px;--tilt:18deg;--size:12px;--heart-color:#ffd1b6;--delay:115ms}
  .verse-heart-burst span:nth-child(3){--x:-8px;--y:-47px;--tilt:-12deg;--size:21px;--heart-color:#ef4e75;--delay:65ms}
- .verse-heart-burst span:nth-child(4){--x:9px;--y:-70px;--tilt:15deg;--size:14px;--heart-color:#ffb6c8;--delay:15ms}
- .verse-heart-burst span:nth-child(5){--x:28px;--y:-49px;--tilt:26deg;--size:19px;--heart-color:#ff7189;--delay:45ms}
- .verse-heart-burst span:nth-child(6){--x:41px;--y:-27px;--tilt:34deg;--size:12px;--heart-color:#ffd1b6;--delay:90ms}
- .verse-heart-burst span:nth-child(7){--x:-44px;--y:-17px;--tilt:-34deg;--size:11px;--heart-color:#ffb6c8;--delay:80ms}
- .verse-heart-burst span:nth-child(8){--x:3px;--y:-35px;--tilt:8deg;--size:11px;--heart-color:#fff0dc;--delay:110ms}
- @keyframes verse-heart-float{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}18%{opacity:1}58%{opacity:1;transform:translate(calc(-50% + var(--x) * .82),calc(-50% + var(--y) * .82)) rotate(var(--tilt)) scale(1.05)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--tilt)) scale(.65)}}
+ .verse-heart-burst span:nth-child(4){--x:9px;--y:-70px;--tilt:15deg;--size:14px;--heart-color:#ffb6c8;--delay:30ms}
+ .verse-heart-burst span:nth-child(5){--x:28px;--y:-49px;--tilt:26deg;--size:19px;--heart-color:#ff7189;--delay:85ms}
+ .verse-heart-burst span:nth-child(6){--x:41px;--y:-27px;--tilt:34deg;--size:12px;--heart-color:#ffd1b6;--delay:165ms}
+ .verse-heart-burst span:nth-child(7){--x:-44px;--y:-17px;--tilt:-34deg;--size:11px;--heart-color:#ffb6c8;--delay:145ms}
+ .verse-heart-burst span:nth-child(8){--x:3px;--y:-35px;--tilt:8deg;--size:11px;--heart-color:#fff0dc;--delay:200ms}
+ @keyframes verse-heart-float{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}13%{opacity:1}64%{opacity:1;transform:translate(calc(-50% + var(--x) * .72),calc(-50% + var(--y) * .72)) rotate(var(--tilt)) scale(1.05)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--tilt)) scale(.65)}}
  .verse-heart.liked>svg{animation:verse-heart-pop .48s cubic-bezier(.22,1,.36,1) both}
  @keyframes verse-heart-pop{0%{transform:scale(.7)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
  @media(prefers-reduced-motion:reduce){.verse-heart.liked>svg{animation:none}.verse-heart-burst{display:none}.verse-artwork-action{transition:none}}
