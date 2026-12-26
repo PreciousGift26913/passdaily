@@ -784,7 +784,17 @@ footer.pass-brand-footer small{color:#49634c!important}
 .hero-new-year .hero-copy{max-width:850px;width:100%;z-index:1}
 .hero-new-year .eyebrow{color:#f4dc9f;letter-spacing:.22em}
 .hero-new-year h1.new-year-greeting{font-family:'Playfair Display',Georgia,serif;font-size:clamp(42px,6.5vw,80px);line-height:1.02;letter-spacing:-.035em;margin:0 0 22px;color:#fff5d6;text-shadow:0 0 24px #bd882b85,0 2px 7px #000}
-.hero-new-year .new-year-greeting span{display:block;font-size:clamp(102px,17vw,206px);font-weight:700;letter-spacing:.035em;line-height:1.02;color:#ffd575;background:linear-gradient(180deg,#fff9ca 8%,#f7d07b 42%,#e8a43f 72%,#fff0a8 96%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 20px #fbc05060);text-shadow:none}
+/* Sculpted metallic typography: the real text is the face; a duplicate
+   decorative layer creates the bevel and extruded edge, without new media. */
+.hero-new-year .new-year-greeting .new-year-gold{display:block;position:relative;isolation:isolate;width:max-content;max-width:100%;margin-inline:auto;font-family:'Playfair Display',Georgia,serif;font-weight:700;line-height:1.05;overflow:visible;color:#f3c66f;text-shadow:none}
+.hero-new-year .new-year-gold-label{font-size:clamp(37px,5.6vw,74px);letter-spacing:-.035em;--bevel-size:1px;--gold-depth:4px}
+.hero-new-year .new-year-gold-year{font-size:clamp(102px,17vw,206px);letter-spacing:.035em;line-height:1.04;--bevel-size:2px;--gold-depth:8px;margin-top:15px!important}
+.hero-new-year .new-year-gold-face{display:block;position:relative;z-index:1;font:inherit;letter-spacing:inherit;line-height:inherit;color:#f5cc70;background:linear-gradient(173deg,#fffef4 1%,#fff2b7 16%,#d49a35 32%,#fff0a0 42%,#fff9ce 45%,#b97121 51%,#e3a746 66%,#ffdf86 81%,#a86119 96%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:.35px #ffe9a3;filter:drop-shadow(0 -1px 0 #fff0ad) drop-shadow(0 1px 0 #ad651b)}
+.hero-new-year .new-year-gold::before{content:attr(data-gold);position:absolute;inset:0;z-index:-1;font:inherit;letter-spacing:inherit;line-height:inherit;color:#b97521;-webkit-text-stroke:var(--bevel-size) #a8631d;text-shadow:0 -1px 0 #ffedaa,1px 1px 0 #a96a22,1px 2px 0 #8d541b,2px 3px 0 #7e4814,2px 4px 0 #66390e,3px 5px 0 #5a2e09,3px 6px 0 #4c2708,3px var(--gold-depth) 1px #341b07,5px calc(var(--gold-depth) + 5px) 8px #000d,0 0 23px #ebaa4266;pointer-events:none}
+.hero-new-year .new-year-gold-year::after,.hero-new-year .new-year-gold-spark{content:"";position:absolute;z-index:2;width:clamp(14px,2.2vw,31px);height:clamp(14px,2.2vw,31px);pointer-events:none;background:radial-gradient(ellipse 9% 48% at 50% 50%,#fff 0%,#fff2b2 35%,transparent 100%),radial-gradient(ellipse 48% 9% at 50% 50%,#fff 0%,#fff2b2 35%,transparent 100%),radial-gradient(circle,#fff9d2 0%,#f9d77880 13%,transparent 48%);filter:drop-shadow(0 0 5px #ffde7b);transform:rotate(15deg)}
+.hero-new-year .new-year-gold-year::after{left:12%;top:9%}
+.hero-new-year .new-year-gold-spark{right:5%;top:21%;transform:rotate(-16deg) scale(.76)}
+
 .hero-new-year .new-year-blessing{color:#fff5d6;font-size:clamp(17px,2.1vw,25px);line-height:1.5;max-width:580px;margin:0 auto 12px;font-family:'Playfair Display',Georgia,serif}
 .hero-new-year .hero-intro{color:#e6efed;margin:0 auto;max-width:600px}
 .hero-new-year .hero-actions,.hero-new-year .hero-welcome{justify-content:center}
@@ -795,7 +805,7 @@ footer.pass-brand-footer small{color:#49634c!important}
 .new-year-motion-toggle:focus-visible{outline:3px solid #f5d778;outline-offset:3px}
 main:has(.hero-new-year) .home-site-header:not(.is-scrolled) nav,main:has(.hero-new-year) .home-site-header:not(.is-scrolled) .nav-cta,main:has(.hero-new-year) .home-site-header:not(.is-scrolled) .nav-reading-progress{color:#fff;text-shadow:0 1px 6px #000}
 main:has(.hero-new-year) .home-site-header:not(.is-scrolled) .nav-cta{border-color:#d6e1db}
-@media(max-width:620px){.hero.hero-new-year{padding:160px 6vw 92px;min-height:760px}.hero-new-year h1.new-year-greeting{font-size:clamp(35px,9vw,52px)}.hero-new-year .new-year-greeting span{font-size:clamp(90px,22vw,138px)}.hero-new-year .hero-actions{align-items:center;flex-direction:row;flex-wrap:wrap;gap:14px 20px}.hero-new-year .hero-intro{font-size:14px}.new-year-motion-toggle{right:12px;bottom:15px}}
+@media(max-width:620px){.hero.hero-new-year{padding:160px 6vw 92px;min-height:760px}.hero-new-year h1.new-year-greeting{font-size:clamp(35px,9vw,52px)}.hero-new-year .new-year-gold-label{font-size:clamp(30px,8vw,49px)}.hero-new-year .new-year-gold-year{font-size:clamp(90px,22vw,138px);--bevel-size:1.2px;--gold-depth:5px;margin-top:10px!important}.hero-new-year .hero-actions{align-items:center;flex-direction:row;flex-wrap:wrap;gap:14px 20px}.hero-new-year .hero-intro{font-size:14px}.new-year-motion-toggle{right:12px;bottom:15px}}
 @media(prefers-reduced-motion:reduce){.hero-new-year .new-year-video{display:none}.hero-new-year .new-year-motion-toggle{display:none}}
 
 .verse-artwork .verse-seasonal-greeting{position:absolute;top:5%;left:6%;right:6%;margin:0;text-align:center;font:600 clamp(16px,5cqi,28px)/1.2 Georgia,serif;color:#fff3cb;background:#040c19b3;padding:8px 12px;border-radius:7px;text-shadow:0 1px 5px #000}

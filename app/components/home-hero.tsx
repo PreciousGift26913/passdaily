@@ -63,7 +63,7 @@ export default function HomeHero(){
   </>}
   <div className="hero-copy">
    <p className="eyebrow">PLANT A SPIRITUAL SEED DAILY</p>
-   {celebrate?<><h1 className="new-year-greeting">Happy New Year <span>2027</span></h1><p className="new-year-blessing">A new year to grow in grace, walk in faith and stay rooted in God's Word.</p></>:<h1>Rooted in the Word.<br/><em>Growing</em> Every Day.</h1>}
+   {celebrate?<><h1 className="new-year-greeting"><span className="new-year-gold-label new-year-gold" data-gold="Happy New Year"><span className="new-year-gold-face">Happy New Year</span></span> <span className="new-year-gold-year new-year-gold" data-gold="2027"><span className="new-year-gold-face">2027</span><i className="new-year-gold-spark" aria-hidden="true"/></span></h1><p className="new-year-blessing">A new year to grow in grace, walk in faith and stay rooted in God's Word.</p></>:<h1>Rooted in the Word.<br/><em>Growing</em> Every Day.</h1>}
    <p className="hero-intro">Read the Bible, follow free reading and prayer plans, and grow through Christian discipleship — one day at a time.</p>
    <div className="hero-actions"><a className="button button-primary" href="/the-word#journeys">Explore Reading Plans <span aria-hidden="true">→</span></a><a className="text-link" href="/bible">Open the Bible</a><a className="text-link" href="/account/sign-in">Sign In</a></div>
    <div className="hero-welcome"><p className="hero-note">Come as you are. There is room to grow.</p></div>
