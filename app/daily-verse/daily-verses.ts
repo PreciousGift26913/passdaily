@@ -31,8 +31,32 @@ export const dailyVerses = [
 ["Lamentations 3:23","They are new every morning: great is thy faithfulness.","God’s faithfulness gives hope even in seasons of lament.","Father, thank you for your mercies and enduring faithfulness."],
 ["Jude 1:24","Now unto him that is able to keep you from falling, and to present you faultless before the presence of his glory with exceeding joy,","Depend upon God’s preserving grace as you pursue faithful living.","Lord, keep me close to you and steadfast in faith."]
 ] as const;
-export function verseForDate(date:string){
+
+export type VerseEntry = {ref:string;verse:string;reflection:string;prayer:string;image:string;occasion?:string};
+const seasonal:Record<string,VerseEntry>={
+ christmas:{ref:"Isaiah 9:6",verse:"For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.",reflection:"Christmas invites us to rejoice in the gift of Jesus Christ. In the humility of his coming, we see God's gracious love; in the titles of the promised Son, we see the hope, wisdom and peace of his reign.",prayer:"Father, thank you for the gift of your Son. May the peace of Christ fill our hearts and homes, and may we share his love with others today.",image:"christmas",occasion:"Christmas Day"},
+ goodFriday:{ref:"Isaiah 53:5",verse:"But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.",reflection:"At the cross, Jesus bears the weight of our sin. Reflect on his costly love and respond with gratitude, repentance and faith.",prayer:"Lord Jesus, thank you for your sacrifice. Teach me to live in the grace and mercy you have shown.",image:"good-friday",occasion:"Good Friday"},
+ easter:{ref:"Matthew 28:6",verse:"He is not here: for he is risen, as he said. Come, see the place where the Lord lay.",reflection:"The resurrection of Jesus is the foundation of Christian hope. Death does not have the final word; Christ is risen.",prayer:"Risen Lord, awaken in me a living hope and the courage to follow you faithfully.",image:"easter",occasion:"Resurrection Sunday"},
+ newYear:{ref:"Isaiah 43:19",verse:"Behold, I will do a new thing; now it shall spring forth; shall ye not know it? I will even make a way in the wilderness, and rivers in the desert.",reflection:"As a new year begins, remember God's faithfulness and renewed hope. Entrust your plans to him and take the next faithful step.",prayer:"Father, guide this new year. Help me keep your Word, seek your wisdom and serve you with faithfulness.",image:"new-year",occasion:"New Year's Day"},
+ pentecost:{ref:"Acts 2:4",verse:"And they were all filled with the Holy Ghost, and began to speak with other tongues, as the Spirit gave them utterance.",reflection:"Pentecost reminds us of the gift of the Holy Spirit and the power he gives for witness. Seek to live and serve in dependence upon him.",prayer:"Holy Spirit, fill us with love, courage and wisdom to bear witness to Jesus.",image:"pentecost",occasion:"Pentecost Sunday"},
+};
+const iso=(d:Date)=>d.toISOString().slice(0,10);
+function easterSunday(year:number){
+ // Gregorian computus: Western Christian calendar.
+ const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),month=Math.floor((h+l-7*m+114)/31),day=(h+l-7*m+114)%31+1;
+ return new Date(Date.UTC(year,month-1,day));
+}
+export function verseForDate(date:string):VerseEntry{
  const day=Math.floor(Date.parse(date+"T00:00:00Z")/86400000);
- const i=((day%dailyVerses.length)+dailyVerses.length)%dailyVerses.length;
- return dailyVerses[i];
+ const i=Number.isFinite(day)?((day%dailyVerses.length)+dailyVerses.length)%dailyVerses.length:0;
+ if(date.slice(5)==="12-25")return seasonal.christmas;
+ if(date.slice(5)==="01-01")return seasonal.newYear;
+ const year=Number(date.slice(0,4));
+ if(Number.isInteger(year)&&year>=1900&&year<=2200){
+  const easter=easterSunday(year),friday=new Date(easter.getTime()-2*86400000),pentecost=new Date(easter.getTime()+49*86400000);
+  if(date===iso(friday))return seasonal.goodFriday;
+  if(date===iso(easter))return seasonal.easter;
+  if(date===iso(pentecost))return seasonal.pentecost;
+ }
+ const [ref,verse,reflection,prayer]=dailyVerses[i];return {ref,verse,reflection,prayer,image:String(i+1).padStart(2,"0")};
 }

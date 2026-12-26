@@ -738,3 +738,28 @@ footer.pass-brand-footer small{color:#49634c!important}
 .push-settings{margin-top:20px;border:1px solid #dbe8d6;padding:16px;border-radius:12px;background:#f6faf4;}
 .push-settings h3,.push-settings p{margin:0 0 10px;}
 @media(max-width:800px){.daily-verse-grid,.install-layout,.lexicon-layout{grid-template-columns:minmax(0,1fr);gap:16px;}.daily-verse-shell{padding:25px 14px 44px;}.daily-verse-card blockquote{font-size:clamp(1.12rem,4vw,1.65rem);}.daily-verse-card{min-height:340px;aspect-ratio:auto;}.daily-verse-banner{margin:18px 12px;}.verse-devotion,.lexicon-search-panel,.lexicon-definition,.install-preview,.install-instructions{padding:18px;}}
+
+/* Photographic Daily Verse cards — seasonal visual artwork, transparent brand mark. */
+.daily-verse-card.photo-verse-card{background-color:#203c32;background-size:cover;background-position:center;aspect-ratio:1;min-height:0;display:grid;grid-template-rows:24% 64% 12%;gap:0;padding:5% 7%;color:#fffdf4;container-type:inline-size;text-shadow:0 2px 9px #000b;isolation:isolate;}
+.photo-verse-card::before{inset:3%;border:1px solid #fff5;opacity:.7;}
+.photo-verse-card .verse-card-brand{align-self:start;display:grid;justify-items:center;gap:9px;color:var(--verse-accent);font-size:clamp(.58rem,2.5cqi,.88rem);text-shadow:0 2px 7px #000;}
+.photo-verse-card .verse-card-brand img{width:40cqi;max-width:230px;height:auto;background:transparent;border-radius:0;padding:0;filter:drop-shadow(0 0 5px #fff0c3b0);}
+.photo-verse-message{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;align-self:stretch;}
+.photo-verse-card blockquote{font-size:clamp(.96rem,5cqi,2.15rem);line-height:1.31;font-family:Georgia,serif;font-weight:600;margin:auto 0 0;max-width:100%;}
+.photo-verse-long blockquote{font-size:clamp(.85rem,4.35cqi,1.7rem);}
+.photo-verse-card .verse-card-reference{font-size:clamp(.74rem,3.15cqi,1.1rem);color:var(--verse-accent);margin:auto 0 0;padding-bottom:6px;}
+.photo-verse-card footer{align-self:end;display:grid;gap:2px;font-size:clamp(.61rem,2.15cqi,.87rem);}
+.photo-verse-card footer small{font-size:clamp(.54rem,1.8cqi,.75rem);}
+.swatch-natural{background:linear-gradient(135deg,#4f7e72,#1b3e38);}
+.swatch-warm{background:linear-gradient(135deg,#dfac5c,#65421a);}
+.swatch-evening{background:linear-gradient(135deg,#9086b1,#26395b);}
+@media(max-width:400px){.daily-verse-card.photo-verse-card{min-height:335px;aspect-ratio:auto;padding:5% 6%;}.photo-verse-card blockquote{font-size:clamp(.92rem,5.1cqi,1.3rem);}.photo-verse-long blockquote{font-size:clamp(.87rem,4.5cqi,1.18rem);}}
+
+.daily-verse-card.photo-verse-card.is-christmas{grid-template-rows:43% 45% 12%;}
+.is-christmas .verse-card-brand{justify-items:end;width:100%;height:100%;}
+.is-christmas .verse-card-brand img{width:32cqi;max-width:190px;}
+.is-christmas .verse-card-brand span{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(.58rem,2.4cqi,.85rem);letter-spacing:.13em;}
+.is-christmas .photo-verse-message{padding-top:3%;gap:7px;}
+.is-christmas blockquote{font-size:clamp(.84rem,4.05cqi,1.65rem);line-height:1.26;margin:auto 0 0;}
+.is-christmas .verse-card-reference{margin:auto 0 0;padding-bottom:0;}
+@media(max-width:400px){.daily-verse-card.photo-verse-card.is-christmas{min-height:375px;}}
