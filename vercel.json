@@ -3,6 +3,10 @@
     {
       "path": "/api/reminders/daily",
       "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/social/daily",
+      "schedule": "0 13 * * *"
     }
   ]
 }
