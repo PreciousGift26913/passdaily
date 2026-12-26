@@ -38,7 +38,7 @@ export async function GET(req:NextRequest){
     const configured=process.env.VERCEL_ENV==="production"&&!!process.env.BUFFER_API_KEY;
     const saved=(await db.doc(settingsPath).get()).data();
     const list=configured&&req.nextUrl.searchParams.get("check")==="1"?await channels():null;
-    return memberResponse({configured,channels:list,selection:saved?{instagramId:saved.instagramId||"",facebookId:saved.facebookId||""}:null,automation:false});
+    return memberResponse({configured,channels:list,selection:saved?{instagramId:saved.instagramId||"",facebookId:saved.facebookId||""}:null,automation:saved?.enabled===true});
   }catch(error){return memberFailure(error)}
 }
 export async function POST(req:NextRequest){
@@ -50,8 +50,12 @@ export async function POST(req:NextRequest){
     const ig=list.find(c=>c.id===body.instagramId&&instagram(c)&&ready(c));
     const fb=list.find(c=>c.id===body.facebookId&&facebook(c)&&ready(c));
     if(!ig||!fb)throw new MemberError(400,"Choose the connected @pass.daily professional account and the correct Facebook Page.");
-    // Selection only. No Buffer mutations or background publishing in this release.
-    await db.doc(settingsPath).set({instagramId:ig.id,facebookId:fb.id,instagramName:ig.name,facebookName:fb.displayName||fb.name,enabled:false,updatedAt:FieldValue.serverTimestamp(),updatedBy:identity.uid});
-    return memberResponse({message:"Both channels saved. Automatic publishing remains off.",selection:{instagramId:ig.id,facebookId:fb.id}});
+    const unchanged=await db.runTransaction(async tx=>{
+      const ref=db.doc(settingsPath),old=(await tx.get(ref)).data();
+      if(old?.instagramId===ig.id&&old?.facebookId===fb.id)return true;
+      tx.set(ref,{instagramId:ig.id,facebookId:fb.id,instagramName:ig.name,facebookName:fb.displayName||fb.name,enabled:false,draftTested:false,updatedAt:FieldValue.serverTimestamp(),updatedBy:identity.uid});
+      return false;
+    });
+    return memberResponse({message:unchanged?"Both channels are already saved. Publishing settings were preserved.":"Both channels saved. Automatic publishing is paused until the new destinations are tested.",selection:{instagramId:ig.id,facebookId:fb.id}});
   }catch(error){return memberFailure(error)}
 }
