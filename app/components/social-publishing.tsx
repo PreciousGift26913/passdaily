@@ -1,12 +1,14 @@
 "use client";
 import {useEffect,useState} from "react";
 import type {User} from "firebase/auth";
+import SocialPublishingControls from "./social-publishing-controls";
 type Channel={id:string;name:string;displayName:string|null;descriptor:string;service:string;organization:string;externalLink:string|null;isDisconnected:boolean;isLocked:boolean;isQueuePaused:boolean};
 type Selection={instagramId:string;facebookId:string};
 type Status={configured:boolean;channels:Channel[]|null;selection:Selection|null;automation:boolean};
 const empty={instagramId:"",facebookId:""};
 const eligible=(c:Channel)=>!c.isDisconnected&&!c.isLocked;
 export default function SocialPublishing({user}:{user:User}){
+ const [revision,setRevision]=useState(0);
  const [status,setStatus]=useState<Status|null>(null),[channels,setChannels]=useState<Channel[]>([]),[selection,setSelection]=useState<Selection>(empty),[busy,setBusy]=useState(false),[confirmed,setConfirmed]=useState(false),[message,setMessage]=useState("");
  async function request(check=false,save=false,signal?:AbortSignal){
    setBusy(true);setMessage("");
@@ -17,7 +19,7 @@ export default function SocialPublishing({user}:{user:User}){
     const data=await r.json();
     if(!r.ok)throw Error(data.error||"Unable to check Buffer.");
     if(signal?.aborted)return;
-    if(save){setStatus(old=>old?{...old,selection:data.selection}:old);setConfirmed(false);setMessage(data.message);}
+    if(save){setStatus(old=>old?{...old,selection:data.selection}:old);setConfirmed(false);setMessage(data.message);setRevision(n=>n+1);}
     else{setStatus(data);if(data.channels){setChannels(data.channels);setConfirmed(false)}setSelection(data.selection||empty);}
    }catch(e){if(!signal?.aborted)setMessage(e instanceof Error?e.message:"Unable to connect.")}
    finally{if(!signal?.aborted)setBusy(false)}
@@ -27,8 +29,8 @@ export default function SocialPublishing({user}:{user:User}){
  const fb=channels.filter(c=>c.service==="facebook"&&/page/i.test(c.descriptor));
  const label=(c:Channel)=>[c.displayName||c.name,c.name!==c.displayName?c.name:"",c.organization,c.externalLink||"",c.isDisconnected?"Disconnected":c.isLocked?"Locked":c.isQueuePaused?"Queue paused":"Connected"].filter(Boolean).join(" · ");
  const valid=ig.some(c=>c.id===selection.instagramId&&eligible(c))&&fb.some(c=>c.id===selection.facebookId&&eligible(c));
- return <section className="director-panel"><h2>Daily Verse Social Publishing</h2><p>Connect the official PASS Daily accounts through Buffer. No social posts will be created while setup is in progress.</p>
- <p><strong>{status?status.configured?"API key configured":"API key not configured":busy?"Checking configuration…":"Configuration unavailable"}</strong> · Automatic publishing off</p>
+ return <section className="director-panel"><h2>Daily Verse Social Publishing</h2><p>Connect the official PASS Daily accounts through Buffer. Confirm the correct destination accounts before preparing artwork and publishing.</p>
+ <p><strong>{status?status.configured?"API key configured":"API key not configured":busy?"Checking configuration…":"Configuration unavailable"}</strong></p>
  {status?.selection&&<p>Destination accounts saved. Check the connections again to review or change them.</p>}
  <button className="button button-light" type="button" disabled={busy||!status?.configured} onClick={()=>void request(true)}>Check Buffer Connections</button>
  {status?.channels&&<div style={{marginTop:16}}>
@@ -40,5 +42,6 @@ export default function SocialPublishing({user}:{user:User}){
  <button type="button" className="button button-primary" disabled={busy||!valid||!confirmed} onClick={()=>void request(false,true)}>Save Publishing Destinations</button>
  </div>}
  {message&&<p role="status">{message}</p>}
+ {status?.selection&&<SocialPublishingControls key={status.selection.instagramId+":"+status.selection.facebookId+":"+revision} user={user}/>}
  </section>
 }
