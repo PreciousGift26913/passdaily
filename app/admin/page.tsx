@@ -10,6 +10,7 @@ import BrandFooter from "../components/brand-footer";
 import MemberDirectory from "../components/member-directory";
 import {saveAssignment} from "../../lib/assignment-client";
 import ReminderTest from "../components/reminder-test";
+import SocialPublishing from "../components/social-publishing";
 import HierarchyManager from "../components/hierarchy-manager";
 import ProgrammeManager,{type ManagedGroup} from "../components/programme-manager";
 import {PASS_LOGO_DATA} from "../pass-logo-data";
@@ -134,6 +135,7 @@ export default function AdminPage(){
    <p>Encourage consistency, support readers and manage group teams. Private individual progress and God-shots are not included.</p>
    {groupError&&<p role="alert">{groupError}</p>}{dataError&&<p role="alert">{dataError} {indexUrl&&<a href={indexUrl} target="_blank" rel="noreferrer">Create Required Index</a>}</p>}{detailError&&<p role="alert">{detailError}</p>}
    {user&&<ReminderTest key={user.uid} user={user}/>}
+   {user&&<SocialPublishing key={"social-"+user.uid} user={user}/>}
    <ProgrammeManager groups={groups} onSelect={setGroupId}/><div className="director-panel"><label htmlFor="admin-group">Selected Programme</label><select id="admin-group" value={groupId} disabled={!groupLoaded||busy} onChange={e=>setGroupId(e.target.value)}>{!groups.length&&<option value="">No Programmes</option>}{groups.map(g=><option key={g.id} value={g.id}>{g.title} · {g.startDate}{g.published?"":" (Draft)"}</option>)}</select>{group&&plan&&<p>{due}/{plan.days.length} scheduled days · {group.timeZone}</p>}</div>
    {user&&<MemberDirectory key={user.uid+":"+groupId} user={user} group={group} enrolledUids={all.map(p=>p.uid)} groupDataReady={loaded}/>}
    {group&&<>{!ready?(dataError||groupError||detailError?<div className="director-panel"><h2>Reporting Unavailable</h2><p>{indexUrl?"Finish creating the required Firestore index. When it is enabled, refresh to load the report.":"Resolve the reporting error above, then try again."}</p><button type="button" className="button button-primary" onClick={()=>window.location.reload()}>Refresh Report</button></div>:<p role="status">Loading group reporting…</p>):<>
