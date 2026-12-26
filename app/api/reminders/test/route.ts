@@ -9,6 +9,19 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=30;
 
+// Director-only summary. No recipient identifiers, email contents or credentials.
+export async function GET(req:NextRequest){
+  try{
+    const {db}=await memberIdentity(req,true);
+    const enabled=process.env.VERCEL_ENV==="production"&&process.env.REMINDERS_ENABLED==="true";
+    const configured=!!(process.env.RESEND_API_KEY&&process.env.REMINDER_FROM_EMAIL&&process.env.FIREBASE_REMINDER_SERVICE_ACCOUNT&&process.env.CRON_SECRET);
+    const data=(await db.doc("reminderMaintenance/emailCursor").get()).data()?.lastRun;
+    const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0?value:0;
+    const completedAt=typeof data?.completedAt?.toDate==="function"?data.completedAt.toDate().toISOString():null;
+    return memberResponse({enabled,configured,lastRun:completedAt?{completedAt,checked:count(data.checked),attempted:count(data.attempted),accepted:count(data.accepted),failed:count(data.failed),limited:data.limited===true}:null});
+  }catch(error){return memberFailure(error)}
+}
+
 export async function POST(req:NextRequest){
   try{
     const {identity}=await memberIdentity(req,true);
