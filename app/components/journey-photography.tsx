@@ -13,6 +13,7 @@ const photos = {
   "learning": "https://images.unsplash.com/photo-1758613170846-e468188aee84?auto=format&fit=crop&w=720&h=360&q=72"
 } as const;
 const planPhotos: Record<string, keyof typeof photos> = {
+  "bible-in-one-year": "bible",
   "old-testament": "desert",
   "old-testament-canonical": "study",
   "new-testament-chronological": "cross",
