@@ -31,8 +31,9 @@ async function buildCard(e:VerseEntry,theme:Theme){
 function download(blob:Blob,date:string){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="PASS-Daily-"+date+".png";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 type VerseComment={id?:string;body:string;own:boolean};
 type Engagement={date:string;likes:number;comments:number;liked:boolean;discussion?:VerseComment[];own?:{status:string;body:string}|null;moderator?:boolean;pending?:VerseComment[]};
-async function engagementRequest<T>(user:User,discussion:boolean,body?:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
- const headers:Record<string,string>={Authorization:"Bearer "+await user.getIdToken()};
+async function engagementRequest<T>(user:User|null,discussion:boolean,body?:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
+ const headers:Record<string,string>={};
+ if(user)headers.Authorization="Bearer "+await user.getIdToken();
  if(body)headers["Content-Type"]="application/json";
  const res=await fetch("/api/daily-verse/engagement"+(discussion?"?discussion=1":""),{method:body?"POST":"GET",headers,body:body?JSON.stringify(body):undefined,cache:"no-store",signal});
  const data=await res.json().catch(()=>null);
@@ -46,30 +47,29 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  const [date,setDate]=useState(""),[theme,setTheme]=useState<Theme>("natural"),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[prepared,setPrepared]=useState<{key:string;blob:Blob}|null>(null),[cardError,setCardError]=useState(false);
  useEffect(()=>{setDate(dateNow());const update=()=>setDate(dateNow());window.addEventListener("focus",update);const timer=window.setInterval(update,60000);return()=>{window.removeEventListener("focus",update);window.clearInterval(timer)}},[]);
  const entry=date?verseForDate(date):null;
- const [liked,setLiked]=useState(false),[pulse,setPulse]=useState(0),[burst,setBurst]=useState(false);
+ const [pulse,setPulse]=useState(0),[burst,setBurst]=useState(false),[likeSignIn,setLikeSignIn]=useState(false);
  useEffect(()=>{if(!pulse)return;const timer=window.setTimeout(()=>setBurst(false),2100);return()=>window.clearTimeout(timer)},[pulse]);
  useEffect(()=>{setBurst(false)},[date]);
  const [user,setUser]=useState<User|null>(null),[engagement,setEngagement]=useState<Engagement|null>(null),[panel,setPanel]=useState<"share"|"comments"|null>(null),[actionBusy,setActionBusy]=useState(false),[discussionError,setDiscussionError]=useState(""),[comment,setComment]=useState("");
  const requested=useRef(0),writeInProgress=useRef(false);
- const likeKey=date?"passdaily.daily-verse.like."+date:"";
- useEffect(()=>{if(!likeKey)return;try{setLiked(localStorage.getItem(likeKey)==="1")}catch{setLiked(false)}},[likeKey]);
+
  useEffect(()=>{try{return onIdTokenChanged(getFirebaseAuth(),u=>setUser(u?.emailVerified?u:null))}catch{return undefined}},[]);
- useEffect(()=>{setEngagement(null);setDiscussionError("");setComment("");requested.current++},[date,user]);
+ useEffect(()=>{setEngagement(null);setDiscussionError("");setComment("");setLikeSignIn(false);requested.current++},[date,user]);
  const loadEngagement=useCallback(async(discussion:boolean,signal?:AbortSignal)=>{
-  if(!user||!date||writeInProgress.current)return;
+  if(!date||writeInProgress.current)return;
   const seq=++requested.current;
   try{const data=await engagementRequest<Engagement>(user,discussion,undefined,signal);if(!signal?.aborted&&seq===requested.current&&data.date===date){setEngagement(old=>discussion?data:{...old,...data});setDiscussionError("")}}
   catch(e){if(!signal?.aborted&&seq===requested.current)setDiscussionError(e instanceof Error?e.message:"Engagement is unavailable.")}
  },[date,user]);
- useEffect(()=>{if(!user||!date)return;const controller=new AbortController();const refresh=()=>{if(document.visibilityState==="visible")void loadEngagement(panel==="comments",controller.signal)};
- refresh();const timer=window.setInterval(refresh,45000);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
+ useEffect(()=>{if(!date)return;const controller=new AbortController();const refresh=()=>{if(document.visibilityState==="visible")void loadEngagement(panel==="comments",controller.signal)};
+ refresh();const timer=window.setInterval(refresh,panel==="comments"?15000:45000);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
  return()=>{controller.abort();window.clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh)}},[user,date,panel,loadEngagement]);
  const visibleLikes=engagement?.date===date?engagement.likes:undefined,visibleComments=engagement?.date===date?engagement.comments:undefined;
- const activeLike=user&&engagement?engagement.liked:liked;
+ const activeLike=!!user&&engagement?.date===date&&engagement.liked;
  async function toggleLike(){
   if(writeInProgress.current)return;
-  if(!user){const next=!liked;setLiked(next);if(next){setPulse(p=>p+1);setBurst(true)}else setBurst(false);try{if(next)localStorage.setItem(likeKey,"1");else localStorage.removeItem(likeKey)}catch{}return;}
-  if(!engagement){void loadEngagement(panel==="comments");return;}
+  if(!user){setLikeSignIn(true);return;}
+  if(!engagement||engagement.date!==date){void loadEngagement(panel==="comments");return;}
   const next=!engagement.liked;
   writeInProgress.current=true;requested.current++;setActionBusy(true);setDiscussionError("");
   try{const data=await engagementRequest<Engagement>(user,false,{date,action:"like",active:next});if(data.date===date){setEngagement(old=>({...old,...data}));if(next){setPulse(p=>p+1);setBurst(true)}else setBurst(false)}}
@@ -111,21 +111,22 @@ export default function DailyVerse({home=false}:{home?:boolean}){
    {entry.greeting&&<p className="verse-seasonal-greeting">{entry.greeting}</p>}
    <div className="verse-artwork-text"><blockquote>{entry.verse}</blockquote><p className="verse-artwork-reference">{entry.ref} · KJV</p></div>
    <div className="verse-artwork-actions" aria-label="Scripture card actions">
-    <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}><VerseIcon kind="like" filled={activeLike}/>{activeLike&&burst&&<span className="verse-heart-burst" aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>♥</span>)}</span>}</span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>
+    <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy||!!user&&!engagement} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}><VerseIcon kind="like" filled={activeLike}/>{activeLike&&burst&&<span className="verse-heart-burst" aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>♥</span>)}</span>}</span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>
     <button type="button" className="verse-artwork-action" aria-label="Comments" title="Comments" aria-expanded={panel==="comments"} aria-controls="verse-comment-panel" onClick={()=>setPanel(p=>p==="comments"?null:"comments")}><VerseIcon kind="comment"/>{visibleComments!==undefined&&<span className="verse-action-count">{visibleComments}</span>}</button>
     <button type="button" className="verse-artwork-action" aria-label="Share" title="Share" aria-expanded={panel==="share"} aria-controls="verse-share-panel" onClick={()=>setPanel(p=>p==="share"?null:"share")}><VerseIcon kind="share"/></button>
    </div>
   </article>
+  {likeSignIn&&!user&&<p className="verse-interaction-panel"><Link href="/account/sign-in?next=%2Fdaily-verse" className="journey-inline">Sign in</Link> to add your like to the shared count.</p>}
   {panel==="share"&&<div className="verse-interaction-panel" id="verse-share-panel"><div className="verse-panel-heading"><strong>Share Scripture</strong><button type="button" aria-label="Close share options" onClick={()=>setPanel(null)}>×</button></div><div className="verse-panel-buttons"><button className="button button-primary" type="button" disabled={busy||!blob} onClick={()=>void share("card")}>Share Image</button><button className="button button-light" type="button" disabled={busy||!blob} onClick={()=>void share("download")}>Save Image</button><button className="journey-inline" type="button" onClick={()=>void share("text")}>Share Text</button><button className="journey-inline" type="button" onClick={()=>void copy()}>Copy Verse</button></div></div>}
   {panel==="comments"&&<div className="verse-interaction-panel" id="verse-comment-panel"><div className="verse-panel-heading"><strong>Comments {visibleComments!==undefined?"("+visibleComments+")":""}</strong><button type="button" aria-label="Close comments" onClick={()=>setPanel(null)}>×</button></div>
-   {!user?<p><Link href="/account/sign-in" className="journey-inline">Sign in</Link> with a verified account to join the conversation.</p>:<>
     {engagement?.discussion?engagement.discussion.length?engagement.discussion.map((c,i)=><div className="verse-comment" key={c.id||i}><strong>{c.own?"You":"PASS Daily reader"}</strong><p>{c.body}</p>{engagement.moderator&&c.id&&<button type="button" className="journey-inline" disabled={actionBusy} onClick={()=>void commentAction("remove",c.id)}>Remove</button>}</div>):<p className="community-muted">Be the first to comment.</p>:<p className="community-muted">Loading comments…</p>}
-    {engagement?.own&&(engagement.own.status==="approved"||engagement.own.status==="pending")?<div className="verse-own-comment">{engagement.own.status==="pending"&&<p>Your comment is awaiting review: {engagement.own.body}</p>}<button type="button" disabled={actionBusy} className="journey-inline" onClick={()=>void commentAction("withdraw")}>Withdraw my comment</button></div>:<form onSubmit={submitComment}><label htmlFor="verse-comment-field">Leave a comment</label><textarea id="verse-comment-field" rows={2} maxLength={600} required value={comment} onChange={e=>setComment(e.target.value)} placeholder="Amen, or share a thought about today’s verse…" /><p className="community-muted">One comment per day, shared without your name. Brief encouragement may appear immediately; other comments are reviewed.</p><button className="button button-primary" type="submit" disabled={actionBusy||!comment.trim()||!engagement?.discussion}>Post Comment</button></form>}
+    {!user?<p><Link href="/account/sign-in?next=%2Fdaily-verse" className="journey-inline">Sign in</Link> with a verified account to join the public conversation.</p>:<>
+    {engagement?.own&&(engagement.own.status==="approved"||engagement.own.status==="pending")?<div className="verse-own-comment">{engagement.own.status==="pending"&&<p>Your comment is awaiting review: {engagement.own.body}</p>}<button type="button" disabled={actionBusy} className="journey-inline" onClick={()=>void commentAction("withdraw")}>Withdraw my comment</button></div>:<form onSubmit={submitComment}><label htmlFor="verse-comment-field">Leave a comment</label><textarea id="verse-comment-field" rows={2} maxLength={600} required value={comment} onChange={e=>setComment(e.target.value)} placeholder="Amen, or share a thought about today’s verse…" /><p className="community-muted">One comment per day. Your comment will be public without your name. Keep it respectful and avoid sharing private information.</p><button className="button button-primary" type="submit" disabled={actionBusy||!comment.trim()||!engagement?.discussion}>Post Comment</button></form>}
     {engagement?.moderator&&!!engagement.pending?.length&&<div className="verse-moderation"><strong>Awaiting Review</strong>{engagement.pending.map(c=><div className="verse-comment" key={c.id}><p>{c.body}</p><div className="verse-panel-buttons"><button type="button" disabled={actionBusy} className="button button-primary" onClick={()=>void commentAction("approve",c.id)}>Approve</button><button type="button" disabled={actionBusy} className="journey-inline" onClick={()=>void commentAction("reject",c.id)}>Reject</button></div></div>)}</div>}
    </>}
   </div>}
   <div className="verse-artwork-options"><div className="verse-theme-select"><span>Photo tone</span>{(["natural","warm","evening"] as const).map(t=><button type="button" key={t} className={"theme-swatch swatch-"+t} aria-label={t+" tone"} title={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}/>)}</div></div>
-  {discussionError&&user&&<p className="verse-engagement-error" role="status">{discussionError}</p>}
+  {discussionError&&<p className="verse-engagement-error" role="status">{discussionError}</p>}
   {panel==="share"&&<><p role="status" className="verse-share-status">{status||(!blob?(cardError?"Image preparation failed. You can still share the text.":"Preparing your shareable Scripture card…"):"")}</p>{cardError&&!blob&&<button type="button" className="journey-inline" onClick={()=>{setCardError(false);setStatus("");setCardRetry(n=>n+1)}}>Retry Image</button>}</>}
  </div><div className="verse-devotion"><p className="eyebrow">{entry.occasion?entry.occasion.toUpperCase():entry.promise?"GOD’S PROMISE":"TODAY’S REFLECTION"}</p><h2>{entry.occasion==="Christmas Day"?"The Gift of Our Saviour":entry.promise||"Plant the Word in Your Heart"}</h2><p>{entry.reflection}</p><h3>Prayer</h3><p>{entry.prayer}</p><Link className="button button-primary" href={"/bible?ref="+encodeURIComponent(entry.ref)}>Read in Context →</Link>{home?<Link className="journey-inline" href="/daily-verse">Open Daily Verse →</Link>:<Link className="journey-inline" href="/the-word">Explore Reading Journeys →</Link>}<p className="community-muted">King James Version · A curated Scripture for each day and special Christian occasions.</p></div></div>
  <style jsx global>{`
