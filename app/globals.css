@@ -815,3 +815,43 @@ main:has(.hero-new-year) .home-site-header:not(.is-scrolled) .nav-cta{border-col
 .hero-cdn-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-2;pointer-events:none}
 .hero.hero-cdn::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(246,247,231,.66) 0%,rgba(246,247,231,.36) 38%,rgba(246,247,231,0) 73%)}
 @media(max-width:620px){.hero-cdn-photo{object-position:62% center}.hero.hero-cdn::before{background:linear-gradient(180deg,rgba(248,249,237,.12) 0%,rgba(248,249,237,.82) 27%,rgba(248,249,237,.90) 61%,rgba(248,249,237,.18) 100%)}}
+
+/* PASS Daily visual language: green is the primary brand, not a global tint.
+   Secondary colours distinguish content and status with legible text on gentle
+   surfaces. External brand images deliberately retain their original colours. */
+:root {
+  --accent-green:#315e43; --accent-green-bg:#eef6ee; --accent-green-line:#b9d0bd;
+  --accent-blue:#285477; --accent-blue-bg:#edf5fb; --accent-blue-line:#b5d1e5;
+  --accent-gold:#80531a; --accent-gold-bg:#fff6e5; --accent-gold-line:#e7c994;
+  --accent-plum:#72496e; --accent-plum-bg:#f8f0f8; --accent-plum-line:#d8bdd7;
+  --accent-neutral:#455465; --accent-neutral-bg:#edf0f4;
+}
+.footer-social-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:12px auto 14px}
+.footer-social-link{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 2px 9px #253d3220;transition:transform .18s,box-shadow .18s}
+footer.pass-brand-footer .social-brand-icon{display:block;width:26px;height:26px;margin:0;object-fit:contain;filter:none}
+.footer-social-link:hover{transform:translateY(-2px);box-shadow:0 4px 12px #253d3236}
+.footer-social-link:focus-visible{outline:3px solid var(--accent-blue);outline-offset:3px}
+.auth-provider-brand{display:flex;align-items:center;justify-content:center;width:48px;min-width:48px;flex:none}
+.auth-brand-image{display:block;object-fit:contain;filter:none;flex:none}
+.auth-brand-google{width:20px;height:20px;background:#fff}
+.auth-brand-yahoo{width:46px;height:14px}
+.auth-provider-button{color:#30343b;border-color:#cbd2d8;background:#fff}
+.auth-provider-button:hover:not(:disabled){background:#fafbfc;border-color:#8695a3}
+.auth-provider-microsoft{width:18px;height:18px}
+.daily-panel{background:#fbf8f0;border-color:#e6ddcb}
+.journey-grid article:nth-child(1),.pathway-card:nth-child(1){--section-accent:var(--accent-green);--section-bg:var(--accent-green-bg);--section-line:var(--accent-green-line)}
+.journey-grid article:nth-child(2),.pathway-card:nth-child(4){--section-accent:var(--accent-blue);--section-bg:var(--accent-blue-bg);--section-line:var(--accent-blue-line)}
+.journey-grid article:nth-child(3),.pathway-card:nth-child(2){--section-accent:var(--accent-gold);--section-bg:var(--accent-gold-bg);--section-line:var(--accent-gold-line)}
+.journey-grid article:nth-child(4),.pathway-card:nth-child(3){--section-accent:var(--accent-plum);--section-bg:var(--accent-plum-bg);--section-line:var(--accent-plum-line)}
+.journey-grid article,.pathway-grid .pathway-card{background:var(--section-bg);border:1px solid var(--section-line);border-top:4px solid var(--section-accent);border-radius:8px}
+.journey-grid article .step,.journey-grid article h3,.journey-grid article b,.pathway-grid .pathway-card h3,.pathway-grid .pathway-card a,.pathway-grid .card-number{color:var(--section-accent)}
+.lower-grid #prayer{--lower-accent:var(--accent-plum)}
+.lower-grid #community{--lower-accent:var(--accent-blue)}
+.lower-grid #my-growth{--lower-accent:var(--accent-gold)}
+.lower-grid article .eyebrow,.lower-grid article h2,.lower-grid article .journey-inline{color:var(--lower-accent,var(--accent-green))}
+.journey-tags span[data-tone="green"]{color:var(--accent-green);background:var(--accent-green-bg)}
+.journey-tags span[data-tone="blue"]{color:var(--accent-blue);background:var(--accent-blue-bg)}
+.journey-tags span[data-tone="gold"]{color:var(--accent-gold);background:var(--accent-gold-bg)}
+.journey-tags span[data-tone="plum"]{color:var(--accent-plum);background:var(--accent-plum-bg)}
+.journey-tags span[data-tone="neutral"]{color:var(--accent-neutral);background:var(--accent-neutral-bg)}
+@media(prefers-reduced-motion:reduce){.footer-social-link{transition:none}.footer-social-link:hover{transform:none}}

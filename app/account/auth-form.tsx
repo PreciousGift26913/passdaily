@@ -10,6 +10,7 @@ import {
 import {requestAccountVerification,requestAccountReset} from "../../lib/auth-mail-client";
 import { getFirebaseAuth } from "../../lib/firebase/client";
 import { makeProvider, microsoftEnabled, appleEnabled, authError, type ProviderKind } from "./auth-providers";
+import ProviderBrandIcon from "./provider-brand-icon";
 
 type AuthFormProps = { mode: "sign-in" | "sign-up" };
 
@@ -125,7 +126,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <p>Verify <strong>{verificationUser.email||"your email address"}</strong> before continuing. Open the verification link in your email. If you haven't received one, check Spam/Junk or request a new link.</p>
       <button className="button button-primary" type="button" onClick={checkVerification} disabled={busy}>{busy?"Please Wait…":"I've Verified My Email"}</button>
       <button className="button" type="button" onClick={resendVerification} disabled={busy||remaining>0}>{remaining>0?`Resend in ${remaining}s`:"Resend Verification Email"}</button>
-      {/@(?:yahoo\.[a-z.]+|ymail\.com|rocketmail\.com)$/i.test(verificationUser.email||"")&&<><p>If your verification email is not arriving, you can sign in directly using your Yahoo account instead.</p><button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("yahoo")}><span aria-hidden="true" style={{color:"#6001d2",fontWeight:800}}>Y!</span>Continue with Yahoo</button></>}
+      {/@(?:yahoo\.[a-z.]+|ymail\.com|rocketmail\.com)$/i.test(verificationUser.email||"")&&<><p>If your verification email is not arriving, you can sign in directly using your Yahoo account instead.</p><button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("yahoo")}><ProviderBrandIcon provider="yahoo"/>Continue with Yahoo</button></>}
       <button className="text-link auth-action" type="button" onClick={useAnotherAccount} disabled={busy}>Use Another Account</button>
       {feedback}
     </section>;
@@ -133,9 +134,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   return <div className="auth-options">
     {!resetMode&&<><div className="auth-provider-list">
-      <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("google")}><span className="auth-provider-google" aria-hidden="true">G</span>Continue with Google</button>
-      {microsoftEnabled&&<button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("microsoft")}><span className="auth-provider-microsoft" aria-hidden="true"><i/><i/><i/><i/></span>Continue with Microsoft</button>}
-      <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("yahoo")}><span aria-hidden="true" style={{color:"#6001d2",fontWeight:800}}>Y!</span>Continue with Yahoo</button>
+      <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("google")}><ProviderBrandIcon provider="google"/>Continue with Google</button>
+      {microsoftEnabled&&<button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("microsoft")}><ProviderBrandIcon provider="microsoft"/>Continue with Microsoft</button>}
+      <button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("yahoo")}><ProviderBrandIcon provider="yahoo"/>Continue with Yahoo</button>
       {appleEnabled&&<button type="button" className="auth-provider-button" disabled={busy} onClick={()=>socialSignIn("apple")}>Continue with Apple</button>}
     </div><div className="auth-divider"><span>Or Use Email</span></div></>}
     <form className="account-form" onSubmit={submit}>
