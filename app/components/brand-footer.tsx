@@ -18,7 +18,7 @@ export default function BrandFooter() {
           <a key={name} href={href} target="_blank" rel="noopener noreferrer"
             aria-label={"Follow PASS Daily on "+name+" (opens in a new tab)"} title={name}
             className="footer-social-link">
-            <img className="social-brand-icon" src={name === "Instagram" ? "/brands/instagram.png" : "/brands/facebook.png"} alt="" aria-hidden="true" width={26} height={26} />
+            <img className="social-brand-icon" src={name === "Instagram" ? "/brands/instagram-color.png" : "/brands/facebook-color.png"} alt="" aria-hidden="true" width={26} height={26} />
           </a>
         ))}
       </nav>
