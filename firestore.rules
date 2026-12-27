@@ -91,7 +91,7 @@ service cloud.firestore {
       allow read: if director() && resource.data.mode == 'group';
     }
     function planLength(planId) {
-      return {"old-testament":188,"old-testament-canonical":186,"new-testament-canonical":52,"new-testament-chronological":52,"proverbs":16,"psalms-prayer":30}.get(planId, 0);
+      return {"old-testament":188,"old-testament-canonical":186,"new-testament-canonical":52,"new-testament-chronological":52,"proverbs":16,"psalms-prayer":30,"bible-in-one-year":365}.get(planId, 0);
     }
     function validEnrollment(d) {
       return d.keys().hasAll(['planId','mode','groupId','startDate','timeZone','completedDays','emailReminders','createdAt','updatedAt'])

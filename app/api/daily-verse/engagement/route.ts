@@ -1,25 +1,27 @@
 import {NextRequest} from "next/server";
 import {FieldValue,type QueryDocumentSnapshot} from "firebase-admin/firestore";
-import {memberIdentity,memberResponse,memberFailure,MemberError,validUid} from "../../../../lib/member-admin-server";
+import {memberIdentity,memberServices,memberResponse,memberFailure,MemberError,validUid} from "../../../../lib/member-admin-server";
 import {today} from "../../../../lib/reading-journeys";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const count=(v:unknown)=>typeof v==="number"&&Number.isSafeInteger(v)?Math.max(0,v):0;
 const text=(v:unknown)=>typeof v==="string"?v.trim():"";
 const currentDate=()=>today("America/Toronto");
-const quickComments=new Set(["amen","hallelujah","praise god","thank you lord","glory to god","beautiful","thank you","god bless"]);
+
 export async function GET(req:NextRequest){
  try{
-  const {db,identity}=await memberIdentity(req);
+  const {db}=memberServices();
+  // Public GET exposes counts and published comment text only; identity is optional.
+  const identity=req.headers.has("authorization")?(await memberIdentity(req)).identity:null;
   const date=currentDate();
   const root=db.doc("dailyVerseEngagement/"+date);
-  const [summary,like]=await Promise.all([root.get(),root.collection("likes").doc(identity.uid).get()]);
-  const result={date,likes:count(summary.data()?.likes),comments:count(summary.data()?.comments),liked:like.data()?.active===true};
+  const [summary,like]=await Promise.all([root.get(),identity?root.collection("likes").doc(identity.uid).get():Promise.resolve(null)]);
+  const result={date,likes:count(summary.data()?.likes),comments:count(summary.data()?.comments),liked:like?.data()?.active===true};
   if(req.nextUrl.searchParams.get("discussion")!=="1")return memberResponse(result);
-  const [own,approved,director]=await Promise.all([root.collection("comments").doc(identity.uid).get(),root.collection("comments").where("status","==","approved").limit(50).get(),db.doc("programLeadership/"+identity.uid).get()]);
-  const moderator=director.data()?.role==="director";
-  const map=(d:QueryDocumentSnapshot)=>({id:moderator?d.id:undefined,body:text(d.data().body),own:d.id===identity.uid});
-  const ownData=own.data();
+  const [own,approved,director]=await Promise.all([identity?root.collection("comments").doc(identity.uid).get():Promise.resolve(null),root.collection("comments").where("status","==","approved").limit(100).get(),identity?db.doc("programLeadership/"+identity.uid).get():Promise.resolve(null)]);
+  const moderator=director?.data()?.role==="director";
+  const map=(d:QueryDocumentSnapshot)=>({id:moderator?d.id:undefined,body:text(d.data().body),own:d.id===identity?.uid});
+  const ownData=own?.data();
   const pending=moderator?await root.collection("comments").where("status","==","pending").limit(30).get():null;
   return memberResponse({...result,discussion:approved.docs.map(map),own:ownData?{status:ownData.status,body:text(ownData.body)}:null,moderator,pending:pending?.docs.map(map)||[]});
  }catch(e){return memberFailure(e)}
@@ -50,9 +52,9 @@ export async function POST(req:NextRequest){
      const body=text(b.body);if(!body||body.length>600)throw new MemberError(400,"Write a comment of up to 600 characters.");
      if(previous?.status==="approved"||previous?.status==="pending")throw new MemberError(409,"Withdraw your previous comment before submitting another.");
      if(Date.now()-Number(previous?.lastMs||0)<10000)throw new MemberError(429,"Please pause before submitting again.");
-     const approved=quickComments.has(body.toLowerCase().replace(/[!.,\s]+$/,"").trim());
-     tx.set(ref,{body,status:approved?"approved":"pending",lastMs:Date.now(),updatedAt:FieldValue.serverTimestamp()});
-     if(approved){comments++;tx.set(root,{likes,comments},{merge:true});}
+     // New comments are public immediately. Directors retain removal and legacy review controls.
+     tx.set(ref,{body,status:"approved",lastMs:Date.now(),updatedAt:FieldValue.serverTimestamp()});
+     comments++;tx.set(root,{likes,comments},{merge:true});
     }else if(previous?.status==="pending"||previous?.status==="approved"){
      if(previous.status==="approved")comments=Math.max(0,comments-1);
      tx.set(ref,{body:"",status:"withdrawn",lastMs:Date.now(),updatedAt:FieldValue.serverTimestamp()});

@@ -93,7 +93,23 @@ const ntChronological:Span[]=[
   ["Jude",1],["1 John",1,5],["2 John",1],["3 John",1],["Revelation",1,22]
 ];
 
+// Spread all 1,189 canonical chapters over exactly 365 consecutive reading days.
+function makeOneYearPlan():JourneyPlan {
+  const items=chapters([...OT,...NT]),total=365;
+  const days:PlanDay[]=[],weekThemes:Record<number,string>={};
+  for(let i=0;i<total;i++){
+    const start=Math.floor(i*items.length/total),end=Math.floor((i+1)*items.length/total);
+    const chunk=items.slice(start,end),week=Math.floor(i/7)+1;
+    const first=chunk[0].book;
+    days.push({day:i+1,week,reading:formatReading(chunk),introduction:"Read today's passages in context, noting what they reveal about God and His unfolding purposes. Reflect on one truth to carry into your day."});
+    const lastWeekItem=items[Math.floor(Math.min(total,(week)*7)*items.length/total)-1].book;
+    if(!weekThemes[week])weekThemes[week]=first===lastWeekItem?first:first+" – "+lastWeekItem;
+  }
+  return {id:"bible-in-one-year",title:"The Bible in One Year",description:"Read the entire Bible from Genesis to Revelation in 365 days, with three or four chapters each day. Build a steady daily rhythm of Scripture, reflection and prayer.",kind:"reading",order:"Canonical",daysPerWeek:7,days,weekThemes};
+}
+
 export const journeyPlans:JourneyPlan[]=[
+  makeOneYearPlan(),
   {id:"old-testament",title:"Old Testament Chronological Journey",description:"Follow the story of the Old Testament in chronological order, with daily reading, reflection and weekly catch-up time.",kind:"reading",order:"Chronological",daysPerWeek:6,days:chronologicalOT,weekThemes:chronologicalOTThemes},
   makePlan({id:"old-testament-canonical",title:"Old Testament Canonical Journey",description:"Read from Genesis to Malachi in Bible book order, five chapters per reading day.",kind:"reading",order:"Canonical",daysPerWeek:6},chapters(OT),5),
   makePlan({id:"new-testament-chronological",title:"New Testament Chronological Journey",description:"Follow the life of Jesus through parallel Gospel accounts, then the early church and its letters. Chapter-level chronology is approximate where dates or event order are debated.",kind:"reading",order:"Chronological",daysPerWeek:6},expandSpans(ntChronological),5),
