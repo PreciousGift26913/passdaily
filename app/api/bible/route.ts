@@ -96,8 +96,9 @@ export async function GET(request: NextRequest) {
         endpoint = first === last ? "/verses/" + chapter + "." + first : "/passages/" + chapter + "." + first + "-" + chapter + "." + last;
       }
       const edition = editions.find(item => item.id === id);
-      const structuredStudy = params.get("study") === "1" && (normalize(edition?.abbreviation).startsWith("nkjv") || normalize(edition?.title).startsWith("newkingjamesversion"));
-      const payload = await upstream(path + endpoint + (structuredStudy ? "?content-type=html&include-verse-numbers=true&include-titles=true&include-notes=true" : passageParams));
+      const structuredStudy = params.get("study") === "1";
+      const includeNotes=normalize(edition?.abbreviation).startsWith("nkjv") || normalize(edition?.title).startsWith("newkingjamesversion");
+      const payload = await upstream(path + endpoint + (structuredStudy ? "?content-type=html&include-verse-numbers=true&include-titles=true&include-notes="+String(includeNotes) : passageParams));
       if (typeof payload.data?.content !== "string" || !payload.data.content.trim()) throw new ProviderError("No Scripture text was returned for this passage.", 502);
       return reply({ content: payload.data.content, copyright: payload.data.copyright, reference: payload.data.reference, fumsToken: payload.meta?.fumsToken, format: structuredStudy ? "html" : "text" });
     }

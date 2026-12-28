@@ -381,7 +381,7 @@ export default function PassDailyBibleReader() {
           if (active) setYvPassage(payload);
         } else if (translation.provider === "apibible") {
           const params: Record<string,string> = {op:"passage",id:String(translation.id),chapter:bookId+"."+chapterNumber};
-          if(normalizeBook(translation.abbreviation).startsWith("nkjv")||normalizeBook(translation.title).startsWith("newkingjamesversion"))params.study="1";
+          params.study="1";
           if(verseRange){params.first=String(verseRange.first);params.last=String(verseRange.last);}
           const payload = await apiBible<ApiPassage>(params);
           if(active){setApiPassage(payload);reportBibleView(payload.fumsToken);}
@@ -425,7 +425,7 @@ export default function PassDailyBibleReader() {
       if (typeof part === "string") return <span key={index}>{part}</span>;
       if ("text" in part && part.text) return <span key={index} className={part.poem ? "pass-verse-poetry" : ""}>{part.text}</span>;
       if ("lineBreak" in part && part.lineBreak) return <br key={index} />;
-      if ("heading" in part && part.heading) return <strong key={index}>{part.heading}</strong>;
+      if ("heading" in part && part.heading) return <strong key={index} data-non-scripture="true">{part.heading}</strong>;
       return null;
     });
   }
@@ -628,13 +628,13 @@ export default function PassDailyBibleReader() {
           </select>
         </div>}
 
-        {!loadingChapter && !loadingBooks && selectedTranslation && selectedBook && (yvPassage?.content || apiPassage?.content || chapterData?.chapter?.content) && <BibleStudyTools key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} scope={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} reference={selectedBook.title+" "+chapterNumber+(verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"-"+verseRange.last:""):"")+" ("+selectedTranslation.abbreviation+")"} attribution={String(selectedTranslation.attribution||"")} openText={selectedTranslation.provider==="ao"}>
+        {!loadingChapter && !loadingBooks && selectedTranslation && selectedBook && (yvPassage?.content || apiPassage?.content || chapterData?.chapter?.content) && <BibleStudyTools key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} scope={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} reference={selectedBook.title+" "+chapterNumber+(verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"-"+verseRange.last:""):"")+" ("+selectedTranslation.abbreviation+")"} attribution={String(apiPassage?.copyright||selectedTranslation.attribution||"")} chapterReference={selectedBook.title+" "+chapterNumber} version={selectedTranslation.abbreviation}>
         {!loadingChapter && yvPassage?.content && selectedTranslation?.provider === "youversion" && (
           <div className="pass-yv-content" data-yv-sdk="" data-slot="yv-bible-renderer" dangerouslySetInnerHTML={{ __html: yvPassage.content }} />
         )}
 
         {!loadingChapter && apiPassage?.content && selectedTranslation?.provider === "apibible" && (
-          apiPassage.format==="html"?<NkjvStudyReader key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?.first||"all")} html={apiPassage.content} chapter={bookId.toUpperCase()+"."+chapterNumber} bookTitle={selectedBook?.title||bookId} editionId={String(selectedTranslation.id)} copyright={apiPassage.copyright} onView={reportBibleView}/>:<div className="pass-ao-content" style={{whiteSpace:"pre-wrap",lineHeight:1.9}}>{apiPassage.content}</div>
+          apiPassage.format==="html"?<NkjvStudyReader key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?.first||"all")} html={apiPassage.content} chapter={bookId.toUpperCase()+"."+chapterNumber} bookTitle={selectedBook?.title||bookId} editionId={String(selectedTranslation.id)} version={selectedTranslation.abbreviation} copyright={apiPassage.copyright} onView={reportBibleView}/>:<div className="pass-ao-content" style={{whiteSpace:"pre-wrap",lineHeight:1.9}}>{apiPassage.content}</div>
         )}
 
         {!loadingChapter && chapterData?.chapter?.content && selectedTranslation?.provider === "ao" && (
@@ -644,9 +644,9 @@ export default function PassDailyBibleReader() {
               if (item.type === "heading") return <h4 className="pass-ao-heading" key={index}>{(item.content || []).join(" ")}</h4>;
               if (item.type === "line_break") return <div className="pass-ao-paragraph-break" key={index} />;
               if (item.type === "verse") return (
-                <p className="pass-ao-verse" key={index}>
+                <p className="pass-ao-verse" data-pass-verse={item.number} key={index}>
                   <sup>{item.number}</sup>
-                  <span>{renderAoVerseContent(item.content)}</span>{chapterCrossReferences[String(item.number)]&&<button type="button" aria-label={"Cross-references for verse "+item.number} onClick={()=>{if(item.number)openCross(item.number)}} style={{display:"inline-flex",verticalAlign:"middle",padding:4,marginLeft:4,border:0,background:"transparent",color:"#52765b"}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M6 8h12M6 12h8"/></svg></button>}
+                  <span data-scripture-text="true">{renderAoVerseContent(item.content)}</span>{chapterCrossReferences[String(item.number)]&&<button type="button" aria-label={"Cross-references for verse "+item.number} onClick={()=>{if(item.number)openCross(item.number)}} style={{display:"inline-flex",verticalAlign:"middle",padding:4,marginLeft:4,border:0,background:"transparent",color:"#52765b"}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M6 8h12M6 12h8"/></svg></button>}
                 </p>
               );
               return null;

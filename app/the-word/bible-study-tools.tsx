@@ -41,12 +41,52 @@ function readMarks(key:string):Mark[]{
   }catch{return [];}
 }
 
-export default function BibleStudyTools({scope,reference,attribution,openText,children}:{scope:string;reference:string;attribution?:string;openText:boolean;children:ReactNode}){
+const verseSelector="[data-pass-verse], .verse[data-usfm], .verse";
+const excluded="button, [data-non-scripture], .label, .verse-number, .note, .footnote, .f, .x, [aria-hidden='true'], sup";
+function verseNumber(el:Element):number|null{
+ const explicit=el.getAttribute("data-pass-verse");
+ if(explicit&&/^\d+$/.test(explicit))return Number(explicit);
+ const usfm=el.getAttribute("data-usfm")||"";
+ const match=usfm.match(/(?:[A-Za-z0-9]{3}[.\s]\d+[.:])(\d+)/);
+ if(match)return Number(match[1]);
+ const label=el.querySelector(".label,.verse-number,sup")?.textContent?.trim()||"";
+ return /^\d+$/.test(label)?Number(label):null;
+}
+function verseElements(root:HTMLElement,n:number){
+ return Array.from(root.querySelectorAll(verseSelector)).filter(el=>verseNumber(el)===n&&!el.closest("dialog")&&!(el.parentElement?.closest(verseSelector)&&verseNumber(el.parentElement.closest(verseSelector)!)===n));
+}
+function cleanFragment(fragment:DocumentFragment|Element,trim=true){
+ fragment.querySelectorAll(excluded).forEach(el=>el.remove());
+ fragment.querySelectorAll("br").forEach(el=>el.replaceWith(document.createTextNode(" ")));
+ const result=(fragment.textContent||"").replace(/\s+/g," ").replace(/¶\s*/g,"");
+ return trim?result.trim():result;
+}
+function textForVerse(root:HTMLElement,n:number){
+ const elements=verseElements(root,n);
+ return elements.map(el=>{
+  if(el.matches(excluded))return "";
+  const exact=el.querySelector("[data-scripture-text]");
+  return cleanFragment((exact||el).cloneNode(true) as Element,false);
+ }).filter(Boolean).join(elements.every(el=>el.hasAttribute("data-pass-verse"))?"":" ").replace(/\s+/g," ").trim();
+}
+function rangesForVerse(root:HTMLElement,n:number){
+ return verseElements(root,n).filter(el=>!el.matches(excluded)).map(el=>{const r=document.createRange();r.selectNodeContents(el);return r});
+}
+function formatVerseNumbers(numbers:number[]){
+ const ranges:string[]=[];
+ for(let i=0;i<numbers.length;i++){const first=numbers[i];let last=first;while(i+1<numbers.length&&numbers[i+1]===last+1)last=numbers[++i];ranges.push(first===last?String(first):first+"–"+last)}
+ return ranges.join(", ");
+}
+const MAX_COPY_VERSES=10;
+export default function BibleStudyTools({scope,reference,attribution,chapterReference,version,children}:{scope:string;reference:string;attribution?:string;chapterReference:string;version:string;children:ReactNode}){
   const content=useRef<HTMLDivElement>(null);
   const [account,setAccount]=useState<string|null>(null);
   const [cloudUid,setCloudUid]=useState("");
   const [marks,setMarks]=useState<Mark[]>([]);
   const [picked,setPicked]=useState<Anchor|null>(null);
+  const [pickedVerses,setPickedVerses]=useState<number[]>([]);
+  const [manualCopy,setManualCopy]=useState("");
+  const [copyToast,setCopyToast]=useState("");
   const [note,setNote]=useState("");
   const [editing,setEditing]=useState(false);
   const [message,setMessage]=useState("");
@@ -67,7 +107,7 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
   },[]);
   useEffect(()=>{
     setMarks(storageKey?readMarks(storageKey):[]);setLoadedKey(storageKey);
-    setPicked(null);setNote("");setEditing(false);setMessage("");
+    setPicked(null);setPickedVerses([]);setManualCopy("");setNote("");setEditing(false);setMessage("");
   },[storageKey]);
   useEffect(()=>{
     const root=content.current;
@@ -76,7 +116,7 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
       const selection=window.getSelection();
       if(!selection||selection.rangeCount===0||selection.isCollapsed)return;
       const anchor=anchorOf(root!,selection.getRangeAt(0));
-      if(anchor){setPicked(anchor);setEditing(false);setNote("");setMessage("");}
+      if(anchor){setPicked(anchor);setPickedVerses([]);setManualCopy("");setEditing(false);setNote("");setMessage("");}
     }
     document.addEventListener("selectionchange",select);
     return ()=>document.removeEventListener("selectionchange",select);
@@ -89,26 +129,41 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
       css.set("pass-study-"+color,new H(...ranges));
     }
     const range=picked&&rangeOf(root,picked);
-    css.set("pass-study-selected",new H(...(range?[range]:[])));
+    const selectedRanges=pickedVerses.length?pickedVerses.flatMap(n=>rangesForVerse(root,n)):(range?[range]:[]);
+    css.set("pass-study-selected",new H(...selectedRanges));
     return ()=>{for(const color of Object.keys(colors))css.delete("pass-study-"+color);css.delete("pass-study-selected");};
-  },[activeMarks,picked,children]);
-  useEffect(()=>{if(!picked)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){setPicked(null);setEditing(false);window.getSelection()?.removeAllRanges();}};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[picked]);
+  },[activeMarks,picked,pickedVerses,children]);
+  useEffect(()=>{
+    const root=content.current;if(!root)return;
+    const elements=pickedVerses.flatMap(n=>verseElements(root,n));
+    for(const el of elements)el.setAttribute("data-pass-selected","true");
+    return ()=>elements.forEach(el=>el.removeAttribute("data-pass-selected"));
+  },[pickedVerses,children]);
+  useEffect(()=>{if(!picked)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){setPicked(null);setPickedVerses([]);setManualCopy("");setEditing(false);window.getSelection()?.removeAllRanges();}};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[picked]);
   function tapVerse(event:React.MouseEvent<HTMLDivElement>){
-    if(!content.current||!(event.target instanceof Element)||event.target.closest("a,button"))return;
+    const root=content.current;
+    if(!root||!(event.target instanceof Element)||event.target.closest("a,button,dialog"))return;
     if(window.getSelection()?.toString().trim())return;
-    const verse=event.target.closest(".pass-ao-verse, .verse[data-usfm], .verse");
-    if(!verse||!content.current.contains(verse))return;
-    const range=document.createRange();range.selectNodeContents(verse);
-    const anchor=anchorOf(content.current,range);
-    if(!anchor)return;
-    // A second tap on the selected verse dismisses the study tools without saving.
-    if(picked&&picked.signature===anchor.signature&&picked.start===anchor.start&&picked.end===anchor.end){
-      setPicked(null);setEditing(false);setNote("");setMessage("");
-      window.getSelection()?.removeAllRanges();
-      return;
+    const verse=event.target.closest(verseSelector);
+    if(!verse||!root.contains(verse))return;
+    const number=verseNumber(verse);
+    if(number===null)return;
+    const next=pickedVerses.includes(number)?pickedVerses.filter(n=>n!==number):[...pickedVerses,number].sort((a,b)=>a-b);
+    if(next.length>MAX_COPY_VERSES){setMessage("Select up to "+MAX_COPY_VERSES+" verses at a time.");return;}
+    const ranges=next.flatMap(n=>rangesForVerse(root,n));
+    let anchor:Anchor|null=null;
+    if(ranges.length){
+      const range=document.createRange();
+      range.setStart(ranges[0].startContainer,ranges[0].startOffset);
+      const last=ranges[ranges.length-1];range.setEnd(last.endContainer,last.endOffset);
+      anchor=anchorOf(root,range);
     }
-    setPicked(anchor);setEditing(false);setNote("");setMessage("");
+    setPicked(anchor);setPickedVerses(next);setEditing(false);setNote("");setManualCopy("");setMessage("");
   }
+  function clearSelection(){
+    setPicked(null);setPickedVerses([]);setManualCopy("");setEditing(false);setNote("");window.getSelection()?.removeAllRanges();
+  }
+  useEffect(()=>{if(!copyToast)return;const time=window.setTimeout(()=>setCopyToast(""),2600);return()=>window.clearTimeout(time)},[copyToast]);
   function persist(next:Mark[]){
     if(!savingReady){setMessage("Please wait while your study space loads.");return false;}
     if(cloudUid){
@@ -123,42 +178,59 @@ export default function BibleStudyTools({scope,reference,attribution,openText,ch
     catch{setMessage("Your browser could not save this study item. Check your storage settings.");return false;}
   }
   function save(change:{color?:Color;note?:string}){
-    if(!picked)return;
+    if(!picked||!contiguous)return;
     const previous=activeMarks.find(m=>m.start===picked.start&&m.end===picked.end&&m.signature===picked.signature);
     if(!previous&&activeMarks.length>=200){setMessage("This passage has reached its saved study item limit. Remove an item first.");return;}
     const item:Mark={...picked,...previous,id:previous?.id||crypto.randomUUID(),...change};
-    if(persist([...activeMarks.filter(m=>m.id!==item.id),item])){setMessage(change.note?"Note saved.":"Highlight saved.");setEditing(false);setPicked(null);setNote("");window.getSelection()?.removeAllRanges();}
+    if(persist([...activeMarks.filter(m=>m.id!==item.id),item])){setMessage(change.note?"Note saved.":"Highlight saved.");clearSelection();}
   }
-  const selected=content.current&&picked?rangeOf(content.current,picked)?.toString().trim()||"":"";
-  async function copy(text:boolean){
+  const root=content.current;
+  const nativeRange=root&&picked?rangeOf(root,picked):null;
+  const nativeNumbers=root&&nativeRange&&!pickedVerses.length?Array.from(new Set(Array.from(root.querySelectorAll(verseSelector)).filter(el=>!el.closest("dialog")&&nativeRange.intersectsNode(el)).map(verseNumber).filter((n):n is number=>n!==null))).sort((a,b)=>a-b):[];
+  const numbers=pickedVerses.length?pickedVerses:nativeNumbers;
+  const selected=root&&pickedVerses.length?pickedVerses.map(n=>textForVerse(root,n)).filter(Boolean).join("\n"):nativeRange?cleanFragment(nativeRange.cloneContents()):"";
+  const selectedReference=numbers.length?chapterReference+":"+formatVerseNumbers(numbers)+" ("+version+")":reference;
+  const contiguous=!pickedVerses.length||pickedVerses.every((n,i)=>i===0||n===pickedVerses[i-1]+1);
+  const allowedCopy=!!selected&&numbers.length<=MAX_COPY_VERSES&&selected.length<=6000;
+  async function copy(withText:boolean){
+    if(withText&&!allowedCopy){setMessage("Select up to "+MAX_COPY_VERSES+" verses to copy.");return;}
+    const value=withText?selected+"\n— "+selectedReference+(attribution?"\n"+attribution:""):selectedReference;
     try{
-      if(text&&(!openText||!selected)){setMessage("Select Scripture in an open edition first.");return;}
-      const value=text?selected+"\n— "+reference+(attribution?"\n"+attribution:""):reference+"\n"+window.location.origin+"/bible?ref="+encodeURIComponent(reference.replace(/ \([^)]*\)$/,""));
-      await navigator.clipboard.writeText(value);setMessage(text?"Scripture copied.":"Passage reference copied.");setPicked(null);setEditing(false);window.getSelection()?.removeAllRanges();
-    }catch{setMessage("Clipboard access is unavailable. You can select and copy the reference manually.");}
+      // Start clipboard access directly in the tap handler, including iOS Safari.
+      if(!navigator.clipboard?.writeText)throw Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(value);
+      setCopyToast(withText?"Scripture copied. Ready to paste.":"Reference copied.");setMessage("");clearSelection();
+    }catch{
+      setManualCopy(value);
+      setMessage("Select and copy the displayed text if your browser blocks clipboard access.");
+    }
   }
   return <section aria-label="Bible study">
-    <style>{Object.entries(colors).map(([name,color])=>`::highlight(pass-study-${name}){background-color:${color};color:#13271d}`).join("")+"::highlight(pass-study-selected){text-decoration:underline 2px #2f855a}"}</style>
+    <style>{Object.entries(colors).map(([name,color])=>`::highlight(pass-study-${name}){background-color:${color};color:#13271d}`).join("")+"::highlight(pass-study-selected){text-decoration:underline 2px #2f855a} [data-pass-selected=true]{text-decoration:underline 2px #2f855a;text-underline-offset:3px}"}</style>
+    {copyToast&&<div role="status" style={{position:"fixed",bottom:"max(20px, env(safe-area-inset-bottom))",left:"50%",transform:"translateX(-50%)",zIndex:1001,background:"#244d32",color:"white",borderRadius:12,padding:"12px 18px",boxShadow:"0 4px 18px #0003",textAlign:"center",maxWidth:"90vw"}}>{copyToast}</div>}
     {picked&&<div role="region" aria-label="Selected Scripture actions" style={{position:"fixed",bottom:"max(16px, env(safe-area-inset-bottom))",left:"50%",transform:"translateX(-50%)",width:"min(92vw, 560px)",maxHeight:"65vh",overflowY:"auto",zIndex:1000,border:"1px solid #c8d9cb",borderRadius:16,padding:14,background:"#f5faf6",color:"#213b2a",boxShadow:"0 8px 32px #0003"}}>
-      <strong>Selected Scripture</strong>
-      <p style={{margin:"6px 0",fontSize:14}}>Tap a verse to select it, and tap it again to dismiss these tools. You can also select Scripture text directly.</p>
+      <strong>{selectedReference}</strong>
+      <p style={{margin:"6px 0",fontSize:14}}>Tap more verses to add them. Tap a selected verse again to remove it.</p>
       <small>{cloudUid?"Private to your account. "+(sync.status==="synced"?"Study items synced.":sync.status==="loading"?"Connecting…":sync.status==="pending"?"Changes pending sync.":"Cloud sync unavailable; changes stay on this browser."):"Saved privately on this browser. Sign in with a verified account to synchronize new study items."}</small>
       {!supported&&<p style={{fontSize:13}}>Your browser does not support inline highlighting. Highlights and notes remain available in the saved items list.</p>}
       <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:10}}>
+        <button type="button" className="button button-primary" disabled={!allowedCopy} onClick={()=>void copy(true)}>Copy Scripture</button>
         <button type="button" onClick={()=>void copy(false)}>Copy Reference</button>
-        <button type="button" disabled={!selected||!openText} onClick={()=>void copy(true)}>Copy Text</button>
-        <button type="button" disabled={!picked||!savingReady} onClick={()=>{setEditing(true);setNote(activeMarks.find(m=>m.start===picked?.start&&m.end===picked?.end&&m.signature===picked?.signature)?.note||"")}}>Add Note</button>
-        <button type="button" disabled={!picked} onClick={()=>{setPicked(null);setEditing(false);window.getSelection()?.removeAllRanges();}}>Clear Selection</button>
+        <button type="button" disabled={!picked||!savingReady||!contiguous} onClick={()=>{setEditing(true);setNote(activeMarks.find(m=>m.start===picked?.start&&m.end===picked?.end&&m.signature===picked?.signature)?.note||"")}}>Add Note</button>
+        <button type="button" disabled={!picked} onClick={clearSelection}>Clear Selection</button>
       </div>
-      {!openText&&<small>Text copying is enabled for open editions; use Copy Reference for other translations.</small>}
-      {picked&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:10}}><span>Highlight:</span>{(Object.keys(colors) as Color[]).map(color=><button key={color} type="button" disabled={!savingReady} aria-label={"Highlight "+color} title={"Highlight "+color} onClick={()=>save({color})} style={{minHeight:40,minWidth:40,border:"1px solid #789080",borderRadius:8,background:colors[color],color:"#13271d"}}>{color[0].toUpperCase()+color.slice(1)}</button>)}</div>}
+      {!allowedCopy&&<small>Select up to 10 verses at a time to copy.</small>}
+      {!contiguous&&<small>For notes or highlights, select consecutive verses.</small>}
+      {manualCopy&&<textarea aria-label="Scripture to copy manually" readOnly value={manualCopy} rows={5} onFocus={event=>event.currentTarget.select()} style={{width:"100%",marginTop:10}}/>}
+      {message&&<p role="status" style={{fontSize:13,margin:"8px 0"}}>{message}</p>}
+      {picked&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:10}}><span>Highlight:</span>{(Object.keys(colors) as Color[]).map(color=><button key={color} type="button" disabled={!savingReady||!contiguous} aria-label={"Highlight "+color} title={"Highlight "+color} onClick={()=>save({color})} style={{minHeight:40,minWidth:40,border:"1px solid #789080",borderRadius:8,background:colors[color],color:"#13271d"}}>{color[0].toUpperCase()+color.slice(1)}</button>)}</div>}
       {editing&&picked&&<form onSubmit={e=>{e.preventDefault();if(note.trim())save({note:note.trim()});}}><label>My reflection<textarea required maxLength={2000} rows={3} value={note} onChange={e=>setNote(e.target.value)} style={{display:"block",width:"100%",margin:"8px 0"}}/></label><button type="submit" disabled={!note.trim()}>Save Note</button></form>}
     </div>}
     <div ref={content} onClick={tapVerse}>{children}</div>
     <div style={{marginTop:12}}>
       {cloudUid&&activeMarks.length>0&&<small role="status">{sync.status==="synced"?"Study items synced privately to your account.":sync.status==="loading"?"Connecting to your account…":sync.status==="pending"?"Study items pending sync.":"Study items available locally; cloud sync unavailable."}</small>}
       {message&&<p role="status" style={{fontSize:14,margin:"8px 0 0"}}>{message}</p>}
-      {activeMarks.length>0&&<details style={{marginTop:12}}><summary>{activeMarks.length} saved study item{activeMarks.length===1?"":"s"} in this passage</summary><ul style={{paddingLeft:20}}>{activeMarks.map(m=><li key={m.id} style={{marginTop:10}}>{m.color&&<span style={{background:colors[m.color],padding:"2px 6px",color:"#13271d"}}>{m.color} highlight</span>}{m.note&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.note}</p>}<button type="button" onClick={()=>{setPicked(m);setNote(m.note||"");setEditing(true);}}>Edit Note / Select</button>{" "}<button type="button" onClick={()=>{if(persist(activeMarks.filter(x=>x.id!==m.id))){setPicked(null);setEditing(false);setMessage("Study item removed.");}}}>Remove</button></li>)}</ul></details>}
+      {activeMarks.length>0&&<details style={{marginTop:12}}><summary>{activeMarks.length} saved study item{activeMarks.length===1?"":"s"} in this passage</summary><ul style={{paddingLeft:20}}>{activeMarks.map(m=><li key={m.id} style={{marginTop:10}}>{m.color&&<span style={{background:colors[m.color],padding:"2px 6px",color:"#13271d"}}>{m.color} highlight</span>}{m.note&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.note}</p>}<button type="button" onClick={()=>{setPickedVerses([]);setPicked(m);setNote(m.note||"");setEditing(true);}}>Edit Note / Select</button>{" "}<button type="button" onClick={()=>{if(persist(activeMarks.filter(x=>x.id!==m.id))){clearSelection();setMessage("Study item removed.");}}}>Remove</button></li>)}</ul></details>}
     </div>
   </section>;
 }

@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useId,useRef,useState,type FormEvent} from "react";
 import {onIdTokenChanged,type User} from "firebase/auth";
 import {getFirebaseAuth} from "../../lib/firebase/client";
 import Link from "next/link";
@@ -40,6 +40,14 @@ async function engagementRequest<T>(user:User|null,discussion:boolean,body?:Reco
  if(!res.ok||!data)throw Error(data?.error||"Engagement is temporarily unavailable.");
  return data as T;
 }
+function PremiumHeart({className=""}:{className?:string}){
+ const id=useId();
+ return <svg className={className} viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#ffb8cc"/><stop offset="28%" stopColor="#ff526f"/><stop offset="67%" stopColor="#d51848"/><stop offset="100%" stopColor="#810833"/></linearGradient></defs><path d="M50 91 11 52C-12 28 15 1 35 10c7 3 12 8 15 13 4-5 9-10 15-13 21-9 47 18 24 42Z" fill={"url(#"+id+")"} stroke="#ff9fb2" strokeWidth="2"/><path d="M13 34C11 18 30 13 38 23" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="5" strokeLinecap="round"/></svg>
+}
+function HeartCelebration(){
+ const particles=[[-39,-64,22,-22],[-28,-78,16,20],[-14,-52,27,-14],[0,-83,22,0],[14,-68,17,24],[28,-77,24,-20],[39,-53,20,24],[-40,-32,14,-30],[37,-31,14,25],[-15,-36,14,-12],[17,-40,12,16],[3,-48,18,0]];
+ return <div className="verse-heart-celebration" aria-hidden="true"><div className="verse-heart-glow"/><PremiumHeart className="verse-heart-center"/>{particles.map(([x,y,size,tilt],i)=><span key={i} className="verse-heart-particle" style={{"--x":x+"cqi","--y":y+"cqi","--size":size+"px","--tilt":tilt+"deg","--delay":(i%5)*75+"ms"} as React.CSSProperties}><PremiumHeart/></span>)}</div>
+}
 function VerseIcon({kind,filled=false}:{kind:"like"|"comment"|"share";filled?:boolean}){
  return <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill={filled?"currentColor":"none"}>{kind==="like"?<path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z"/>:kind==="comment"?<path d="M21 11.4a8.7 8.7 0 0 1-9.1 8.3c-1.3 0-2.4-.2-3.5-.7L3 21l1.5-5a8 8 0 0 1-1.7-4.6A8.7 8.7 0 0 1 12 3a8.7 8.7 0 0 1 9 8.4Z"/>:<><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M5 11H4v9h16v-9h-1"/></>}</svg>
 }
@@ -47,14 +55,14 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  const [date,setDate]=useState(""),[theme,setTheme]=useState<Theme>("natural"),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[prepared,setPrepared]=useState<{key:string;blob:Blob}|null>(null),[cardError,setCardError]=useState(false);
  useEffect(()=>{setDate(dateNow());const update=()=>setDate(dateNow());window.addEventListener("focus",update);const timer=window.setInterval(update,60000);return()=>{window.removeEventListener("focus",update);window.clearInterval(timer)}},[]);
  const entry=date?verseForDate(date):null;
- const [pulse,setPulse]=useState(0),[burst,setBurst]=useState(false),[likeSignIn,setLikeSignIn]=useState(false);
- useEffect(()=>{if(!pulse)return;const timer=window.setTimeout(()=>setBurst(false),2100);return()=>window.clearTimeout(timer)},[pulse]);
+ const [pulse,setPulse]=useState(0),[burst,setBurst]=useState(false);
+ useEffect(()=>{if(!pulse)return;const timer=window.setTimeout(()=>setBurst(false),2750);return()=>window.clearTimeout(timer)},[pulse]);
  useEffect(()=>{setBurst(false)},[date]);
  const [user,setUser]=useState<User|null>(null),[engagement,setEngagement]=useState<Engagement|null>(null),[panel,setPanel]=useState<"share"|"comments"|null>(null),[actionBusy,setActionBusy]=useState(false),[discussionError,setDiscussionError]=useState(""),[comment,setComment]=useState("");
  const requested=useRef(0),writeInProgress=useRef(false);
 
  useEffect(()=>{try{return onIdTokenChanged(getFirebaseAuth(),u=>setUser(u?.emailVerified?u:null))}catch{return undefined}},[]);
- useEffect(()=>{setEngagement(null);setDiscussionError("");setComment("");setLikeSignIn(false);requested.current++},[date,user]);
+ useEffect(()=>{setEngagement(null);setDiscussionError("");setComment("");requested.current++},[date,user]);
  const loadEngagement=useCallback(async(discussion:boolean,signal?:AbortSignal)=>{
   if(!date||writeInProgress.current)return;
   const seq=++requested.current;
@@ -65,10 +73,9 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  refresh();const timer=window.setInterval(refresh,panel==="comments"?15000:45000);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
  return()=>{controller.abort();window.clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh)}},[user,date,panel,loadEngagement]);
  const visibleLikes=engagement?.date===date?engagement.likes:undefined,visibleComments=engagement?.date===date?engagement.comments:undefined;
- const activeLike=!!user&&engagement?.date===date&&engagement.liked;
+ const activeLike=engagement?.date===date&&engagement.liked;
  async function toggleLike(){
   if(writeInProgress.current)return;
-  if(!user){setLikeSignIn(true);return;}
   if(!engagement||engagement.date!==date){void loadEngagement(panel==="comments");return;}
   const next=!engagement.liked;
   writeInProgress.current=true;requested.current++;setActionBusy(true);setDiscussionError("");
@@ -110,13 +117,13 @@ export default function DailyVerse({home=false}:{home?:boolean}){
    <div aria-hidden="true" className="verse-artwork-shade" style={{backgroundImage:"linear-gradient(180deg,"+top+" 0%,"+mid+" 44%,"+bottom+" 100%)"}}/>
    {entry.greeting&&<p className="verse-seasonal-greeting">{entry.greeting}</p>}
    <div className="verse-artwork-text"><blockquote>{entry.verse}</blockquote><p className="verse-artwork-reference">{entry.ref} · KJV</p></div>
+   {burst&&activeLike&&<HeartCelebration key={pulse}/>}
    <div className="verse-artwork-actions" aria-label="Scripture card actions">
-    <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy||!!user&&!engagement} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}><VerseIcon kind="like" filled={activeLike}/>{activeLike&&burst&&<span className="verse-heart-burst" aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>♥</span>)}</span>}</span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>
+    <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy||!engagement||engagement.date!==date} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}>{activeLike?<PremiumHeart className="verse-heart-symbol"/>:<VerseIcon kind="like"/>}</span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>
     <button type="button" className="verse-artwork-action" aria-label="Comments" title="Comments" aria-expanded={panel==="comments"} aria-controls="verse-comment-panel" onClick={()=>setPanel(p=>p==="comments"?null:"comments")}><VerseIcon kind="comment"/>{visibleComments!==undefined&&<span className="verse-action-count">{visibleComments}</span>}</button>
     <button type="button" className="verse-artwork-action" aria-label="Share" title="Share" aria-expanded={panel==="share"} aria-controls="verse-share-panel" onClick={()=>setPanel(p=>p==="share"?null:"share")}><VerseIcon kind="share"/></button>
    </div>
   </article>
-  {likeSignIn&&!user&&<p className="verse-interaction-panel"><Link href="/account/sign-in?next=%2Fdaily-verse" className="journey-inline">Sign in</Link> to add your like to the shared count.</p>}
   {panel==="share"&&<div className="verse-interaction-panel" id="verse-share-panel"><div className="verse-panel-heading"><strong>Share Scripture</strong><button type="button" aria-label="Close share options" onClick={()=>setPanel(null)}>×</button></div><div className="verse-panel-buttons"><button className="button button-primary" type="button" disabled={busy||!blob} onClick={()=>void share("card")}>Share Image</button><button className="button button-light" type="button" disabled={busy||!blob} onClick={()=>void share("download")}>Save Image</button><button className="journey-inline" type="button" onClick={()=>void share("text")}>Share Text</button><button className="journey-inline" type="button" onClick={()=>void copy()}>Copy Verse</button></div></div>}
   {panel==="comments"&&<div className="verse-interaction-panel" id="verse-comment-panel"><div className="verse-panel-heading"><strong>Comments {visibleComments!==undefined?"("+visibleComments+")":""}</strong><button type="button" aria-label="Close comments" onClick={()=>setPanel(null)}>×</button></div>
     {engagement?.discussion?engagement.discussion.length?engagement.discussion.map((c,i)=><div className="verse-comment" key={c.id||i}><strong>{c.own?"You":"PASS Daily reader"}</strong><p>{c.body}</p>{engagement.moderator&&c.id&&<button type="button" className="journey-inline" disabled={actionBusy} onClick={()=>void commentAction("remove",c.id)}>Remove</button>}</div>):<p className="community-muted">Be the first to comment.</p>:<p className="community-muted">Loading comments…</p>}
@@ -148,20 +155,18 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  .verse-artwork-action:disabled{opacity:.65;cursor:wait}
  .verse-artwork-action[aria-pressed=true]{color:#ff7788}
  .verse-heart{position:relative;display:flex;align-items:center;justify-content:center}
- .verse-heart-burst{position:absolute;inset:0;pointer-events:none;z-index:3}
- .verse-heart-burst span{position:absolute;top:50%;left:50%;font:700 var(--size,15px)/1 system-ui,sans-serif;color:var(--heart-color,#ff7788);text-shadow:0 1px 4px #0006;opacity:0;animation:verse-heart-float 1.65s cubic-bezier(.25,.45,.35,1) var(--delay,0ms) both}
- .verse-heart-burst span:nth-child(1){--x:-33px;--y:-39px;--tilt:-25deg;--size:18px;--heart-color:#ff8496}
- .verse-heart-burst span:nth-child(2){--x:-23px;--y:-59px;--tilt:18deg;--size:12px;--heart-color:#ffd1b6;--delay:115ms}
- .verse-heart-burst span:nth-child(3){--x:-8px;--y:-47px;--tilt:-12deg;--size:21px;--heart-color:#ef4e75;--delay:65ms}
- .verse-heart-burst span:nth-child(4){--x:9px;--y:-70px;--tilt:15deg;--size:14px;--heart-color:#ffb6c8;--delay:30ms}
- .verse-heart-burst span:nth-child(5){--x:28px;--y:-49px;--tilt:26deg;--size:19px;--heart-color:#ff7189;--delay:85ms}
- .verse-heart-burst span:nth-child(6){--x:41px;--y:-27px;--tilt:34deg;--size:12px;--heart-color:#ffd1b6;--delay:165ms}
- .verse-heart-burst span:nth-child(7){--x:-44px;--y:-17px;--tilt:-34deg;--size:11px;--heart-color:#ffb6c8;--delay:145ms}
- .verse-heart-burst span:nth-child(8){--x:3px;--y:-35px;--tilt:8deg;--size:11px;--heart-color:#fff0dc;--delay:200ms}
- @keyframes verse-heart-float{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}13%{opacity:1}64%{opacity:1;transform:translate(calc(-50% + var(--x) * .72),calc(-50% + var(--y) * .72)) rotate(var(--tilt)) scale(1.05)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--tilt)) scale(.65)}}
- .verse-heart.liked>svg{animation:verse-heart-pop .48s cubic-bezier(.22,1,.36,1) both}
- @keyframes verse-heart-pop{0%{transform:scale(.7)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
- @media(prefers-reduced-motion:reduce){.verse-heart.liked>svg{animation:none}.verse-heart-burst{display:none}.verse-artwork-action{transition:none}}
+ .verse-heart-symbol{filter:drop-shadow(0 1px 3px #ff315a99)}
+ .verse-heart.liked>svg{animation:verse-heart-pop .5s cubic-bezier(.22,1,.36,1) both}
+ @keyframes verse-heart-pop{0%{transform:scale(.65)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
+ .verse-heart-celebration{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+ .verse-heart-center{position:absolute;top:45%;left:50%;width:clamp(90px,27cqi,170px);height:auto;filter:drop-shadow(0 8px 22px #ed1c6988);animation:verse-heart-center 1.55s cubic-bezier(.2,.8,.23,1) both}
+ .verse-heart-glow{position:absolute;top:45%;left:50%;width:45cqi;height:45cqi;border-radius:50%;background:radial-gradient(circle,#ff82aa66,transparent 70%);animation:verse-heart-glow 1.5s ease-out both}
+ .verse-heart-particle{position:absolute;left:50%;top:88%;width:clamp(18px,var(--size),36px);opacity:0;filter:drop-shadow(0 2px 4px #0005);animation:verse-heart-rise 2.2s cubic-bezier(.17,.56,.29,1) var(--delay) both}
+ .verse-heart-particle>svg{display:block;width:100%;height:auto}
+ @keyframes verse-heart-center{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(-12deg)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}35%,60%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-85%) scale(.84)}}
+ @keyframes verse-heart-glow{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}}
+ @keyframes verse-heart-rise{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1}65%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--tilt)) scale(.85)}}
+ @media(prefers-reduced-motion:reduce){.verse-heart.liked>svg{animation:none}.verse-heart-celebration{display:none}.verse-artwork-action{transition:none}}
  .verse-action-count{font-size:.76rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
  .verse-interaction-panel{margin-top:10px;background:white;border:1px solid #dbe5d8;border-radius:13px;padding:16px;color:#244d32;animation:verse-panel-enter .18s ease-out;overflow-wrap:anywhere}
  @keyframes verse-panel-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
