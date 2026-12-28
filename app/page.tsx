@@ -1,5 +1,6 @@
 import { publicMetadata } from "./seo";
-export const metadata = publicMetadata("/", "PASS Daily | Free Bible Reading Plans, Prayer & Discipleship", "Read the Bible online, follow free Bible reading and prayer plans, and grow in Christ through self-paced discipleship and supportive group accountability.");
+import { DISCIPLESHIP_ENABLED } from "../lib/feature-flags";
+export const metadata = publicMetadata("/", DISCIPLESHIP_ENABLED ? "PASS Daily | Free Bible Reading Plans, Prayer & Discipleship" : "PASS Daily | Free Bible Reading Plans & Prayer", DISCIPLESHIP_ENABLED ? "Read the Bible online, follow free Bible reading and prayer plans, and grow in Christ through self-paced discipleship and supportive group accountability." : "Read the Bible online, follow free Bible reading and prayer plans, and grow in Christ through Scripture and supportive group accountability.");
 
 import HomeHero from "./components/home-hero";
 import SiteHeader from "./components/site-header";
@@ -45,7 +46,7 @@ export default function Home() {
         <div className="pathway-grid">{pathways.map((item) => <article className="pathway-card" key={item.number}><span className="card-number">{item.number}</span><h3>{item.title}</h3><p>{item.text}</p><a href={item.href}>{item.label} <span aria-hidden="true">→</span></a></article>)}</div>
       </section>
 
-      <section className="discipleship-photo" id="discipleship"><div className="discipleship-photo-image" style={{backgroundImage:"linear-gradient(90deg,rgba(20,45,31,.82),rgba(20,45,31,.18)),url('https://images.unsplash.com/photo-1758613170846-e468188aee84?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A Guided Journey<br/>of Following Jesus.</h2><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus.</p><a href="/discipleship">Explore Discipleship <span aria-hidden="true">→</span></a></div></div></section>
+      {DISCIPLESHIP_ENABLED && <section className="discipleship-photo" id="discipleship"><div className="discipleship-photo-image" style={{backgroundImage:"linear-gradient(90deg,rgba(20,45,31,.82),rgba(20,45,31,.18)),url('https://images.unsplash.com/photo-1758613170846-e468188aee84?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1200')"}}><div><p className="eyebrow">GROWING INTO MATURITY</p><h2>A Guided Journey<br/>of Following Jesus.</h2><p>Explore the foundations of faith, develop a personal walk with God, grow in Christlike character, and learn to help others follow Jesus.</p><a href="/discipleship">Explore Discipleship <span aria-hidden="true">→</span></a></div></div></section>}
       <section className="feature-band" id="messages"><div><p className="eyebrow">PASS DAILY MESSAGES</p><h2>Timeless Teachings.<br /><em>Grounded in the Word.</em></h2></div><div><p>Explore Messages from ministers across generations, organised by topic and speaker. Each resource should point listeners back to Scripture and encourage a life of practical faith.</p><a className="button button-light" href="#community">Discover the Vision <span aria-hidden="true">→</span></a></div></section>
 
       <section className="section lower-grid">

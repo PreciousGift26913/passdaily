@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Temporary redirect, including saved links to any individual discipleship lesson.
+  async redirects() {
+    if (process.env.NEXT_PUBLIC_DISCIPLESHIP_ENABLED === "true") return [];
+    return [{ source: "/discipleship/:path*", destination: "/the-word", permanent: false }];
+  },
   // The CDN can read only public, non-personal artwork and seasonal media.
   async rewrites() {
     return [

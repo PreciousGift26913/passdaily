@@ -1,3 +1,4 @@
+import { DISCIPLESHIP_ENABLED } from "../../lib/feature-flags";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
 
 const socialLinks = [
@@ -11,7 +12,7 @@ export default function BrandFooter() {
       <a href="/" aria-label="PASS Daily home"><img src={PASS_LOGO_DATA} alt="PASS Daily" /></a>
       <p>Plant a Spiritual Seed Daily.</p>
       <nav className="footer-word-nav" aria-label="Footer navigation">
-        <a href="/bible">Bible</a><a href="/the-word">Reading Plans</a><a href="/discipleship">Discipleship</a><a href="/daily-verse">Daily Verse</a><a href="/lexicon">Lexicon</a><a href="/install">Install App</a>
+        <a href="/bible">Bible</a><a href="/the-word">Reading Plans</a>{DISCIPLESHIP_ENABLED && <a href="/discipleship">Discipleship</a>}<a href="/daily-verse">Daily Verse</a><a href="/lexicon">Lexicon</a><a href="/install">Install App</a>
       </nav>
       <nav aria-label="PASS Daily social media" className="footer-social-nav">
         {socialLinks.map(({name,href}) => (

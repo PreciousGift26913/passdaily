@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { DISCIPLESHIP_ENABLED } from "../../lib/feature-flags";
 import ReaderAccountLink from "./reader-account-link";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
 
@@ -24,7 +25,7 @@ export default function SiteHeader() {
         <Link href="/bible">Bible</Link>
         <Link href="/the-word">Reading Plans</Link>
         <a href="#messages">Messages</a>
-        <Link href="/discipleship">Discipleship</Link>
+        {DISCIPLESHIP_ENABLED && <Link href="/discipleship">Discipleship</Link>}
         <a href="#prayer">Prayer</a>
         <a href="#community">Community</a>
       </nav>
