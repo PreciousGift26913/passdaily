@@ -42,7 +42,7 @@ async function engagementRequest<T>(user:User|null,discussion:boolean,body?:Reco
 }
 function PremiumHeart({className=""}:{className?:string}){
  const id=useId();
- return <svg className={className} viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#ffb8cc"/><stop offset="28%" stopColor="#ff526f"/><stop offset="67%" stopColor="#d51848"/><stop offset="100%" stopColor="#810833"/></linearGradient></defs><path d="M50 91 11 52C-12 28 15 1 35 10c7 3 12 8 15 13 4-5 9-10 15-13 21-9 47 18 24 42Z" fill={"url(#"+id+")"} stroke="#ff9fb2" strokeWidth="2"/><path d="M13 34C11 18 30 13 38 23" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="5" strokeLinecap="round"/></svg>
+ return <svg className={className} viewBox="0 0 100 100" width="100" height="100" aria-hidden="true"><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#ffb8cc"/><stop offset="28%" stopColor="#ff526f"/><stop offset="67%" stopColor="#d51848"/><stop offset="100%" stopColor="#810833"/></linearGradient></defs><path d="M50 91 11 52C-12 28 15 1 35 10c7 3 12 8 15 13 4-5 9-10 15-13 21-9 47 18 24 42Z" fill={"url(#"+id+")"} stroke="#ff9fb2" strokeWidth="2"/><path d="M13 34C11 18 30 13 38 23" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="5" strokeLinecap="round"/></svg>
 }
 function HeartCelebration(){
  const particles=[[-39,-64,22,-22],[-28,-78,16,20],[-14,-52,27,-14],[0,-83,22,0],[14,-68,17,24],[28,-77,24,-20],[39,-53,20,24],[-40,-32,14,-30],[37,-31,14,25],[-15,-36,14,-12],[17,-40,12,16],[3,-48,18,0]];
@@ -155,7 +155,7 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  .verse-artwork-action:disabled{opacity:.65;cursor:wait}
  .verse-artwork-action[aria-pressed=true]{color:#ff7788}
  .verse-heart{position:relative;display:flex;align-items:center;justify-content:center}
- .verse-heart-symbol{filter:drop-shadow(0 1px 3px #ff315a99)}
+ .verse-heart-symbol{display:block;flex:none;width:23px;height:23px;filter:drop-shadow(0 1px 3px #ff315a99)}
  .verse-heart.liked>svg{animation:verse-heart-pop .5s cubic-bezier(.22,1,.36,1) both}
  @keyframes verse-heart-pop{0%{transform:scale(.65)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
  .verse-heart-celebration{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
