@@ -132,7 +132,7 @@ export default function AdminPage(){
  return <main className="account-page director-page"><header><Link href="/" aria-label="PASS Daily home"><img src={PASS_LOGO_DATA} alt="PASS Daily"/></Link><Link href="/account">My Growth</Link></header>
   <section className="director-shell"><p className="eyebrow">PASS DAILY · ACCOUNTABILITY</p><h1>Leadership Dashboard</h1>
   {access==="checking"?<p>Checking your access…</p>:access!=="director"?<div className="director-panel"><h2>Director Access Required</h2><p>This workspace is reserved for authorized PASS Daily programme directors.</p>{!user&&<Link className="button button-primary" href="/account/sign-in?next=%2Fadmin">Sign In</Link>}<Link href="/account">Return to My Growth</Link></div>:<>
-   <p>Encourage consistency, support readers and manage group teams. Private individual progress and God-shots are not included.</p>
+   <p>Encourage consistency, support readers and manage group teams. Private individual progress and God-shots are not included.</p><div className="director-panel"><h2>Discipleship Content Management</h2><p>Review, edit and approve lessons privately while the public programme is paused.</p><Link className="button button-primary" href="/admin/discipleship">Open Discipleship Review Centre →</Link></div>
    {groupError&&<p role="alert">{groupError}</p>}{dataError&&<p role="alert">{dataError} {indexUrl&&<a href={indexUrl} target="_blank" rel="noreferrer">Create Required Index</a>}</p>}{detailError&&<p role="alert">{detailError}</p>}
    {user&&<ReminderTest key={user.uid} user={user}/>}
    {user&&<SocialPublishing key={"social-"+user.uid} user={user}/>}
