@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useId,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
 import Link from "next/link";
 import {onIdTokenChanged,type User} from "firebase/auth";
@@ -18,12 +18,11 @@ async function request(u:User,method:"GET"|"POST"){
 export default function ReadingWelcome(){
  const pathname=usePathname();
  const [user,setUser]=useState<User|null>(null),[trigger,setTrigger]=useState(0),[open,setOpen]=useState(false),[answer,setAnswer]=useState<"yes"|"no"|null>(null),[saving,setSaving]=useState(false);
- const dialog=useRef<HTMLDialogElement>(null);
  const checking=useRef(false);
  const active=useRef<string|null>(null);
  const pending=useRef(false);
  useEffect(()=>{
-  try{return onIdTokenChanged(getFirebaseAuth(),u=>{const verified=u?.emailVerified?u:null;active.current=verified?.uid||null;setUser(verified);setOpen(false);setAnswer(null);checking.current=false;});}catch{}
+  try{return onIdTokenChanged(getFirebaseAuth(),u=>{const verified=u?.emailVerified?u:null;const next=verified?.uid||null;if(active.current!==next){setOpen(false);setAnswer(null);checking.current=false;}active.current=next;setUser(verified);});}catch{}
  },[]);
  useEffect(()=>{
   const detect=(e:MouseEvent)=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;const el=e.target instanceof Element?e.target.closest("[data-reading-welcome]"):null;if(el){pending.current=true;setTrigger(v=>v+1);}};
@@ -41,21 +40,26 @@ export default function ReadingWelcome(){
    setAnswer(null);setOpen(true);
   }).catch(()=>{}).finally(()=>{if(active.current===u.uid)checking.current=false;});
  },[user,pathname,trigger,open]);
- useEffect(()=>{const d=dialog.current;if(open&&d&&!d.open)d.showModal();else if(!open&&d?.open)d.close();},[open]);
  async function finish(){
   if(!user||saving)return;setSaving(true);
   const u=user;try{await request(u,"POST");if(active.current===u.uid){checked.add(u.uid);try{localStorage.setItem(keyFor(u.uid),"yes");}catch{};setOpen(false);}}catch{if(active.current===u.uid){checked.add(u.uid);try{localStorage.setItem(keyFor(u.uid),"yes");}catch{};setOpen(false);}}finally{setSaving(false);}
  }
- return <dialog ref={dialog} className={styles.dialog} aria-labelledby="faith-welcome-title" onCancel={e=>{e.preventDefault();void finish()}}>
+ return <ReadingWelcomeDialog open={open} answer={answer} setAnswer={setAnswer} saving={saving} finish={finish}/>;
+}
+export function ReadingWelcomeDialog({open,answer,setAnswer,saving,finish}:{open:boolean;answer:"yes"|"no"|null;setAnswer:(value:"yes"|"no"|null)=>void;saving:boolean;finish:()=>void|Promise<void>}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ const headingId=useId();
+ useEffect(()=>{const d=dialog.current;if(open&&d&&!d.open)d.showModal();else if(!open&&d?.open)d.close();},[open]);
+ return <dialog ref={dialog} className={styles.dialog} aria-labelledby={headingId} onCancel={e=>{e.preventDefault();void finish()}}>
   <div className={answer===null?styles.topPlain:styles.top}>{open&&answer!==null&&<img className={styles.bannerPhoto} src="/salvation-media/invitation.webp" width={1000} height={333} alt="A wooden cross on a peaceful hillside at sunrise" decoding="async"/>}<button type="button" className={styles.close} aria-label="Dismiss invitation and continue reading" disabled={saving} onClick={()=>void finish()}>×</button></div>
-  {answer===null?<><p className={styles.kicker}>A MOMENT OF REFLECTION</p><h2 id="faith-welcome-title">Before You Begin Your Journey</h2><p>As you prepare to plant a spiritual seed through God's Word, take a moment to consider your relationship with Jesus Christ.</p>
+  {answer===null?<><p className={styles.kicker}>A MOMENT OF REFLECTION</p><h2 id={headingId}>Before You Begin Your Journey</h2><p>As you prepare to plant a spiritual seed through God's Word, take a moment to consider your relationship with Jesus Christ.</p>
   <div className={styles.questionPhoto}>{open&&<img src="/salvation-media/invitation.webp" width={1000} height={333} alt="" decoding="async"/>}<ul className={styles.questions}><li>Have you submitted yourself to the righteousness of God?</li><li>Have you given your life to Jesus Christ?</li><li>Have you been washed in the blood of the Lamb?</li></ul></div>
   <p className={styles.references}>Romans 10:3–4 · Romans 10:9–13 · Revelation 7:14</p><p className={styles.privacy}>Your response is for personal reflection and is not recorded.</p>
   <div className={styles.choices}><button type="button" className="button button-primary" onClick={()=>setAnswer("yes")}>Yes</button><button type="button" className={styles.secondary} onClick={()=>setAnswer("no")}>No</button></div>
   <button type="button" className={styles.skip} disabled={saving} onClick={()=>void finish()}>Prefer not to answer — continue reading</button></>:answer==="yes"?<>
-  <p className={styles.kicker}>REJOICE IN THE LORD</p><h2 id="faith-welcome-title">Congratulations!</h2><p>What a joy to know Jesus Christ as Lord and Saviour. May you continue to grow in the grace and knowledge of our Lord as you plant a spiritual seed daily through His Word.</p><p className={styles.references}>2 Peter 3:18</p>
+  <p className={styles.kicker}>REJOICE IN THE LORD</p><h2 id={headingId}>Congratulations!</h2><p>What a joy to know Jesus Christ as Lord and Saviour. May you continue to grow in the grace and knowledge of our Lord as you plant a spiritual seed daily through His Word.</p><p className={styles.references}>2 Peter 3:18</p>
   <div className={styles.actions}><button type="button" className="button button-primary" disabled={saving} onClick={()=>void finish()}>{saving?"Continuing…":"Continue to My Reading Plan →"}</button></div></>:<>
-  <p className={styles.kicker}>AN INVITATION TO SALVATION</p><h2 id="faith-welcome-title">Why Not Settle That First?</h2><p>God loves you, and He invites you into a personal relationship with Jesus Christ. Salvation is a gift of grace, received through repentance and faith in Him.</p>
+  <p className={styles.kicker}>AN INVITATION TO SALVATION</p><h2 id={headingId}>Why Not Settle That First?</h2><p>God loves you, and He invites you into a personal relationship with Jesus Christ. Salvation is a gift of grace, received through repentance and faith in Him.</p>
   <blockquote className={styles.jesusInvitation}><strong>Jesus Invites You</strong><p>“Come unto me, all ye that labour and are heavy laden, and I will give you rest.”</p><cite>Matthew 11:28 (KJV) · Read Matthew 11:28–30</cite></blockquote><div className={styles.prayer}><strong>Take a moment to read Romans 10:9–13.</strong><p>Discover what it means to confess Jesus as Lord, believe in His resurrection, and call upon His name.</p></div><p>We encourage you to join a Bible-based church and participate in its discipleship programme. If one is not available to you, we look forward to welcoming you to the PASS Daily School of Discipleship when it relaunches.</p>
   <div className={styles.actions}><Link href="/salvation" target="_blank" rel="noopener noreferrer" className="button button-primary" onClick={()=>void finish()}>Read the Salvation Note ↗</Link><button type="button" className={styles.secondary} disabled={saving} onClick={()=>void finish()}>{saving?"Continuing…":"Continue to My Reading Plan"}</button></div><p className={styles.privacy}>You are welcome to read Scripture at any stage of your journey.</p></>}
  </dialog>;
