@@ -34,7 +34,24 @@ export async function GET(req:NextRequest){
  try{
   const {db}=await memberIdentity(req,true);
   const id=req.nextUrl.searchParams.get("id");
-  if(id){const item=catalogue.find(x=>x.id===id);if(!item)throw new MemberError(404,"Lesson not found.");const data=(await db.collection(collectionName).doc(id).get()).data();return memberResponse({...item,...editable(item,data)});}
+  if(id){
+    const item=catalogue.find(x=>x.id===id);if(!item)throw new MemberError(404,"Lesson not found.");
+    const ref=db.collection(collectionName).doc(id);
+    if(req.nextUrl.searchParams.get("history")==="1"){
+      const versions=await ref.collection("versions").orderBy("revision","desc").limit(50).get();
+      return memberResponse({versions:[...versions.docs.map(d=>{const v=d.data();return {revision:v.revision,status:v.status,updatedAt:v.updatedAt?.toDate?.().toISOString()||null};}),{revision:0,status:"draft",updatedAt:null}]});
+    }
+    const version=req.nextUrl.searchParams.get("version");
+    if(version!==null){
+      if(!/^\d{1,9}$/.test(version))throw new MemberError(400,"Invalid version.");
+      if(version==="0")return memberResponse({lesson:item.lesson,notes:""});
+      const data=(await ref.collection("versions").doc(version).get()).data();
+      if(!data)throw new MemberError(404,"Version not found.");
+      const saved=editable(item,data);
+      return memberResponse({lesson:saved.lesson,notes:saved.notes});
+    }
+    const data=(await ref.get()).data();return memberResponse({...item,...editable(item,data)});
+  }
   const saved=await db.collection(collectionName).get();
   const byId=new Map(saved.docs.map(d=>[d.id,d.data()]));
   if(req.nextUrl.searchParams.get("export")==="1"){
@@ -58,6 +75,10 @@ export async function POST(req:NextRequest){
   await db.runTransaction(async tx=>{
     const old=(await tx.get(ref)).data();
     if((old?.revision||0)!==body.revision)throw new MemberError(409,"This lesson changed in another session. Reload before editing again.");
+    if(old?.revision>0){
+      // Keep the previous saved version before replacing it. History is never public.
+      tx.set(ref.collection("versions").doc(String(old.revision)),old);
+    }
     tx.set(ref,{lessonJson:JSON.stringify(body.lesson),status:body.status,notes:body.notes,revision:body.revision+1,sourceHash:item.sourceHash,updatedAt:FieldValue.serverTimestamp(),updatedBy:identity.uid});
   });
   return memberResponse({...item,...editable(item,(await ref.get()).data())});

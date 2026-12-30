@@ -3,6 +3,7 @@ import { SITE_URL } from "./seo";
 import "./globals.css";
 import AssignmentCelebration from "./components/assignment-celebration";
 import PwaBootstrap from "./components/pwa-bootstrap";
+import ReadingWelcome from "./components/reading-welcome";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -15,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}<AssignmentCelebration/><PwaBootstrap/></body></html>;
+  return <html lang="en"><body>{children}<AssignmentCelebration/><ReadingWelcome/><PwaBootstrap/></body></html>;
 }
