@@ -17,3 +17,5 @@
 .invitationVerse{margin:0;padding:8px 0 8px 16px;border-left:3px solid #bea15c;color:#294537;font-family:Georgia,serif;font-size:clamp(1rem,3.7vw,1.12rem);line-height:1.53}
 .invitationVerse p{margin:0 0 9px}.invitationVerse p:last-of-type{margin-bottom:10px}.invitationVerse cite{font:600 .81rem/1.4 system-ui,sans-serif;font-style:normal;color:#576f5b}
 @media(max-width:420px){.salvationHeroCopy{width:93%;padding:18px}.salvationHero::before{background:linear-gradient(90deg,rgba(10,28,20,.9),rgba(10,28,20,.69) 58%,rgba(10,28,20,.33))}}
+
+.questionPhoto{min-height:clamp(140px,28vw,185px)}.singleQuestion{position:relative;width:80%;box-sizing:border-box;padding:20px 19px;color:white;font-size:clamp(1.22rem,5vw,1.55rem);font-weight:700;line-height:1.32;text-shadow:0 2px 8px #091e16}.dialog .salvationHeroCopy h2{overflow-wrap:anywhere}@media(max-width:420px){.questionPhoto{min-height:158px}.singleQuestion{width:96%;padding:18px 16px}}
