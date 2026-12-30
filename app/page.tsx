@@ -21,7 +21,7 @@ export default function Home() {
 
       <HomeHero />
 
-      <section className="daily-verse-shell" id="daily-verse"><h2 style={{fontSize:"clamp(1.85rem,4vw,2.65rem)",color:"#244d32",margin:"0 0 20px"}}>Today’s Verse</h2><DailyVerse home/></section>
+      <section className="daily-verse-shell" id="daily-verse"><h2 style={{fontSize:"clamp(1.85rem,4vw,2.65rem)",color:"#244d32",margin:"0 0 20px"}}>Today’s Encouragement</h2><DailyVerse home/></section>
 
       <section className="section intro-section" id="our-purpose">
         <div><p className="eyebrow">MORE THAN A READING PLAN</p><h2>Let the Word Take Root<br />in Everyday Life.</h2></div>

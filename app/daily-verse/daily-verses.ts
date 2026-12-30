@@ -32,7 +32,7 @@ export const dailyVerses = [
 ["Jude 1:24","Now unto him that is able to keep you from falling, and to present you faultless before the presence of his glory with exceeding joy,","Depend upon God’s preserving grace as you pursue faithful living.","Lord, keep me close to you and steadfast in faith."]
 ] as const;
 
-export type VerseEntry = {ref:string;verse:string;reflection:string;prayer:string;image:string;occasion?:string;promise?:string;greeting?:string};
+export type VerseEntry = {ref:string;verse:string;reflection:string;prayer:string;image:string;occasion?:string;promise?:string;greeting?:string;message:string;kind:"Encouragement"|"Promise"|"Charge"};
 // Ordinary-day promises, with reflections that respect each passage's context.
 const promiseVerses:VerseEntry[]=[
   {
@@ -41,7 +41,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "God gave this assurance to his people in their fear. Remember his faithfulness, and depend on his presence and strength through the responsibilities of today.",
     "prayer": "Father, strengthen me to walk faithfully, trusting your presence even when I am afraid.",
     "image": "promise-presence",
-    "promise": "God’s Presence"
+    "promise": "God’s Presence",
+    "message": "Do not let fear rule your heart. Trust the God who strengthens and upholds His people.",
+    "kind": "Promise"
   },
   {
     "ref": "James 1:5",
@@ -49,7 +51,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "When trials leave you uncertain, ask God for wisdom rather than rushing ahead. In faith, seek counsel that accords with his Word.",
     "prayer": "Father, give me wisdom to discern and do what is right in your sight.",
     "image": "promise-wisdom",
-    "promise": "Wisdom"
+    "promise": "Wisdom",
+    "message": "When you lack wisdom, ask God in faith. He gives generously.",
+    "kind": "Promise"
   },
   {
     "ref": "John 14:27",
@@ -57,7 +61,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "Jesus offers a peace that does not depend on an absence of trouble. Let his words steady your heart when circumstances feel unsettled.",
     "prayer": "Lord Jesus, let your peace govern my thoughts and responses today.",
     "image": "promise-peace",
-    "promise": "Peace"
+    "promise": "Peace",
+    "message": "Let the peace of Christ steady your heart, even in uncertain circumstances.",
+    "kind": "Promise"
   },
   {
     "ref": "1 John 5:14",
@@ -65,7 +71,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "God invites us to pray confidently according to his will. Bring your concerns to him with trust, and remain open to his wisdom rather than insisting on your own timing.",
     "prayer": "Father, teach me to pray in agreement with your will and to trust that you hear me.",
     "image": "promise-prayer",
-    "promise": "Confidence in Prayer"
+    "promise": "Confidence in Prayer",
+    "message": "Pray with confidence. God hears requests made according to His will.",
+    "kind": "Promise"
   },
   {
     "ref": "Philippians 4:19",
@@ -73,7 +81,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "Paul's assurance follows the Philippians' generous partnership in the gospel. Trust God with your needs, practise generosity and learn contentment in Christ.",
     "prayer": "Father, help me trust your provision and steward faithfully what you give.",
     "image": "promise-provision",
-    "promise": "Provision"
+    "promise": "Provision",
+    "message": "Trust God with your needs and live generously, finding contentment in Christ.",
+    "kind": "Promise"
   },
   {
     "ref": "Hebrews 10:23",
@@ -81,7 +91,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "The reason to persevere is not the strength of our resolve, but the faithfulness of God. Hold firmly to the hope you confess in Christ.",
     "prayer": "Lord, strengthen my faith and help me persevere because you are faithful.",
     "image": "promise-faithfulness",
-    "promise": "Faithfulness"
+    "promise": "Faithfulness",
+    "message": "Hold firmly to your hope. The One who promised is faithful.",
+    "kind": "Promise"
   },
   {
     "ref": "Matthew 18:20",
@@ -89,7 +101,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "In the context of life together as disciples, Jesus assures his followers of his presence. Gather with others in his name, pursuing reconciliation, agreement and prayer.",
     "prayer": "Lord Jesus, unite us in your name and help us honour your presence in our fellowship.",
     "image": "promise-fellowship",
-    "promise": "Fellowship with Christ"
+    "promise": "Fellowship with Christ",
+    "message": "Gather in the name of Jesus, trusting His presence among His people.",
+    "kind": "Promise"
   },
   {
     "ref": "Romans 15:13",
@@ -97,7 +111,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "Paul prays for believers to overflow with hope as they trust God. Hope is a gift of the Holy Spirit, not a denial of present difficulties.",
     "prayer": "God of hope, fill me with joy and peace as I believe your Word.",
     "image": "promise-hope",
-    "promise": "Hope"
+    "promise": "Hope",
+    "message": "Trust the God of hope to fill your heart with joy and peace through the Holy Spirit.",
+    "kind": "Promise"
   },
   {
     "ref": "Psalm 46:1",
@@ -105,7 +121,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "Trouble is not evidence that God has abandoned you. Turn to him as your refuge, asking for courage, wisdom and faithful support.",
     "prayer": "Lord, be my refuge and strengthen me to face today's challenges.",
     "image": "promise-refuge",
-    "promise": "Refuge and Strength"
+    "promise": "Refuge and Strength",
+    "message": "When trouble comes, turn to God as your refuge and strength.",
+    "kind": "Promise"
   },
   {
     "ref": "1 John 1:9",
@@ -113,7 +131,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "The promise of forgiveness calls us to honesty before God. Confess what is wrong, turn away from it and receive his cleansing with gratitude.",
     "prayer": "Father, forgive my sins and give me a heart that walks in the light.",
     "image": "promise-mercy",
-    "promise": "Forgiveness"
+    "promise": "Forgiveness",
+    "message": "Come honestly before God. He is faithful to forgive and cleanse those who confess their sins.",
+    "kind": "Promise"
   },
   {
     "ref": "Psalm 32:8",
@@ -121,7 +141,9 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "Receive God's instruction with a willing heart. Seek his direction in Scripture and be ready to change course when obedience requires it.",
     "prayer": "Lord, teach me your ways and guide me in truth today.",
     "image": "promise-guidance",
-    "promise": "Guidance"
+    "promise": "Guidance",
+    "message": "Seek God’s direction with a willing heart. Trust His instruction.",
+    "kind": "Promise"
   },
   {
     "ref": "Matthew 11:28",
@@ -129,10 +151,138 @@ const promiseVerses:VerseEntry[]=[
     "reflection": "Jesus invites the weary to come to him. Bring your burdens into his care and learn the way of his gentle and humble heart.",
     "prayer": "Lord Jesus, help me come to you honestly and find rest in your care.",
     "image": "promise-rest",
-    "promise": "Rest"
+    "promise": "Rest",
+    "message": "When you are weary, come to Jesus. He invites you to find rest in Him.",
+    "kind": "Promise"
   }
 ];
-const originalEntries:VerseEntry[]=dailyVerses.map(([ref,verse,reflection,prayer],i)=>({ref,verse,reflection,prayer,image:String(i+1).padStart(2,"0")}));
+const dailyMessages:readonly [VerseEntry["kind"],string][]=[
+  [
+    "Encouragement",
+    "God’s Word lights the way. Take the next faithful step with confidence."
+  ],
+  [
+    "Charge",
+    "Trust God enough to surrender what you cannot understand."
+  ],
+  [
+    "Charge",
+    "Let God’s Word renew your mind and transform the way you live."
+  ],
+  [
+    "Encouragement",
+    "In every season, Christ gives you strength to remain faithful."
+  ],
+  [
+    "Encouragement",
+    "Be still. The God who reigns is greater than your troubles."
+  ],
+  [
+    "Charge",
+    "Do not stop at hearing the Word. Put it into practice today."
+  ],
+  [
+    "Charge",
+    "Stay rooted in Christ. Lasting fruit grows from dependence on Him."
+  ],
+  [
+    "Charge",
+    "Put God’s kingdom first, even when life demands your attention."
+  ],
+  [
+    "Encouragement",
+    "Rest in the care of your Shepherd. He knows what you need."
+  ],
+  [
+    "Charge",
+    "Keep your heart turned towards God throughout your day."
+  ],
+  [
+    "Charge",
+    "Extend the grace and forgiveness you have received in Christ."
+  ],
+  [
+    "Encouragement",
+    "Trust God beyond what you can see. Faith looks to His faithfulness."
+  ],
+  [
+    "Charge",
+    "Let the Holy Spirit lead your choices into obedience to God."
+  ],
+  [
+    "Charge",
+    "Act justly, love mercy and walk humbly with God today."
+  ],
+  [
+    "Encouragement",
+    "Your past does not define you. In Christ, you have a new identity."
+  ],
+  [
+    "Encouragement",
+    "You do not have to carry your burdens alone. God cares for you."
+  ],
+  [
+    "Charge",
+    "Come before God with an honest heart and seek His renewal."
+  ],
+  [
+    "Charge",
+    "Let the fruit of the Spirit be seen in the way you treat others."
+  ],
+  [
+    "Charge",
+    "Serve God wholeheartedly in even the smallest task today."
+  ],
+  [
+    "Encouragement",
+    "Face the responsibilities before you with courage, trusting God’s presence."
+  ],
+  [
+    "Encouragement",
+    "Take time to recognise God’s goodness in your life today."
+  ],
+  [
+    "Promise",
+    "Through Christ, you can approach God for mercy and grace in your time of need."
+  ],
+  [
+    "Charge",
+    "Let your life point people to God, not to yourself."
+  ],
+  [
+    "Charge",
+    "Remain rooted in the teaching of Jesus and live as His disciple."
+  ],
+  [
+    "Encouragement",
+    "Keep serving the Lord faithfully. Your labour in Him is not in vain."
+  ],
+  [
+    "Promise",
+    "Those who wait upon the Lord can find renewed strength in Him."
+  ],
+  [
+    "Encouragement",
+    "God loved you first. Let His love shape how you love others."
+  ],
+  [
+    "Charge",
+    "Use the time God has given you wisely. Invest it in what truly matters."
+  ],
+  [
+    "Encouragement",
+    "Let courage, love and a sound mind guide you, rather than fear."
+  ],
+  [
+    "Encouragement",
+    "God’s mercies meet you each morning. His faithfulness gives you hope."
+  ],
+  [
+    "Encouragement",
+    "Trust God’s preserving grace as you walk faithfully with Him."
+  ]
+];
+const originalEntries:VerseEntry[]=dailyVerses.map(([ref,verse,reflection,prayer],i)=>({ref,verse,reflection,prayer,image:String(i+1).padStart(2,"0"),kind:dailyMessages[i][0],message:dailyMessages[i][1]}));
 const ordinaryRotation:VerseEntry[]=[];
 let originalIndex=0;
 for(const [index,promise] of promiseVerses.entries()){
@@ -145,11 +295,11 @@ ordinaryRotation.push(...originalEntries.slice(originalIndex));
 const promisesBegin=Date.parse("2026-12-27T00:00:00Z")/86400000;
 
 const seasonal:Record<string,VerseEntry>={
- christmas:{ref:"Isaiah 9:6",verse:"For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.",reflection:"Christmas invites us to rejoice in the gift of Jesus Christ. In the humility of his coming, we see God's gracious love; in the titles of the promised Son, we see the hope, wisdom and peace of his reign.",prayer:"Father, thank you for the gift of your Son. May the peace of Christ fill our hearts and homes, and may we share his love with others today.",image:"christmas",occasion:"Christmas Day"},
- goodFriday:{ref:"Isaiah 53:5",verse:"But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.",reflection:"At the cross, Jesus bears the weight of our sin. Reflect on his costly love and respond with gratitude, repentance and faith.",prayer:"Lord Jesus, thank you for your sacrifice. Teach me to live in the grace and mercy you have shown.",image:"good-friday",occasion:"Good Friday"},
- easter:{ref:"Matthew 28:6",verse:"He is not here: for he is risen, as he said. Come, see the place where the Lord lay.",reflection:"The resurrection of Jesus is the foundation of Christian hope. Death does not have the final word; Christ is risen.",prayer:"Risen Lord, awaken in me a living hope and the courage to follow you faithfully.",image:"easter",occasion:"Resurrection Sunday"},
- newYear:{ref:"Isaiah 43:19",verse:"Behold, I will do a new thing; now it shall spring forth; shall ye not know it? I will even make a way in the wilderness, and rivers in the desert.",reflection:"As a new year begins, remember God's faithfulness and renewed hope. Entrust your plans to him and take the next faithful step.",prayer:"Father, guide this new year. Help me keep your Word, seek your wisdom and serve you with faithfulness.",image:"new-year",occasion:"New Year's Day"},
- pentecost:{ref:"Acts 2:4",verse:"And they were all filled with the Holy Ghost, and began to speak with other tongues, as the Spirit gave them utterance.",reflection:"Pentecost reminds us of the gift of the Holy Spirit and the power he gives for witness. Seek to live and serve in dependence upon him.",prayer:"Holy Spirit, fill us with love, courage and wisdom to bear witness to Jesus.",image:"pentecost",occasion:"Pentecost Sunday"},
+ christmas:{kind:"Encouragement",message:"Rejoice in God’s greatest gift: Jesus Christ, the Prince of Peace.",ref:"Isaiah 9:6",verse:"For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.",reflection:"Christmas invites us to rejoice in the gift of Jesus Christ. In the humility of his coming, we see God's gracious love; in the titles of the promised Son, we see the hope, wisdom and peace of his reign.",prayer:"Father, thank you for the gift of your Son. May the peace of Christ fill our hearts and homes, and may we share his love with others today.",image:"christmas",occasion:"Christmas Day"},
+ goodFriday:{kind:"Encouragement",message:"Remember the cost of your redemption. Respond to Christ’s sacrifice with gratitude and faith.",ref:"Isaiah 53:5",verse:"But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.",reflection:"At the cross, Jesus bears the weight of our sin. Reflect on his costly love and respond with gratitude, repentance and faith.",prayer:"Lord Jesus, thank you for your sacrifice. Teach me to live in the grace and mercy you have shown.",image:"good-friday",occasion:"Good Friday"},
+ easter:{kind:"Encouragement",message:"Christ is risen! Let the hope of His resurrection renew your courage today.",ref:"Matthew 28:6",verse:"He is not here: for he is risen, as he said. Come, see the place where the Lord lay.",reflection:"The resurrection of Jesus is the foundation of Christian hope. Death does not have the final word; Christ is risen.",prayer:"Risen Lord, awaken in me a living hope and the courage to follow you faithfully.",image:"easter",occasion:"Resurrection Sunday"},
+ newYear:{kind:"Encouragement",message:"Step into the new year with renewed hope. Entrust your plans to God and walk faithfully with Him.",ref:"Isaiah 43:19",verse:"Behold, I will do a new thing; now it shall spring forth; shall ye not know it? I will even make a way in the wilderness, and rivers in the desert.",reflection:"As a new year begins, remember God's faithfulness and renewed hope. Entrust your plans to him and take the next faithful step.",prayer:"Father, guide this new year. Help me keep your Word, seek your wisdom and serve you with faithfulness.",image:"new-year",occasion:"New Year's Day"},
+ pentecost:{kind:"Encouragement",message:"Depend on the Holy Spirit for courage to bear witness to Jesus Christ.",ref:"Acts 2:4",verse:"And they were all filled with the Holy Ghost, and began to speak with other tongues, as the Spirit gave them utterance.",reflection:"Pentecost reminds us of the gift of the Holy Spirit and the power he gives for witness. Seek to live and serve in dependence upon him.",prayer:"Holy Spirit, fill us with love, courage and wisdom to bear witness to Jesus.",image:"pentecost",occasion:"Pentecost Sunday"},
 };
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 function easterSunday(year:number){
@@ -173,3 +323,5 @@ export function verseForDate(date:string):VerseEntry{
  if(Number.isFinite(day)&&day>=promisesBegin)return ordinaryRotation[(day-promisesBegin)%ordinaryRotation.length];
  return originalEntries[i];
 }
+
+export function encouragementText(e:VerseEntry){return e.message+"\n\n"+e.verse+"\n— "+e.ref+" (KJV)";}

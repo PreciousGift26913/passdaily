@@ -4,7 +4,7 @@ import {onIdTokenChanged,type User} from "firebase/auth";
 import {getFirebaseAuth} from "../../lib/firebase/client";
 import Link from "next/link";
 import {mediaUrl,mediaSrcSet,fallbackMedia} from "../../lib/public-media";
-import {verseForDate,type VerseEntry} from "./daily-verses";
+import {verseForDate,encouragementText,type VerseEntry} from "./daily-verses";
 
 type Theme="natural"|"warm"|"evening";
 const themes:Record<Theme,[string,string,string,string]>={natural:["rgba(11,25,23,.04)","rgba(12,24,25,.22)","rgba(5,15,15,.88)","#ffe3a0"],warm:["rgba(55,30,4,.08)","rgba(40,21,8,.28)","rgba(24,15,6,.90)","#ffdf9d"],evening:["rgba(14,26,56,.14)","rgba(15,26,54,.35)","rgba(8,15,34,.92)","#e2dcff"]};
@@ -21,11 +21,12 @@ async function buildCard(e:VerseEntry,theme:Theme){
  const g=c.createLinearGradient(0,0,0,1080);g.addColorStop(0,top);g.addColorStop(.44,mid);g.addColorStop(1,bottom);c.fillStyle=g;c.fillRect(0,0,1080,1080);
  c.textAlign="left";c.textBaseline="middle";c.shadowColor="rgba(0,0,0,.9)";c.shadowBlur=8;
  if(e.greeting){c.fillStyle="rgba(4,12,25,.70)";c.fillRect(65,48,950,78);c.textAlign="center";c.fillStyle="#fff3cb";c.font="600 43px Georgia, serif";c.fillText(e.greeting,540,87);c.textAlign="left";}
- let size=e.verse.length>170?50:64,lines:string[]=[];
- while(size>=30){c.font="500 "+size+"px Georgia, serif";lines=wrap(c,e.verse,900);if(lines.length*size*1.31<=410)break;size-=2;}
+ let size=e.message.length>85?60:72,lines:string[]=[];
+ while(size>=30){c.font="500 "+size+"px Georgia, serif";lines=wrap(c,e.message,900);if(lines.length*size*1.31<=410)break;size-=2;}
  const lineHeight=size*1.31, lastCenter=930;
+ c.fillStyle=accent;c.font="600 25px sans-serif";c.fillText(("Daily "+e.kind).toUpperCase(),90,lastCenter-(lines.length-1)*lineHeight-size*.77-34);
  lines.forEach((line,i)=>{c.fillStyle="#fffdf4";c.fillText(line,90,lastCenter-(lines.length-1-i)*lineHeight);});
- c.fillStyle=accent;c.font="600 30px sans-serif";c.fillText(e.ref+"  ·  KJV",90,1001);
+ c.fillStyle=accent;c.font="600 30px sans-serif";c.fillText(e.ref,90,1001);
  return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Unable to create the card.")),"image/png"));
 }
 function download(blob:Blob,date:string){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="PASS-Daily-"+date+".png";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -97,34 +98,34 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  const [cardRetry,setCardRetry]=useState(0);
  useEffect(()=>{if(panel!=="share"||!date||blob)return;let active=true;setCardError(false);buildCard(verseForDate(date),theme).then(image=>{if(active)setPrepared({key:date+":"+theme,blob:image})}).catch(()=>{if(active)setCardError(true)});return()=>{active=false}},[date,theme,panel,blob,cardRetry]);
  async function share(kind:"card"|"text"|"download"){
-  if(!entry||busy)return;setBusy(true);setStatus("");const message=entry.verse+"\n— "+entry.ref+" (KJV)\nhttps://www.passdaily.org/daily-verse";
+  if(!entry||busy)return;setBusy(true);setStatus("");const message=encouragementText(entry)+"\n\nhttps://www.passdaily.org/daily-verse";
   try{
    if(kind==="card"||kind==="download"){
     if(!blob)throw Error("The image is still preparing.");
     const file=new File([blob],"PASS-Daily-"+date+".png",{type:"image/png"});
-    if(kind==="card"&&navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:entry.ref,text:message});setStatus("Sharing complete.")}
-    else{download(blob,date);setStatus("Your Scripture card has been downloaded.")}
-   }else if(navigator.share){await navigator.share({title:entry.ref,text:message});setStatus("Sharing complete.")}
-   else{await navigator.clipboard.writeText(message);setStatus("Scripture copied. You can paste it into WhatsApp or another app.")}
+    if(kind==="card"&&navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:"PASS Daily — "+entry.kind,text:message});setStatus("Sharing complete.")}
+    else{download(blob,date);setStatus("Your encouragement card has been downloaded.")}
+   }else if(navigator.share){await navigator.share({title:"PASS Daily — "+entry.kind,text:message});setStatus("Sharing complete.")}
+   else{await navigator.clipboard.writeText(message);setStatus("Encouragement and Scripture copied. You can paste them into WhatsApp or another app.")}
   }catch(e){if(!(e instanceof DOMException&&e.name==="AbortError"))setStatus("Sharing was unavailable. Try downloading the card or copying the Scripture.");}finally{setBusy(false)}
  }
  async function copy(){if(!entry)return;try{await navigator.clipboard.writeText(entry.verse+"\n— "+entry.ref+" (KJV)\nhttps://www.passdaily.org/daily-verse");setStatus("Scripture copied.")}catch{setStatus("Copy is unavailable in this browser. Select the verse text manually.")}}
  if(!entry)return <div className="verse-loading" role="status">Preparing today’s Scripture…</div>;
  const [top,mid,bottom,accent]=themes[theme];
  return <><div className="daily-verse-grid"><div>
-  <article className={"daily-verse-card verse-artwork"+(entry.verse.length>170?" verse-artwork-long":"")} style={{"--verse-accent":accent} as React.CSSProperties}>
+  <article className={"daily-verse-card verse-artwork"+(entry.message.length>85?" verse-artwork-long":"")} style={{"--verse-accent":accent} as React.CSSProperties}>
    <img key={entry.image} className="verse-artwork-photo" src={mediaUrl(imagePath(entry),"w-640,q-80")} srcSet={mediaSrcSet(imagePath(entry),[480,640,960])} sizes="(max-width: 700px) 90vw, 560px" alt="" aria-hidden="true" loading={home?"lazy":"eager"} onError={e=>fallbackMedia(e.currentTarget,imagePath(entry))}/>
    <div aria-hidden="true" className="verse-artwork-shade" style={{backgroundImage:"linear-gradient(180deg,"+top+" 0%,"+mid+" 44%,"+bottom+" 100%)"}}/>
    {entry.greeting&&<p className="verse-seasonal-greeting">{entry.greeting}</p>}
-   <div className="verse-artwork-text"><blockquote>{entry.verse}</blockquote><p className="verse-artwork-reference">{entry.ref} · KJV</p></div>
+   <div className="verse-artwork-text"><p className="verse-artwork-kicker">Daily {entry.kind}</p><p className="verse-artwork-message">{entry.message}</p><p className="verse-artwork-reference">{entry.ref}</p></div>
    {burst&&activeLike&&<HeartCelebration key={pulse}/>}
-   <div className="verse-artwork-actions" aria-label="Scripture card actions">
+   <div className="verse-artwork-actions" aria-label="Daily encouragement card actions">
     <button type="button" className="verse-artwork-action" aria-label={activeLike?"Unlike":"Like"} title={activeLike?"Unlike":"Like"} aria-pressed={activeLike} disabled={actionBusy||!engagement||engagement.date!==date} onClick={()=>void toggleLike()}><span className={activeLike?"verse-heart liked":"verse-heart"} key={pulse}>{activeLike?<PremiumHeart className="verse-heart-symbol"/>:<VerseIcon kind="like"/>}</span>{visibleLikes!==undefined&&<span className="verse-action-count">{visibleLikes}</span>}</button>
     <button type="button" className="verse-artwork-action" aria-label="Comments" title="Comments" aria-expanded={panel==="comments"} aria-controls="verse-comment-panel" onClick={()=>setPanel(p=>p==="comments"?null:"comments")}><VerseIcon kind="comment"/>{visibleComments!==undefined&&<span className="verse-action-count">{visibleComments}</span>}</button>
     <button type="button" className="verse-artwork-action" aria-label="Share" title="Share" aria-expanded={panel==="share"} aria-controls="verse-share-panel" onClick={()=>setPanel(p=>p==="share"?null:"share")}><VerseIcon kind="share"/></button>
    </div>
   </article>
-  {panel==="share"&&<div className="verse-interaction-panel" id="verse-share-panel"><div className="verse-panel-heading"><strong>Share Scripture</strong><button type="button" aria-label="Close share options" onClick={()=>setPanel(null)}>×</button></div><div className="verse-panel-buttons"><button className="button button-primary" type="button" disabled={busy||!blob} onClick={()=>void share("card")}>Share Image</button><button className="button button-light" type="button" disabled={busy||!blob} onClick={()=>void share("download")}>Save Image</button><button className="journey-inline" type="button" onClick={()=>void share("text")}>Share Text</button><button className="journey-inline" type="button" onClick={()=>void copy()}>Copy Verse</button></div></div>}
+  {panel==="share"&&<div className="verse-interaction-panel" id="verse-share-panel"><div className="verse-panel-heading"><strong>Share Today’s Encouragement</strong><button type="button" aria-label="Close share options" onClick={()=>setPanel(null)}>×</button></div><div className="verse-panel-buttons"><button className="button button-primary" type="button" disabled={busy||!blob} onClick={()=>void share("card")}>Share Image</button><button className="button button-light" type="button" disabled={busy||!blob} onClick={()=>void share("download")}>Save Image</button><button className="journey-inline" type="button" onClick={()=>void share("text")}>Share Text</button><button className="journey-inline" type="button" onClick={()=>void copy()}>Copy Verse</button></div></div>}
   {panel==="comments"&&<div className="verse-interaction-panel" id="verse-comment-panel"><div className="verse-panel-heading"><strong>Comments {visibleComments!==undefined?"("+visibleComments+")":""}</strong><button type="button" aria-label="Close comments" onClick={()=>setPanel(null)}>×</button></div>
     {engagement?.discussion?engagement.discussion.length?engagement.discussion.map((c,i)=><div className="verse-comment" key={c.id||i}><strong>{c.own?"You":"PASS Daily reader"}</strong><p>{c.body}</p>{engagement.moderator&&c.id&&<button type="button" className="journey-inline" disabled={actionBusy} onClick={()=>void commentAction("remove",c.id)}>Remove</button>}</div>):<p className="community-muted">Be the first to comment.</p>:<p className="community-muted">Loading comments…</p>}
     {!user?<p><Link href="/account/sign-in?next=%2Fdaily-verse" className="journey-inline">Sign in</Link> with a verified account to join the public conversation.</p>:<>
@@ -134,8 +135,8 @@ export default function DailyVerse({home=false}:{home?:boolean}){
   </div>}
   <div className="verse-artwork-options"><div className="verse-theme-select"><span>Photo tone</span>{(["natural","warm","evening"] as const).map(t=><button type="button" key={t} className={"theme-swatch swatch-"+t} aria-label={t+" tone"} title={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}/>)}</div></div>
   {discussionError&&<p className="verse-engagement-error" role="status">{discussionError}</p>}
-  {panel==="share"&&<><p role="status" className="verse-share-status">{status||(!blob?(cardError?"Image preparation failed. You can still share the text.":"Preparing your shareable Scripture card…"):"")}</p>{cardError&&!blob&&<button type="button" className="journey-inline" onClick={()=>{setCardError(false);setStatus("");setCardRetry(n=>n+1)}}>Retry Image</button>}</>}
- </div><div className="verse-devotion"><p className="eyebrow">{entry.occasion?entry.occasion.toUpperCase():entry.promise?"GOD’S PROMISE":"TODAY’S REFLECTION"}</p><h2>{entry.occasion==="Christmas Day"?"The Gift of Our Saviour":entry.promise||"Plant the Word in Your Heart"}</h2><p>{entry.reflection}</p><h3>Prayer</h3><p>{entry.prayer}</p><Link className="button button-primary" href={"/bible?ref="+encodeURIComponent(entry.ref)}>Read in Context →</Link>{home?<Link className="journey-inline" href="/daily-verse">Open Daily Verse →</Link>:<Link className="journey-inline" href="/the-word">Explore Reading Journeys →</Link>}<p className="community-muted">King James Version · A curated Scripture for each day and special Christian occasions.</p></div></div>
+  {panel==="share"&&<><p role="status" className="verse-share-status">{status||(!blob?(cardError?"Image preparation failed. You can still share the text.":"Preparing your shareable encouragement card…"):"")}</p>{cardError&&!blob&&<button type="button" className="journey-inline" onClick={()=>{setCardError(false);setStatus("");setCardRetry(n=>n+1)}}>Retry Image</button>}</>}
+ </div><div className="verse-devotion"><p className="eyebrow">{entry.occasion?entry.occasion.toUpperCase():"TODAY’S "+entry.kind.toUpperCase()}</p><h2>{entry.message}</h2><h3>Today’s Scripture</h3><blockquote className="verse-full-text">{entry.verse}<cite>{entry.ref} · KJV</cite></blockquote><h3>Reflection</h3><p>{entry.reflection}</p><h3>Prayer</h3><p>{entry.prayer}</p><Link className="button button-primary" href={"/bible?ref="+encodeURIComponent(entry.ref)}>Read in Context →</Link>{home?<Link className="journey-inline" href="/daily-verse">Open Daily Encouragement →</Link>:<Link className="journey-inline" href="/the-word">Explore Reading Journeys →</Link>}<p className="community-muted">King James Version · A curated Scripture for each day and special Christian occasions.</p></div></div>
  <style jsx global>{`
  .daily-verse-card.verse-artwork{display:flex;align-items:stretch;justify-content:flex-end;aspect-ratio:1;min-height:0;padding:7.4% 8.3%;border-radius:16px;background-size:cover;background-position:center;container-type:inline-size;color:#fffdf4;text-align:left;text-shadow:0 2px 9px #000d;overflow:hidden}
  .daily-verse-card.verse-artwork{isolation:isolate;background:#233b30}
@@ -143,8 +144,11 @@ export default function DailyVerse({home=false}:{home?:boolean}){
  .verse-artwork-shade{z-index:-1}
  .daily-verse-card.verse-artwork::before{display:none}
  .verse-artwork .verse-artwork-text{width:100%;display:flex;flex-direction:column;gap:clamp(9px,2.4cqi,17px)}
- .daily-verse-card.verse-artwork blockquote{font-family:Georgia,serif;font-size:clamp(.99rem,6.8cqi,2.4rem);line-height:1.31;font-weight:500;margin:0;overflow-wrap:break-word}
- .daily-verse-card.verse-artwork.verse-artwork-long blockquote{font-size:clamp(.86rem,5.5cqi,1.9rem)}
+ .verse-artwork-kicker{font-size:clamp(.62rem,2.65cqi,.9rem);font-weight:700;color:var(--verse-accent);text-transform:uppercase;letter-spacing:.13em;margin:0;line-height:1.2}
+ .daily-verse-card.verse-artwork .verse-artwork-message{font-family:Georgia,serif;font-size:clamp(1.03rem,7.3cqi,2.65rem);line-height:1.24;font-weight:600;margin:0;overflow-wrap:break-word}
+ .daily-verse-card.verse-artwork.verse-artwork-long .verse-artwork-message{font-size:clamp(.97rem,6.4cqi,2.25rem)}
+ .verse-devotion .verse-full-text{margin:0 0 20px;padding:13px 15px;border-left:3px solid #8aa78b;background:#f3f7f0;border-radius:0 8px 8px 0;font-family:Georgia,serif;line-height:1.65;color:#29483a}
+ .verse-full-text cite{display:block;font-family:system-ui,sans-serif;font-style:normal;font-size:.78rem;font-weight:700;margin-top:9px;color:#47664e}
  .verse-artwork .verse-artwork-reference{font-size:clamp(.75rem,3.3cqi,1.15rem);font-weight:600;line-height:1.3;letter-spacing:.025em;color:var(--verse-accent);margin:0}
  .verse-artwork-actions{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:4px 8px;background:#10251d9c;border:1px solid #ffffff34;border-radius:100px;backdrop-filter:blur(7px);z-index:2}
  .daily-verse-card.verse-artwork{padding-bottom:calc(7.4% + 48px)}
