@@ -827,9 +827,9 @@ main:has(.hero-new-year) .home-site-header:not(.is-scrolled) .nav-cta{border-col
   --accent-neutral:#455465; --accent-neutral-bg:#edf0f4;
 }
 .footer-social-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:12px auto 14px}
-.footer-social-link{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 2px 9px #253d3220;transition:transform .18s,box-shadow .18s}
+.footer-social-link{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:transparent;box-shadow:none;transition:transform .18s}
 footer.pass-brand-footer .social-brand-icon{display:block;width:26px;height:26px;margin:0;object-fit:contain;filter:none}
-.footer-social-link:hover{transform:translateY(-2px);box-shadow:0 4px 12px #253d3236}
+.footer-social-link:hover{transform:translateY(-2px)}
 .footer-social-link:focus-visible{outline:3px solid var(--accent-blue);outline-offset:3px}
 .auth-provider-brand{display:flex;align-items:center;justify-content:center;width:48px;min-width:48px;flex:none}
 .auth-brand-image{display:block;object-fit:contain;filter:none;flex:none}
