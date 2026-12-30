@@ -19,3 +19,4 @@
 @media(max-width:420px){.salvationHeroCopy{width:93%;padding:18px}.salvationHero::before{background:linear-gradient(90deg,rgba(10,28,20,.9),rgba(10,28,20,.69) 58%,rgba(10,28,20,.33))}}
 
 .questionPhoto{min-height:clamp(140px,28vw,185px)}.singleQuestion{position:relative;width:80%;box-sizing:border-box;padding:20px 19px;color:white;font-size:clamp(1.22rem,5vw,1.55rem);font-weight:700;line-height:1.32;text-shadow:0 2px 8px #091e16}.dialog .salvationHeroCopy h2{overflow-wrap:anywhere}@media(max-width:420px){.questionPhoto{min-height:158px}.singleQuestion{width:96%;padding:18px 16px}}
+.redemptionHook{color:#294537;font-size:1rem;font-weight:600;line-height:1.55}.redemptionHook .references{display:block;margin-top:5px;font-weight:600}
