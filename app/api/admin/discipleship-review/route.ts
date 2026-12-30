@@ -75,7 +75,7 @@ export async function POST(req:NextRequest){
   await db.runTransaction(async tx=>{
     const old=(await tx.get(ref)).data();
     if((old?.revision||0)!==body.revision)throw new MemberError(409,"This lesson changed in another session. Reload before editing again.");
-    if(old?.revision>0){
+    if(old && old.revision>0){
       // Keep the previous saved version before replacing it. History is never public.
       tx.set(ref.collection("versions").doc(String(old.revision)),old);
     }
