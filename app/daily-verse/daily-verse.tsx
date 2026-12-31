@@ -21,12 +21,15 @@ async function buildCard(e:VerseEntry,theme:Theme){
  const g=c.createLinearGradient(0,0,0,1080);g.addColorStop(0,top);g.addColorStop(.44,mid);g.addColorStop(1,bottom);c.fillStyle=g;c.fillRect(0,0,1080,1080);
  c.textAlign="left";c.textBaseline="middle";c.shadowColor="rgba(0,0,0,.9)";c.shadowBlur=8;
  if(e.greeting){c.fillStyle="rgba(4,12,25,.70)";c.fillRect(65,48,950,78);c.textAlign="center";c.fillStyle="#fff3cb";c.font="600 43px Georgia, serif";c.fillText(e.greeting,540,87);c.textAlign="left";}
- let size=e.message.length>85?60:72,lines:string[]=[];
- while(size>=30){c.font="500 "+size+"px Georgia, serif";lines=wrap(c,e.message,900);if(lines.length*size*1.31<=410)break;size-=2;}
- const lineHeight=size*1.31, lastCenter=930;
- c.fillStyle=accent;c.font="600 25px sans-serif";c.fillText(("Daily "+e.kind).toUpperCase(),90,lastCenter-(lines.length-1)*lineHeight-size*.77-34);
- lines.forEach((line,i)=>{c.fillStyle="#fffdf4";c.fillText(line,90,lastCenter-(lines.length-1-i)*lineHeight);});
- c.fillStyle=accent;c.font="600 30px sans-serif";c.fillText(e.ref,90,1001);
+ // Keep export typography proportional to the on-page square card, at 1080px.
+ let size=e.message.length>85?64:74,lines:string[]=[];
+ while(size>=30){c.font="600 "+size+"px Georgia, serif";lines=wrap(c,e.message,900);if(lines.length*size*1.24<=470)break;size-=2;}
+ const lineHeight=size*1.24, lastCenter=930;
+ c.fillStyle=accent;c.font="700 29px sans-serif";c.fillText(("Daily "+e.kind).toUpperCase(),90,lastCenter-(lines.length-1)*lineHeight-size*.65-40);
+ // Canvas font is mutable: restore the fitted headline font after drawing the label.
+ c.font="600 "+size+"px Georgia, serif";c.fillStyle="#fffdf4";
+ lines.forEach((line,i)=>c.fillText(line,90,lastCenter-(lines.length-1-i)*lineHeight));
+ c.fillStyle=accent;c.font="600 34px sans-serif";c.fillText(e.ref,90,1001);
  return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Unable to create the card.")),"image/png"));
 }
 function download(blob:Blob,date:string){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="PASS-Daily-"+date+".png";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
