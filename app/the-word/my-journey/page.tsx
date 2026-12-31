@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
@@ -8,6 +8,7 @@ import { dateForDay,displayDate,PLAN_ID,today,validDate,validZone,orientationDat
 import { getPlan,planWeeks,rhythmLabel } from "../journey-plans";
 import ReadingLinks, {readingReferences} from "../reading-links";
 import {usePrivateSync} from "../../../lib/private-sync";
+import { ReadingDayCelebration, useReadingDayCelebration } from "../../components/reading-day-celebration";
 import BrandFooter from "../../components/brand-footer";
 import ReaderAccountLink from "../../components/reader-account-link";
 import { PASS_LOGO_DATA } from "../../pass-logo-data";
@@ -22,6 +23,8 @@ export default function MyJourney(){
  const [notice,setNotice]=useState("");
  const [selected,setSelected]=useState(0);
  const [busy,setBusy]=useState(false);
+ const completing=useRef(false);
+ const {event,celebrate}=useReadingDayCelebration();
  const [reflection,setReflection]=useState("");
  const [orientation,setOrientation]=useState<string|null>(null);
  useEffect(()=>{
@@ -82,17 +85,19 @@ export default function MyJourney(){
  const allRead=refs.length>0&&refs.every(ref=>readChapters.includes(ref));
  useEffect(()=>{if(!prayer&&canComplete&&allRead&&sync.status==="synced"&&!busy)void complete();},[allRead,canComplete,scope,sync.status]);
  async function complete(){
-   if(!user||!enrollment||!canComplete||busy)return;
+   if(!user||!enrollment||!canComplete||busy||completing.current)return;
+    completing.current=true;
    setBusy(true);setNotice("");
    try{
      const db=getFirebaseDb(),ref=doc(db,"users",user.uid,"enrollments",id);
-     await runTransaction(db,async tx=>{const d=(await tx.get(ref)).data();if(!d||d.planId!==plan.id)throw Error("Missing enrollment");if(d.completedDays>=current.day)return;if(d.completedDays!==current.day-1)throw Error("Complete previous day first");tx.update(ref,{completedDays:current.day,updatedAt:serverTimestamp()})});
+     const completed=await runTransaction(db,async tx=>{const d=(await tx.get(ref)).data();if(!d||d.planId!==plan.id)throw Error("Missing enrollment");if(d.completedDays>=current.day)return false;if(d.completedDays!==current.day-1)throw Error("Complete previous day first");tx.update(ref,{completedDays:current.day,updatedAt:serverTimestamp()});return true;});
+      if(completed)celebrate(current.day,prayer);
      let reflectionSaved=true;
      if(reflectionKey&&reflection.trim())try{localStorage.setItem(reflectionKey,reflection)}catch{reflectionSaved=false;}
      setNotice(reflectionSaved?"Reading complete! Your progress is saved to your account.":"Reading complete! Your progress is saved, but your reflection could not be saved on this device.");
      if(reflectionSaved)setSelected(0);
    }catch{setNotice("Completion was not saved. Check your connection and try again.");}
-   finally{setBusy(false);}
+   finally{completing.current=false;setBusy(false);}
  }
  return <main className="ot-journey-page cloud-journey"><header className="ot-journey-header"><a href="/" className="ot-header-brand"><img src={PASS_LOGO_DATA} alt="PASS Daily"/></a><div className="reading-header-links"><Link href="/the-word#journeys" className="ot-back-link">← Reading Journeys</Link><ReaderAccountLink className="ot-back-link"/></div></header>
   <section className="cloud-reading-intro"><p className="eyebrow">{prayer?"MY PRAYER JOURNEY":"MY READING JOURNEY"}</p><h1>{plan.title}</h1>
@@ -101,6 +106,7 @@ export default function MyJourney(){
   {user&&enrollment&&!error&&<section className="cloud-reading-body"><div className="journey-schedule"><button type="button" className="button button-primary" onClick={()=>{setSelected(0);setNotice("");document.getElementById("current-reading")?.scrollIntoView({block:"start",behavior:"smooth"})}}>Continue My Reading →</button><label>Choose Week <select value={current.week} onChange={e=>{const first=availableDays.find(d=>d.week===Number(e.target.value));if(first)chooseDay(first.day)}}>{Array.from({length:availableWeek},(_,i)=>i+1).map(w=><option key={w} value={w}>Week {w} — {weekThemes[w]} ({planDays.filter(d=>d.week===w&&d.day<=enrollment.completedDays).length}/{planDays.filter(d=>d.week===w).length} complete)</option>)}</select></label><label>Choose Day <select value={current.day} onChange={e=>chooseDay(Number(e.target.value))}>{weekDays.map(d=><option key={d.day} value={d.day}>Day {d.day} · {d.reading}{d.day<=enrollment.completedDays?" ✓":""}</option>)}</select></label><p>{availableWeek<planWeeks(plan)?"Complete all the readings in your current week to unlock the next week. Completed weeks remain available for review.":"All weeks are now available for review."}</p></div><article className="ot-day-detail" id="current-reading" style={{scrollMarginTop:"1rem"}}><div className="ot-detail-topline"><span>WEEK {current.week} · DAY {current.day}</span><span>{current.day<=enrollment.completedDays?"COMPLETED":canComplete?"READY TO READ":"PREVIEW"}</span></div><h3>{current.title||weekThemes[current.week]}</h3>{enrollment.mode==="group"&&<p>Scheduled: {displayDate(dateForDay(enrollment.startDate,current.day,plan.daysPerWeek))}</p>}<div className="ot-scripture-box"><span className="ot-scripture-label">TODAY'S SCRIPTURE</span><strong>{current.reading}</strong>{prayer||!refs.length?<ReadingLinks reading={current.reading}/>:<><div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:12}}>{refs.map((ref,i)=>{const done=current.day<=enrollment.completedDays||readChapters.includes(ref);return <div key={ref+i} style={{display:"inline-flex",alignItems:"center",minHeight:44,padding:"0 8px",border:"1px solid currentColor",borderRadius:8,background:done?"#e4f3e6":undefined,color:done?"#24763c":undefined}}><label style={{display:"inline-flex",alignItems:"center",justifyContent:"center",minWidth:40,minHeight:44,cursor:canComplete&&!busy?"pointer":"default"}}><input type="checkbox" aria-label={"Mark "+ref+" as read"} checked={done} disabled={!canComplete||busy} onChange={e=>toggleChapter(ref,e.target.checked)} style={{width:19,height:19,accentColor:"#24763c",margin:0}}/></label><a href={"/bible?ref="+encodeURIComponent(ref)+(canComplete?"&task="+encodeURIComponent(taskPrefix+ref):"")} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",minHeight:44,padding:"6px 6px"}}>{ref} {done?"✓":"↗"}</a></div>})}</div><small aria-live="polite">{current.day<=enrollment.completedDays?refs.length:refs.filter(ref=>readChapters.includes(ref)).length}/{refs.length} passages read</small>{canComplete&&<small role="status" style={{display:"block"}}>{sync.status==="synced"?"Chapter progress synced":sync.status==="loading"?"Connecting to your account…":sync.status==="pending"?"Chapter progress pending sync":"Chapter progress saved on this device; cloud sync unavailable."}</small>}{canComplete&&<p style={{fontSize:14,margin:"8px 0 0"}}>Read in PASS Daily, a physical Bible, or any other Bible app. Tick each passage when you finish, or mark all as read below.</p>}</>}</div><div className="ot-introduction"><span className="ot-scripture-label">{prayer?"BEFORE YOU PRAY":"BEFORE YOU READ"}</span><p>{current.introduction||"Take a quiet moment to read the assigned passages thoughtfully. Notice what they reveal about God and how you can respond."}</p></div>
   {prayer&&<div className="ot-introduction"><span className="ot-scripture-label">PRAYER PRACTICE</span><p>Pray the assigned Psalms aloud or silently. Respond to the words with thanksgiving, honest petitions and a personal commitment to trust God. Finish with a moment of stillness and record a prayer or insight if you wish.</p></div>}{(canComplete||current.day<=enrollment.completedDays)&&<div className="ot-godshot"><label htmlFor="cloud-godshot">{prayer?"PRAYER REFLECTION (OPTIONAL)":"YOUR GOD-SHOT (OPTIONAL)"}</label><textarea id="cloud-godshot" placeholder="What did today’s Scripture reveal to you about God?" rows={4} value={reflection} onChange={e=>setReflection(e.target.value)}/><div className="ot-reflection-actions"><span>Private on this device, not shared with leaders. Your reflection is also saved when you complete the reading.</span><button type="button" onClick={()=>{try{localStorage.setItem(reflectionKey,reflection);setNotice("Reflection saved on this device.")}catch{setNotice("Reflection could not be saved.")}}}>Save Reflection</button></div></div>}
   <div className="ot-complete-row"><button type="button" disabled={!canComplete||busy} onClick={complete}>{busy?"Saving…":current.day<=enrollment.completedDays?"✓ Completed":canComplete?(prayer?"Mark This Prayer Day Complete":allRead?"Save Completed Reading":"Mark All as Read"):"Complete Previous Days or Wait for the Start Date"}</button></div>{notice&&<p role="status">{notice}</p>}<div className="ot-day-navigation"><button disabled={current.day===1} onClick={()=>chooseDay(current.day-1)}>← Previous Day</button><button disabled={current.day===availableDays[availableDays.length-1].day} onClick={()=>chooseDay(current.day+1)}>Next Day →</button></div></article></section>}
-  <BrandFooter/>
+  <ReadingDayCelebration event={event}/>
+   <BrandFooter/>
  </main>
 }

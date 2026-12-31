@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ReadingDayCelebration, useReadingDayCelebration } from "../components/reading-day-celebration";
 import WordStudy from "./word-study";
 import KjvAudio from "./kjv-audio";
 import BibleStudyTools from "./bible-study-tools";
@@ -107,6 +108,7 @@ function preferredTranslation(items: Translation[], savedKey: string | null) {
 }
 
 export default function PassDailyBibleReader() {
+  const { event: celebrationEvent, celebrate } = useReadingDayCelebration();
   const appKey = process.env.NEXT_PUBLIC_YVP_APP_KEY;
   const [crossVerse,setCrossVerse]=useState<number|null>(null);
   const [crossText,setCrossText]=useState<Record<string,string>>({});
@@ -162,13 +164,14 @@ export default function PassDailyBibleReader() {
       const [enrolled,chapters]=await Promise.all([tx.get(ref),tx.get(doc(db,"users",planUid,"privateSync",encodeURIComponent(task.scope)))]);
       const d=enrolled.data();
       if(!d||d.planId!==assignedPlan.id)throw Error("Missing enrollment");
-      if(d.completedDays>=task.day)return;
+      if(d.completedDays>=task.day)return false;
       if(!assignedRefs.every(ref=>chapters.data()?.entries?.[ref]==="1"))throw Error("Chapter progress not synced");
       if(d.completedDays!==task.day-1||!validDate(d.startDate)||!validZone(d.timeZone)||today(d.timeZone)<d.startDate)throw Error("Day unavailable");
       tx.update(ref,{completedDays:task.day,updatedAt:serverTimestamp()});
-    }).then(()=>{if(active)setPlanMessage("Day complete! Your reading progress is saved.");}).catch(()=>{if(active)setPlanMessage("Could not save the completed day. Please retry.")}).finally(()=>{if(active)setPlanSaving(false)});
+      return true;
+    }).then(completed=>{if(completed)celebrate(task.day);if(active)setPlanMessage("Day complete! Your reading progress is saved.");}).catch(()=>{if(active)setPlanMessage("Could not save the completed day. Please retry.")}).finally(()=>{if(active)setPlanSaving(false)});
     return()=>{active=false;};
-  },[planWritable,validPlanTask,assignedPlan,allAssignedRead,chapterSync.status,planUid,planRetry,assignedRefs]);
+  },[planWritable,validPlanTask,assignedPlan,allAssignedRead,chapterSync.status,planUid,planRetry,assignedRefs,celebrate]);
   useEffect(()=>{if(finishedDay)setPlanSaving(false);},[finishedDay]);
   const [chapterData, setChapterData] = useState<any>(null);
   const [yvPassage, setYvPassage] = useState<{ content: string; reference?: string } | null>(null);
@@ -567,6 +570,7 @@ export default function PassDailyBibleReader() {
 
   return (
     <div className="pass-unified-reader">
+      <ReadingDayCelebration event={celebrationEvent}/>
       <div className="pass-reader-toolbar">
         <div className="pass-version-picker">
           <label htmlFor="bible-version-select"><span>Bible Translation</span></label>

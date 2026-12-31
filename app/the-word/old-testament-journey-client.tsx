@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { milestoneAfterDay, planDays, weekThemes } from "./old-testament-plan";
 import { unlockedWeek } from "../../lib/reading-journeys";
 import ReadingLinks from "./reading-links";
+import { ReadingDayCelebration, useReadingDayCelebration } from "../components/reading-day-celebration";
 import BrandFooter from "../components/brand-footer";
 import ReaderAccountLink from "../components/reader-account-link";
 import { PASS_LOGO_DATA } from "../pass-logo-data";
@@ -15,6 +16,7 @@ type SavedState = { completed: number[]; reflections: Record<number, string>; se
 const emptyState: SavedState = { completed: [], reflections: {} };
 
 export default function OldTestamentJourneyClient() {
+  const {event, celebrate} = useReadingDayCelebration();
   const [saved, setSaved] = useState<SavedState>(emptyState);
   const [selectedWeek, setSelectedWeek] = useState(1);
   const [selectedDay, setSelectedDay] = useState(1);
@@ -86,10 +88,11 @@ export default function OldTestamentJourneyClient() {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(withPosition));
     } catch {
       setSavedNotice("Your browser could not save this change. You can still use the page while it remains open.");
-      return;
+      return false;
     }
     setSavedNotice("Saved on this device.");
     window.setTimeout(() => setSavedNotice(""), 2400);
+    return true;
   }
 
   function chooseWeek(week: number) {
@@ -113,7 +116,7 @@ export default function OldTestamentJourneyClient() {
     if (!isComplete && day !== nextUnlockedDay) return;
     if (isComplete && saved.completed.some((item) => item > day)) return;
     const completed = isComplete ? saved.completed.filter((item) => item !== day) : [...saved.completed, day].sort((a, b) => a - b);
-    persist({ ...saved, completed });
+    if (persist({ ...saved, completed }) && !isComplete) celebrate(day);
   }
 
   function saveReflection() {
@@ -209,6 +212,7 @@ export default function OldTestamentJourneyClient() {
       </section>
 
       <section className="ot-closing-note"><p className="eyebrow">ONE DAY AT A TIME</p><h2>The Goal Is Not a Badge.<br/><em>Let the Word Take Root.</em></h2><p>Whether you are moving steadily, catching up, or beginning again, keep making room for God's Word. He sees the heart.</p></section>
+      <ReadingDayCelebration event={event} />
       <BrandFooter />
     </main>
   );
