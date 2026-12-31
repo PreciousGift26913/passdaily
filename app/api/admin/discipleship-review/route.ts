@@ -4,6 +4,7 @@ import {memberIdentity,memberResponse,memberFailure,MemberError} from "../../../
 import {publishedCourses} from "../../../discipleship/published-courses";
 import {LESSONS_PER_MODULE,type FormationLesson} from "../../../discipleship/formation";
 import {createHash} from "node:crypto";
+import {createdToKnowGod} from "../../../admin/discipleship/created-to-know-god";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const collectionName="discipleshipEditorial";
@@ -50,7 +51,7 @@ export async function GET(req:NextRequest){
       const saved=editable(item,data);
       return memberResponse({lesson:saved.lesson,notes:saved.notes});
     }
-    const data=(await ref.get()).data();return memberResponse({...item,...editable(item,data)});
+    const data=(await ref.get()).data();return memberResponse({...item,...editable(item,data),...(item.id==="foundations-1"?{experienceProposal:createdToKnowGod}:{})});
   }
   const saved=await db.collection(collectionName).get();
   const byId=new Map(saved.docs.map(d=>[d.id,d.data()]));
@@ -81,6 +82,6 @@ export async function POST(req:NextRequest){
     }
     tx.set(ref,{lessonJson:JSON.stringify(body.lesson),status:body.status,notes:body.notes,revision:body.revision+1,sourceHash:item.sourceHash,updatedAt:FieldValue.serverTimestamp(),updatedBy:identity.uid});
   });
-  return memberResponse({...item,...editable(item,(await ref.get()).data())});
+  return memberResponse({...item,...editable(item,(await ref.get()).data()),...(item.id==="foundations-1"?{experienceProposal:createdToKnowGod}:{})});
  }catch(e){return memberFailure(e)}
 }

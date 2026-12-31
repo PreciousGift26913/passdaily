@@ -2,29 +2,30 @@
 import { useState } from "react";
 import { ScriptureRef, ScriptureText } from "../../discipleship/scripture-preview";
 import JourneyPhoto from "../../components/journey-photography";
-import { createdToKnowGod as lesson } from "./created-to-know-god";
+import type { FormationLesson } from "../../discipleship/formation";
 import css from "./experience.module.css";
 
-const checkpoints: {title:string;kind:string;index?:number}[] = [
+function makeCheckpoints(lesson:FormationLesson): {title:string;kind:string;index?:number}[] { return [
  { title:"Begin the journey", kind:"start" },
  ...lesson.teach.map(([title], index)=>({title,kind:"teach",index})),
  {title:"Explore a real-life decision",kind:"scenario"},
  {title:"Study, reflect and practise",kind:"practice"},
  {title:"Check your understanding",kind:"quiz"},
  {title:"Carry it into your day",kind:"finish"}
-];
+]; }
 const concepts=[
  {title:"The Creator",detail:"God exists independently of creation. All life depends on Him.",reference:"Acts 17:24–28"},
  {title:"His Creation",detail:"Humanity receives dignity and purpose from God, not from personal achievement.",reference:"Genesis 1:26–31"},
  {title:"Our Response",detail:"We respond in gratitude, worship, stewardship and respect for others.",reference:"Revelation 4:11"}
 ];
-const responseChoices=[
+function makeResponseChoices(lesson:FormationLesson){return [
  {text:"Tell them to stop feeling sorry for themselves and try harder.",right:false,feedback:"That may overlook their loss and imply that dignity depends on performance. Consider the distinction between worth and employment."},
  {text:"Listen, affirm their God-given dignity, and offer practical support.",right:true,feedback:lesson.scenario[1]},
  {text:"Promise them that God will replace their job immediately if they have faith.",right:false,feedback:"Scripture gives grounds for hope and care, not a guarantee of an immediate change in circumstances."}
-];
+]; }
 
-export default function LearningExperience({onAdopt}:{onAdopt:()=>void}){
+export default function LearningExperience({lesson,onAdopt}:{lesson:FormationLesson;onAdopt:()=>void}){
+ const checkpoints=makeCheckpoints(lesson),responseChoices=makeResponseChoices(lesson);
  const [step,setStep]=useState(0),[concept,setConcept]=useState<number|null>(null),[choice,setChoice]=useState<number|null>(null);
  const [studied,setStudied]=useState<number[]>([]),[memory,setMemory]=useState(false),[answers,setAnswers]=useState<Record<number,number>>({}),[question,setQuestion]=useState(0);
  const [practices,setPractices]=useState<number[]>([]),[reflection,setReflection]=useState("");
