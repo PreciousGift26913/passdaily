@@ -4,21 +4,40 @@ import { createPortal } from "react-dom";
 import styles from "./reading-day-celebration.module.css";
 
 type Celebration = { day: number; sequence: number; prayer: boolean };
-const palette = ["#087c49", "#27bd76", "#065e39", "#d6a84a", "#ffdb83", "#f6eccb", "#83d4a7"];
+const CELEBRATION_MS = 9000;
+const palette = ["#0b8c53", "#3ac789", "#f4c54f", "#f5e4b6", "#ec4267", "#b979db", "#58bee3", "#ff9e56", "#f28bb2"];
+const heartColors = ["#c51f42", "#ed3657", "#ef718b", "#f599b7"];
+const starColors = ["#ffda53", "#f9b936", "#ffe7a3", "#e5b34f"];
+const shapes = ["foil", "heart", "star", "ribbon", "diamond", "foil", "dot", "heart", "star", "ribbon"];
 const random = (i: number, salt: number) => {
   const n = Math.sin((i + 1) * 78.233 + salt * 39.73) * 43758.5453;
   return n - Math.floor(n);
 };
-const particles = Array.from({ length: 112 }, (_, i) => ({
-  "--left": `${(i + random(i, 1)) / 112 * 100}%`,
-  "--delay": `${random(i, 2) * 1.05}s`,
-  "--duration": `${3.5 + random(i, 3) * .45}s`,
-  "--drift": `${(random(i, 4) - .5) * 150}px`,
-  "--spin": `${(random(i, 5) > .5 ? 1 : -1) * (360 + random(i, 6) * 720)}deg`,
-  "--size": `${6 + random(i, 7) * 8}px`,
-  "--color": palette[i % palette.length],
-  "--shape": i % 5 === 0 ? "50%" : "2px",
-} as CSSProperties));
+const particles = Array.from({ length: 144 }, (_, i) => {
+  const shape = shapes[i % shapes.length];
+  const colors = shape === "heart" ? heartColors : shape === "star" ? starColors : palette;
+  const delay = i < 28 ? random(i, 2) * .45 : .35 + random(i, 2) * 2.8;
+  const duration = Math.min(5.75 + random(i, 3) * 2.15, 8.85 - delay);
+  const direction = random(i, 5) > .5 ? 1 : -1;
+  const size = shape === "heart" || shape === "star" ? 13 + random(i, 7) * 10 : 6 + random(i, 7) * 9;
+  return {
+    shape,
+    style: {
+      "--left": `${random(i, 1) * 100}%`,
+      "--delay": `${delay}s`,
+      "--duration": `${duration}s`,
+      "--wind": `${direction * (18 + random(i, 4) * 95)}px`,
+      "--sway": `${direction * (12 + random(i, 8) * 45)}px`,
+      "--sway-duration": `${1.25 + random(i, 9) * 1.9}s`,
+      "--sway-phase": `-${random(i, 10) * 3}s`,
+      "--spin-start": `${(random(i, 11) - .5) * 120}deg`,
+      "--spin": `${direction * (shape === "heart" || shape === "star" ? 80 + random(i, 6) * 160 : 220 + random(i, 6) * 420)}deg`,
+      "--flip": `${shape === "heart" || shape === "star" ? 35 + random(i, 12) * 50 : 360 + random(i, 12) * 360}deg`,
+      "--size": `${size}px`,
+      "--color": colors[Math.floor(random(i, 13) * colors.length)],
+    } as CSSProperties
+  };
+});
 
 export function useReadingDayCelebration() {
   const [event, setEvent] = useState<Celebration | null>(null);
@@ -30,7 +49,7 @@ export function useReadingDayCelebration() {
   }, []);
   useEffect(() => {
     if (!event) return;
-    const timeout = window.setTimeout(() => setEvent(null), 5000);
+    const timeout = window.setTimeout(() => setEvent(null), CELEBRATION_MS);
     return () => window.clearTimeout(timeout);
   }, [event]);
   return { event, celebrate };
@@ -40,7 +59,7 @@ export function ReadingDayCelebration({ event }: { event: Celebration | null }) 
   return createPortal(
     <div key={event.sequence} className={styles.stage} role="status" aria-live="polite">
       <div className={styles.confetti} aria-hidden="true">
-        {particles.map((style, i) => <span className={styles.particle} key={i} style={style} />)}
+        {particles.map(({ shape, style }, i) => <span className={styles.particle} key={i} style={style}><span className={styles.sway}><span className={styles.piece} data-shape={shape} /></span></span>)}
       </div>
       <div className={styles.centre}>
         <div className={styles.medal} aria-hidden="true">

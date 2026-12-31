@@ -1,6 +1,6 @@
 .stage {
   position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
-  overflow: hidden; pointer-events: none; isolation: isolate; animation: exit 5s both;
+  overflow: hidden; pointer-events: none; isolation: isolate; animation: exit 9s both;
   background: radial-gradient(ellipse at center, rgba(8,38,25,.34), rgba(8,38,25,.09) 50%, transparent 80%);
 }
 .centre {
@@ -37,11 +37,34 @@
 .message span { font-size: clamp(13px,3.5vw,16px); color: #e6f6df; }
 .confetti { position: absolute; inset: 0; z-index: 2; overflow: hidden; }
 .particle {
-  position: absolute; top: -20px; left: var(--left); width: var(--size); height: calc(var(--size) * 1.65);
-  border-radius: var(--shape);
-  background: linear-gradient(135deg,#fff9 0%,transparent 45%,#0003 100%),var(--color);
-  box-shadow: 0 1px 2px #092e2440;
+  position: absolute; top: -32px; left: var(--left);
+  width: var(--size); height: var(--size);
+  opacity: 0;
   animation: confettiFall var(--duration) var(--delay) linear both;
+}
+.sway {
+  display: block; width: 100%; height: 100%;
+  animation: confettiSway var(--sway-duration) var(--sway-phase) ease-in-out infinite alternate;
+}
+.piece {
+  display: block; width: 100%; height: 100%;
+  background: linear-gradient(135deg,#fff9 0%,transparent 38%,#0003 100%),var(--color);
+  animation: confettiTurn var(--duration) var(--delay) ease-in-out both;
+}
+.piece[data-shape="foil"] { height: 155%; border-radius: 2px; }
+.piece[data-shape="dot"] { border-radius: 50%; }
+.piece[data-shape="diamond"] { clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%); }
+.piece[data-shape="heart"] {
+  clip-path: polygon(50% 93%, 12% 57%, 4% 43%, 2% 29%, 8% 15%, 20% 7%, 34% 6%, 44% 12%, 50% 23%, 56% 12%, 66% 6%, 80% 7%, 92% 15%, 98% 29%, 96% 43%, 88% 57%);
+  background: linear-gradient(145deg,#fffc 0%,transparent 37%,#92122e55 95%),var(--color);
+}
+.piece[data-shape="star"] {
+  clip-path: polygon(50% 0%,62% 35%,100% 35%,70% 58%,82% 96%,50% 73%,18% 96%,30% 58%,0% 35%,38% 35%);
+  background: linear-gradient(145deg,#fff 0%,#fff5 25%,transparent 48%,#b7802555 100%),var(--color);
+}
+.piece[data-shape="ribbon"] {
+  height: 220%; width: 72%;
+  clip-path: polygon(0% 0%,70% 0%,100% 25%,60% 49%,100% 74%,70% 100%,0% 100%,34% 74%,0% 49%,40% 25%);
 }
 @keyframes entrance {
   0% { opacity: 0; transform: scale(.35) translateY(25px); }
@@ -49,12 +72,25 @@
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 @keyframes confettiFall {
-  0% { opacity: 0; transform: translate3d(0,-20px,0) rotate(0deg) rotateY(0deg); }
-  7% { opacity: 1; }
-  85% { opacity: 1; }
-  100% { opacity: 0; transform: translate3d(var(--drift),calc(100vh + 60px),0) rotate(var(--spin)) rotateY(700deg); }
+  0% { opacity: 0; transform: translate3d(0,-24px,0); }
+  8% { opacity: 1; }
+  22% { transform: translate3d(calc(var(--wind) * .18),17vh,0); }
+  49% { transform: translate3d(calc(var(--wind) * .48),47vh,0); }
+  76% { transform: translate3d(calc(var(--wind) * .8),72vh,0); }
+  91% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--wind),calc(100vh + 64px),0); }
 }
-@keyframes exit { 0%,88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes confettiSway {
+  from { transform: translateX(calc(var(--sway) * -1)); }
+  to { transform: translateX(var(--sway)); }
+}
+@keyframes confettiTurn {
+  0% { transform: rotate(var(--spin-start)) rotateY(0deg); }
+  38% { transform: rotate(calc(var(--spin) * .42)) rotateY(calc(var(--flip) * .55)); }
+  72% { transform: rotate(calc(var(--spin) * .7)) rotateY(calc(var(--flip) * .15)); }
+  100% { transform: rotate(var(--spin)) rotateY(var(--flip)); }
+}
+@keyframes exit { 0%,94% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .stage,.centre { animation: none; }
   .confetti { display: none; }
