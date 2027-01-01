@@ -1,5 +1,5 @@
 .stage {
-  position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center;
   overflow: hidden; pointer-events: none; isolation: isolate; animation: exit 9s both;
   background: radial-gradient(ellipse at center, rgba(8,38,25,.34), rgba(8,38,25,.09) 50%, transparent 80%);
 }
@@ -9,7 +9,7 @@
   animation: entrance .78s cubic-bezier(.18,.85,.31,1.3) both;
 }
 .medal {
-  width: clamp(156px,47vw,216px); aspect-ratio: 1; border-radius: 50%;
+  width: 200px; height: 200px; width: clamp(156px,47vw,216px); height: clamp(156px,47vw,216px); border-radius: 50%;
   position: relative; display: grid; place-items: center;
   background: radial-gradient(circle at 36% 26%, #fffef1 0%, #eff8e7 42%, #a2d4a8 76%, #4c9366 100%);
   border: 3px solid #d9b65d;
@@ -25,7 +25,7 @@
 }
 .check {
   width: 100%; height: 100%;
-  clip-path: polygon(7% 46%, 22% 31%, 41% 53%, 79% 10%, 94% 23%, 41% 88%);
+  -webkit-clip-path: polygon(7% 46%, 22% 31%, 41% 53%, 79% 10%, 94% 23%, 41% 88%); clip-path: polygon(7% 46%, 22% 31%, 41% 53%, 79% 10%, 94% 23%, 41% 88%);
   background: linear-gradient(145deg,#d6ffe2 2%,#38c977 25%,#149b4e 47%,#006632 72%,#219d51 94%);
 }
 .message {
@@ -53,18 +53,18 @@
 }
 .piece[data-shape="foil"] { height: 155%; border-radius: 2px; }
 .piece[data-shape="dot"] { border-radius: 50%; }
-.piece[data-shape="diamond"] { clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%); }
+.piece[data-shape="diamond"] { -webkit-clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%); clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%); }
 .piece[data-shape="heart"] {
-  clip-path: polygon(50% 93%, 12% 57%, 4% 43%, 2% 29%, 8% 15%, 20% 7%, 34% 6%, 44% 12%, 50% 23%, 56% 12%, 66% 6%, 80% 7%, 92% 15%, 98% 29%, 96% 43%, 88% 57%);
+  -webkit-clip-path: polygon(50% 93%, 12% 57%, 4% 43%, 2% 29%, 8% 15%, 20% 7%, 34% 6%, 44% 12%, 50% 23%, 56% 12%, 66% 6%, 80% 7%, 92% 15%, 98% 29%, 96% 43%, 88% 57%); clip-path: polygon(50% 93%, 12% 57%, 4% 43%, 2% 29%, 8% 15%, 20% 7%, 34% 6%, 44% 12%, 50% 23%, 56% 12%, 66% 6%, 80% 7%, 92% 15%, 98% 29%, 96% 43%, 88% 57%);
   background: linear-gradient(145deg,#fffc 0%,transparent 37%,#92122e55 95%),var(--color);
 }
 .piece[data-shape="star"] {
-  clip-path: polygon(50% 0%,62% 35%,100% 35%,70% 58%,82% 96%,50% 73%,18% 96%,30% 58%,0% 35%,38% 35%);
+  -webkit-clip-path: polygon(50% 0%,62% 35%,100% 35%,70% 58%,82% 96%,50% 73%,18% 96%,30% 58%,0% 35%,38% 35%); clip-path: polygon(50% 0%,62% 35%,100% 35%,70% 58%,82% 96%,50% 73%,18% 96%,30% 58%,0% 35%,38% 35%);
   background: linear-gradient(145deg,#fff 0%,#fff5 25%,transparent 48%,#b7802555 100%),var(--color);
 }
 .piece[data-shape="ribbon"] {
   height: 220%; width: 72%;
-  clip-path: polygon(0% 0%,70% 0%,100% 25%,60% 49%,100% 74%,70% 100%,0% 100%,34% 74%,0% 49%,40% 25%);
+  -webkit-clip-path: polygon(0% 0%,70% 0%,100% 25%,60% 49%,100% 74%,70% 100%,0% 100%,34% 74%,0% 49%,40% 25%); clip-path: polygon(0% 0%,70% 0%,100% 25%,60% 49%,100% 74%,70% 100%,0% 100%,34% 74%,0% 49%,40% 25%);
 }
 @keyframes entrance {
   0% { opacity: 0; transform: scale(.35) translateY(25px); }
@@ -74,23 +74,33 @@
 @keyframes confettiFall {
   0% { opacity: 0; transform: translate3d(0,-24px,0); }
   8% { opacity: 1; }
-  22% { transform: translate3d(calc(var(--wind) * .18),17vh,0); }
-  49% { transform: translate3d(calc(var(--wind) * .48),47vh,0); }
-  76% { transform: translate3d(calc(var(--wind) * .8),72vh,0); }
+  22% { transform: translate3d(var(--wind-early),17vh,0); }
+  49% { transform: translate3d(var(--wind-mid),47vh,0); }
+  76% { transform: translate3d(var(--wind-late),72vh,0); }
   91% { opacity: 1; }
   100% { opacity: 0; transform: translate3d(var(--wind),calc(100vh + 64px),0); }
 }
 @keyframes confettiSway {
-  from { transform: translateX(calc(var(--sway) * -1)); }
+  from { transform: translateX(var(--sway-opposite)); }
   to { transform: translateX(var(--sway)); }
 }
 @keyframes confettiTurn {
   0% { transform: rotate(var(--spin-start)) rotateY(0deg); }
-  38% { transform: rotate(calc(var(--spin) * .42)) rotateY(calc(var(--flip) * .55)); }
-  72% { transform: rotate(calc(var(--spin) * .7)) rotateY(calc(var(--flip) * .15)); }
+  38% { transform: rotate(var(--spin-mid)) rotateY(var(--flip-mid)); }
+  72% { transform: rotate(var(--spin-late)) rotateY(var(--flip-late)); }
   100% { transform: rotate(var(--spin)) rotateY(var(--flip)); }
 }
 @keyframes exit { 0%,94% { opacity: 1; } 100% { opacity: 0; } }
+/* Avoid the WebKit combination of clipped shapes and 3D Y rotation; preserve flutter in 2D. */
+@supports (-webkit-touch-callout: none) {
+  .piece { animation-name: confettiTurnWebKit; }
+}
+@keyframes confettiTurnWebKit {
+  0% { transform: rotate(var(--spin-start)) scaleX(1); }
+  38% { transform: rotate(var(--spin-mid)) scaleX(.65); }
+  72% { transform: rotate(var(--spin-late)) scaleX(1); }
+  100% { transform: rotate(var(--spin)) scaleX(.8); }
+}
 @media (prefers-reduced-motion: reduce) {
   .stage,.centre { animation: none; }
   .confetti { display: none; }

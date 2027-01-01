@@ -24,6 +24,7 @@ export default function MyJourney(){
  const [selected,setSelected]=useState(0);
  const [busy,setBusy]=useState(false);
  const completing=useRef(false);
+ const localCompletionIntent=useRef<{uid:string;id:string;day:number;prayer:boolean}|null>(null);
  const {event,celebrate}=useReadingDayCelebration();
  const [reflection,setReflection]=useState("");
  const [orientation,setOrientation]=useState<string|null>(null);
@@ -80,18 +81,29 @@ export default function MyJourney(){
  function toggleChapter(reference:string,checked:boolean){
    if(!canComplete||busy||!taskPrefix||!refs.includes(reference))return;
    if(!sync.write({[reference]:checked?"1":""}))setNotice("Chapter change could not be saved locally. Check the sync status before leaving.");
-   else setNotice("");
+   else {
+     if(checked&&user&&refs.every(ref=>ref===reference||sync.items[ref]==="1"))localCompletionIntent.current={uid:user.uid,id,day:current.day,prayer};
+     else if(!checked&&localCompletionIntent.current?.day===current.day)localCompletionIntent.current=null;
+     setNotice("");
+   }
  }
  const allRead=refs.length>0&&refs.every(ref=>readChapters.includes(ref));
  useEffect(()=>{if(!prayer&&canComplete&&allRead&&sync.status==="synced"&&!busy)void complete();},[allRead,canComplete,scope,sync.status]);
+ useEffect(()=>{
+   const intent=localCompletionIntent.current;
+   if(!intent||!user||!enrollment||intent.uid!==user.uid||intent.id!==id||enrollment.completedDays<intent.day)return;
+   celebrate(intent.day,intent.prayer,intent.uid+":"+intent.id+":"+intent.day);
+   localCompletionIntent.current=null;
+ },[user,id,enrollment?.completedDays,celebrate]);
  async function complete(){
    if(!user||!enrollment||!canComplete||busy||completing.current)return;
     completing.current=true;
+    if(!allRead||prayer) localCompletionIntent.current={uid:user.uid,id,day:current.day,prayer};
    setBusy(true);setNotice("");
    try{
      const db=getFirebaseDb(),ref=doc(db,"users",user.uid,"enrollments",id);
      const completed=await runTransaction(db,async tx=>{const d=(await tx.get(ref)).data();if(!d||d.planId!==plan.id)throw Error("Missing enrollment");if(d.completedDays>=current.day)return false;if(d.completedDays!==current.day-1)throw Error("Complete previous day first");tx.update(ref,{completedDays:current.day,updatedAt:serverTimestamp()});return true;});
-      if(completed)celebrate(current.day,prayer);
+      if(completed)celebrate(current.day,prayer,user.uid+":"+id+":"+current.day);
      let reflectionSaved=true;
      if(reflectionKey&&reflection.trim())try{localStorage.setItem(reflectionKey,reflection)}catch{reflectionSaved=false;}
      setNotice(reflectionSaved?"Reading complete! Your progress is saved to your account.":"Reading complete! Your progress is saved, but your reflection could not be saved on this device.");

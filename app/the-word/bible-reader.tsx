@@ -134,6 +134,7 @@ export default function PassDailyBibleReader() {
   },[]);
   const [planEnrollment,setPlanEnrollment]=useState<Enrollment|null>(null);
   const [planSaving,setPlanSaving]=useState(false);
+  const localCompletionIntent=useRef<{key:string;day:number}|null>(null);
   const [planRetry,setPlanRetry]=useState(0);
   useEffect(()=>{
     setPlanEnrollment(null);
@@ -169,10 +170,18 @@ export default function PassDailyBibleReader() {
       if(d.completedDays!==task.day-1||!validDate(d.startDate)||!validZone(d.timeZone)||today(d.timeZone)<d.startDate)throw Error("Day unavailable");
       tx.update(ref,{completedDays:task.day,updatedAt:serverTimestamp()});
       return true;
-    }).then(completed=>{if(completed)celebrate(task.day);if(active)setPlanMessage("Day complete! Your reading progress is saved.");}).catch(()=>{if(active)setPlanMessage("Could not save the completed day. Please retry.")}).finally(()=>{if(active)setPlanSaving(false)});
+    }).then(completed=>{if(completed)celebrate(task.day,false,planUid+":"+task.id+":"+task.day);if(active)setPlanMessage("Day complete! Your reading progress is saved.");}).catch(()=>{if(active)setPlanMessage("Could not save the completed day. Please retry.")}).finally(()=>{if(active)setPlanSaving(false)});
     return()=>{active=false;};
   },[planWritable,validPlanTask,assignedPlan,allAssignedRead,chapterSync.status,planUid,planRetry,assignedRefs,celebrate]);
-  useEffect(()=>{if(finishedDay)setPlanSaving(false);},[finishedDay]);
+  useEffect(()=>{
+    if(!finishedDay||!validPlanTask)return;
+    setPlanSaving(false);
+    const key=planUid+":"+validPlanTask.id+":"+validPlanTask.day;
+    if(localCompletionIntent.current?.key===key){
+      celebrate(validPlanTask.day,false,key);
+      localCompletionIntent.current=null;
+    }
+  },[finishedDay,validPlanTask,planUid,celebrate]);
   const [chapterData, setChapterData] = useState<any>(null);
   const [yvPassage, setYvPassage] = useState<{ content: string; reference?: string } | null>(null);
   const [apiPassage, setApiPassage] = useState<ApiPassage | null>(null);
@@ -450,6 +459,9 @@ export default function PassDailyBibleReader() {
   function markPlanRead(){
     if(!planWritable||!currentPlanRef||!passageReady||planRead||chapterSync.status==="loading")return false;
     if(!chapterSync.write({[currentPlanRef]:"1"})){setPlanMessage("Chapter progress could not be stored locally. Check your connection and retry.");return false;}
+    if(validPlanTask&&assignedRefs.every(ref=>ref===currentPlanRef||chapterSync.items[ref]==="1")){
+      localCompletionIntent.current={key:planUid+":"+validPlanTask.id+":"+validPlanTask.day,day:validPlanTask.day};
+    }
     setPlanMessage("");return true;
   }
   function nextReading(){
