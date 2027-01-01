@@ -12,7 +12,6 @@ export default function BiblePage() {
       <section className="reader-panel bible-page-panel" id="reader" aria-labelledby="bible-page-title">
         <div className="bible-page-heading">
           <h1 id="bible-page-title">Bible Reader</h1>
-          <p>Read, search and study Scripture in your preferred translation.</p>
         </div>
         <PassDailyBibleReader />
       </section>

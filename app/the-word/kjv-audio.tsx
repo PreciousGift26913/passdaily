@@ -121,10 +121,10 @@ function RecordedNarration({bibleId,version,bookId,bookTitle,chapter,first,last,
  {selected?.copyright&&<small>{selected.copyright}</small>}<small>Audio provided through <a href="https://www.bible.com/" target="_blank" rel="noreferrer">YouVersion Platform</a>. Audio streams only when opened; listening does not automatically complete your reading plan.</small>
  </div>;
 }
-type AudioProps={bookId:string;bookTitle:string;chapter:number;first?:number;last?:number;bibleId?:number;version?:string};
-export default function KjvAudio({bibleId=1,version="KJV",...passage}:AudioProps){
- const [open,setOpen]=useState(false),[mode,setMode]=useState<"recorded"|"device">("recorded");
- return <section className="audio-reader"><div className="audio-reader-heading"><div><strong>Listen to the Bible</strong><small>{version} · Recorded readers &amp; KJV device voices</small></div><button type="button" className="journey-inline" onClick={()=>setOpen(v=>!v)}>{open?"Close Audio":"Open Audio"}</button></div>
+type AudioProps={bookId:string;bookTitle:string;chapter:number;first?:number;last?:number;bibleId?:number;version?:string;initiallyOpen?:boolean};
+export default function KjvAudio({bibleId=1,version="KJV",initiallyOpen=false,...passage}:AudioProps){
+ const [open,setOpen]=useState(initiallyOpen),[mode,setMode]=useState<"recorded"|"device">("recorded");
+ return <section className="audio-reader"><div className="audio-reader-heading"><div><strong>Listen to the Bible</strong><small>{version} · Recorded readers &amp; KJV device voices</small></div>{!initiallyOpen&&<button type="button" className="journey-inline" onClick={()=>setOpen(v=>!v)}>{open?"Close Audio":"Open Audio"}</button>}</div>
  {open&&<><div className="audio-buttons" style={{marginTop:12}}><button type="button" aria-pressed={mode==="recorded"} className={"button "+(mode==="recorded"?"button-primary":"")} onClick={()=>setMode("recorded")}>Recorded Readers</button><button type="button" aria-pressed={mode==="device"} className={"button "+(mode==="device"?"button-primary":"")} onClick={()=>setMode("device")}>Device Voices</button></div>
  {mode==="recorded"?<RecordedNarration {...passage} bibleId={bibleId} version={version} onDevice={()=>setMode("device")}/>:<DeviceNarration {...passage}/>}</>}
  </section>;

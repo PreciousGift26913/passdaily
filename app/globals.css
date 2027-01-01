@@ -855,3 +855,49 @@ footer.pass-brand-footer .social-brand-icon{display:block;width:26px;height:26px
 .journey-tags span[data-tone="plum"]{color:var(--accent-plum);background:var(--accent-plum-bg)}
 .journey-tags span[data-tone="neutral"]{color:var(--accent-neutral);background:var(--accent-neutral-bg)}
 @media(prefers-reduced-motion:reduce){.footer-social-link{transition:none}.footer-social-link:hover{transform:none}}
+
+/* Focused Bible reader: navigation and optional tools take one compact block. */
+html:has(.bible-page){scroll-behavior:auto}
+.pass-reader-start{scroll-margin-top:8px;background:#f5f8f2}
+.pass-reader-toolbar.pass-compact-toolbar{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(68px,.5fr);gap:9px;padding:10px 14px 8px;border-bottom:0;align-items:end}
+.pass-compact-toolbar label,.pass-compact-toolbar label:first-child{grid-column:auto;gap:3px}
+.pass-compact-toolbar label span{font-size:10px;letter-spacing:.45px;text-transform:none}
+.pass-compact-toolbar select{width:100%;min-width:0;min-height:42px;border-radius:8px;padding:7px 24px 7px 9px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pass-reader-actions{display:flex;gap:6px;padding:0 14px 10px;border-bottom:1px solid #dce5db}
+.pass-reader-actions button{flex:1 1 0;min-width:0;min-height:38px;padding:6px 5px;border:1px solid #d6e2d5;border-radius:8px;background:#fff;color:#31583f;font:inherit;font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
+.pass-reader-actions button[aria-expanded=true]{background:#31583f;color:white;border-color:#31583f}
+.pass-reader-actions button:disabled{opacity:.45;cursor:not-allowed}
+.pass-reader-actions button:focus-visible,.pass-compact-toolbar select:focus-visible{outline:2px solid #347451;outline-offset:2px}
+.pass-reader-tool-panel[hidden]{display:none!important}
+.pass-reader-tool-panel{background:#f7f9f5;border-bottom:1px solid #dce5db}
+.pass-reader-tool-panel>.pass-study,.pass-reader-tool-panel>.audio-reader{margin:10px 14px}
+.pass-compact-version-search{padding:10px 20px 15px}
+.pass-compact-version-search input,.pass-compact-reference-panel select{width:100%;min-height:42px;padding:9px 12px;border:1px solid #cddbcc;border-radius:8px;background:white;color:#20362b;font:inherit;font-size:14px}
+.pass-compact-reference-panel{display:grid;gap:6px;padding:12px 18px}
+.pass-reader-reading-area{padding-top:13px}
+.pass-reader-reading-area>.pass-reader-navigation{gap:9px;padding-bottom:10px;margin-bottom:12px}
+.pass-reader-navigation>div{min-width:0;text-align:center}
+.pass-reader-navigation>div>.eyebrow{font-size:10px;letter-spacing:.35px}
+.pass-reader-navigation button{white-space:normal;line-height:1.3;text-align:center;min-height:38px}
+.pass-reader-navigation h3{font-size:clamp(20px,3vw,28px);line-height:1.2}
+.pass-reader-message{margin:12px 0 24px;padding:12px}
+.bible-page-heading{margin-bottom:10px}
+.bible-page-heading h1{font-size:clamp(22px,3vw,32px);margin:0}
+@media(max-width:700px){
+  .bible-page .word-section-header{padding:6px 4vw;min-height:0;gap:4px 10px}
+  .bible-page .word-section-header .brand-logo{width:min(152px,40vw)}
+  .bible-page .word-section-nav{gap:14px;font-size:11px}
+  .bible-page .word-section-nav a{padding:4px 0}
+  .bible-page-panel{width:calc(100% - 16px);margin:8px auto 28px;padding:8px}
+  .bible-page-heading{margin-bottom:7px}
+  .bible-page-heading h1{font-size:22px}
+  .pass-reader-toolbar.pass-compact-toolbar{padding:8px 8px 6px;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(65px,.6fr)}
+  .pass-compact-toolbar select{font-size:16px;padding:6px 4px;min-height:42px}
+  .pass-reader-actions{padding:0 8px 8px;gap:5px}
+  .pass-reader-actions button{min-height:36px;font-size:11px;padding:5px 3px}
+  .pass-reader-reading-area{padding:10px 12px 18px}
+  .pass-reader-reading-area>.pass-reader-navigation{display:grid;grid-template-columns:minmax(56px,.72fr) minmax(0,1.35fr) minmax(64px,.85fr);gap:6px;padding-bottom:9px;margin-bottom:12px}
+  .pass-reader-navigation>div>.eyebrow{font-size:9px;line-height:1.15;overflow-wrap:anywhere;margin-bottom:4px}
+  .pass-reader-navigation h3{font-size:20px}
+  .pass-reader-navigation button{font-size:11px;padding:7px 4px;min-width:0}
+}

@@ -17,8 +17,8 @@ function normalize(value:string){return value.normalize("NFD").replace(/[\u0300-
 const languageLabel=(value:string)=>value==="hebrew"?"Hebrew":value==="aramaic"?"Aramaic":value==="greek"?"Greek":value;
 const direction=(value:string)=>value==="hebrew"||value==="aramaic"?"rtl":"ltr";
 
-export default function WordStudy({bookId,bookTitle,chapter,firstVerse}:{bookId:string;bookTitle:string;chapter:number;firstVerse?:number}){
-  const [open,setOpen]=useState(false);
+export default function WordStudy({bookId,bookTitle,chapter,firstVerse,initiallyOpen=false}:{bookId:string;bookTitle:string;chapter:number;firstVerse?:number;initiallyOpen?:boolean}){
+  const [open,setOpen]=useState(initiallyOpen);
   const [verses,setVerses]=useState<Verse[]>([]);
   const [verse,setVerse]=useState(firstVerse||1);
   const [filter,setFilter]=useState("");
@@ -81,7 +81,7 @@ export default function WordStudy({bookId,bookTitle,chapter,firstVerse}:{bookId:
   return <section className="pass-study">
     <div className="pass-study-heading">
       <div><h3>Word Study</h3><p>Explore Hebrew, Aramaic and Greek words with English meanings. <a className="journey-inline" href="/lexicon">Open Bible Lexicon →</a></p></div>
-      <button type="button" className="pass-study-toggle" aria-expanded={open} aria-controls="pass-study-content" onClick={()=>setOpen(v=>!v)}>{open?"Close Word Study":"Open Word Study"}</button>
+      {!initiallyOpen&&<button type="button" className="pass-study-toggle" aria-expanded={open} aria-controls="pass-study-content" onClick={()=>setOpen(v=>!v)}>{open?"Close Word Study":"Open Word Study"}</button>}
     </div>
     {open&&<div id="pass-study-content" className="pass-study-content">
       <form className="pass-study-lookup" onSubmit={e=>{e.preventDefault();void lookup(query)}}>

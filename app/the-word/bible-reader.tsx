@@ -183,6 +183,11 @@ export default function PassDailyBibleReader() {
   const [loadedPassageKey,setLoadedPassageKey]=useState("");
   const [error, setError] = useState("");
   const [versionQuery,setVersionQuery]=useState("");
+  const [readerTool,setReaderTool]=useState<"search"|"audio"|"study"|"references"|null>(null);
+  const readerStart=useRef<HTMLDivElement>(null);
+  function jumpToReading(){readerStart.current?.scrollIntoView({block:"start",behavior:"instant" as ScrollBehavior});}
+  function closeTools(){setReaderTool(null);}
+  function toggleTool(tool:"search"|"audio"|"study"|"references"){setReaderTool(current=>current===tool?null:tool);}
   const [scriptureQuery,setScriptureQuery]=useState("");
   const [verseRange,setVerseRange]=useState<{first:number;last:number}|null>(null);
   const [searchResults,setSearchResults]=useState<string[]>([]);
@@ -203,11 +208,26 @@ export default function PassDailyBibleReader() {
 
   useEffect(() => {
     let active = true;
+    const catalogueController=new AbortController();
     async function loadTranslations() {
       setLoadingVersions(true);
       const results: Translation[] = [];
+      let savedKey: string | null = null;
+      try { savedKey = window.localStorage.getItem(VERSION_PREFERENCE_KEY); } catch { /* Private browsing may disable storage. */ }
+      let chosen=false;
+      function publish(final=false){
+        if(!active)return;
+        const unique=Array.from(new Map(results.map(item=>[item.key,item])).values()).sort((a,b)=>a.title.localeCompare(b.title));
+        setTranslations(unique);
+        if(!chosen){
+          const early=unique.find(item=>item.key===(savedKey||(appKey?"youversion:1":"ao:eng_kjv")));
+          const preferred=early||(final?preferredTranslation(unique,savedKey):undefined);
+          if(preferred){chosen=true;setSelectedKey(preferred.key);setLoadingVersions(false);}
+        }
+        if(final){if(!unique.length)setError("Bible editions are temporarily unavailable. Please try again shortly.");setLoadingVersions(false);}
+      }
 
-      const aoRequest = fetch(`${AO_API}/available_translations.json`)
+      const aoRequest = fetch(`${AO_API}/available_translations.json`,{signal:catalogueController.signal})
         .then((response) => {
           if (!response.ok) throw new Error("Could not load the open Bible catalogue.");
           return response.json();
@@ -237,6 +257,7 @@ export default function PassDailyBibleReader() {
             attribution: item.licenseNotice || item.licenseNotes || undefined,
             licenseUrl: item.licenseUrl || item.website || undefined,
           }));
+          publish();
         });
 
       const yvRequest = appKey
@@ -248,7 +269,7 @@ export default function PassDailyBibleReader() {
               params.set("page_size", "99");
               if (pageToken) params.set("page_token", pageToken);
               const response = await fetch(`${YV_API}/bibles?${params.toString()}`, {
-                headers: { "X-YVP-App-Key": appKey },
+                headers: { "X-YVP-App-Key": appKey },signal:catalogueController.signal,
               });
               if (!response.ok) throw new Error("YouVersion editions could not be loaded.");
               const payload = await response.json();
@@ -260,29 +281,20 @@ export default function PassDailyBibleReader() {
                 abbreviation: item.abbreviation || item.localized_abbreviation || String(item.id),
                 attribution: item.copyright || item.promotional_content || undefined,
               }));
+              publish();
               pageToken = payload.next_page_token || "";
             } while (pageToken);
           })()
         : Promise.resolve();
 
-      const apiRequest = apiBible<{translations: Translation[]}>({op:"catalogue"})
-        .then(payload => results.push(...payload.translations))
+      const apiRequest = apiBible<{translations: Translation[]}>({op:"catalogue"},catalogueController.signal)
+        .then(payload => {results.push(...payload.translations);publish();})
         .catch(() => { if(active) setApiCatalogueError("Additional API.Bible editions are temporarily unavailable."); });
       await Promise.allSettled([aoRequest, yvRequest, apiRequest]);
-      if (!active) return;
-
-      const unique = Array.from(new Map(results.map((item) => [item.key, item])).values())
-        .sort((a, b) => a.title.localeCompare(b.title));
-      setTranslations(unique);
-      let savedKey: string | null = null;
-      try { savedKey = window.localStorage.getItem(VERSION_PREFERENCE_KEY); } catch { /* Private browsing may disable storage. */ }
-      const preferred = preferredTranslation(unique, savedKey);
-      if (preferred) setSelectedKey(preferred.key);
-      if (unique.length === 0) setError("Bible editions are temporarily unavailable. Please try again shortly.");
-      setLoadingVersions(false);
+      publish(true);
     }
     loadTranslations();
-    return () => { active = false; };
+    return () => { active = false; catalogueController.abort(); };
     // Load the catalogue once for this app key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appKey]);
@@ -358,10 +370,12 @@ export default function PassDailyBibleReader() {
   const currentPlanRef=planIndex>=0?assignedRefs[planIndex]:"";
   const planRead=!!currentPlanRef&&(finishedDay||chapterSync.items[currentPlanRef]==="1");
   const passageReady=loadedPassageKey===passageKey&&!loadingChapter&&!loadingBooks&&!!(yvPassage?.content||apiPassage?.content||chapterData?.chapter?.content);
+  const passageLoading=loadingVersions||loadingBooks||loadingChapter||(!error&&!!selectedTranslation&&!!selectedBook&&loadedPassageKey!==passageKey);
 
   useEffect(() => {
     if (!selectedTranslation || !selectedBook || loadingBooks || booksOwner !== selectedTranslation.key) return;
     let active = true;
+    const controller = new AbortController();
     setLoadingChapter(true);
     setLoadedPassageKey("");
     setError("");
@@ -377,7 +391,7 @@ export default function PassDailyBibleReader() {
           const passageId = `${bookId}.${chapterNumber}`+(verseRange?`.`+verseRange.first+(verseRange.last!==verseRange.first?"-"+verseRange.last:""):"");
           const response = await fetch(
             `${YV_API}/bibles/${translation.id}/passages/${encodeURIComponent(passageId)}?format=html&include_headings=true&include_notes=true`,
-            { headers: { "X-YVP-App-Key": appKey } },
+            { headers: { "X-YVP-App-Key": appKey }, signal:controller.signal },
           );
           if (!response.ok) throw new Error("This passage could not be loaded from YouVersion. The edition may not be licensed for this app.");
           const payload = await response.json();
@@ -386,10 +400,10 @@ export default function PassDailyBibleReader() {
           const params: Record<string,string> = {op:"passage",id:String(translation.id),chapter:bookId+"."+chapterNumber};
           params.study="1";
           if(verseRange){params.first=String(verseRange.first);params.last=String(verseRange.last);}
-          const payload = await apiBible<ApiPassage>(params);
+          const payload = await apiBible<ApiPassage>(params,controller.signal);
           if(active){setApiPassage(payload);reportBibleView(payload.fumsToken);}
         } else {
-          const response = await fetch(`${AO_API}/${translation.id}/${bookId}/${chapterNumber}.json`);
+          const response = await fetch(`${AO_API}/${translation.id}/${bookId}/${chapterNumber}.json`,{signal:controller.signal});
           if (!response.ok) throw new Error("This chapter could not be loaded from the open Bible source.");
           const payload = await response.json();
           if (active) setChapterData(payload);
@@ -402,7 +416,7 @@ export default function PassDailyBibleReader() {
       }
     }
     loadChapter();
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [selectedTranslation, selectedBook, bookId, chapterNumber, appKey, verseRange, loadingBooks, booksOwner]);
 
   useEffect(() => {
@@ -458,17 +472,17 @@ export default function PassDailyBibleReader() {
     if(next<1){const previous=books[index-1];if(!previous)return;setBookId(previous.id);setChapterNumber(previous.chapters);}
     else if(next>selectedBook.chapters){const following=books[index+1];if(!following)return;setBookId(following.id);setChapterNumber(1);}
     else setChapterNumber(next);
-    setVerseRange(null);
+    setVerseRange(null);closeTools();jumpToReading();
   }
 
   function goToPassage(p:PassageSelection){
     setBookId(p.bookId);setChapterNumber(p.chapter);setVerseRange(p.first&&p.last?{first:p.first,last:p.last}:null);
-    setSearchResults([]);setSearchToken("");setSearchMessage("");
+    searchRequest.current?.abort();setSearchBusy(false);setSearchResults([]);setSearchToken("");setSearchMessage("");closeTools();jumpToReading();
   }
   function changeVersion(key:string){
     if (!translations.some(item => item.key === key)) return;
     try { window.localStorage.setItem(VERSION_PREFERENCE_KEY, key); } catch { /* The choice remains available for this session. */ }
-    searchRequest.current?.abort();setSelectedKey(key);setSearchResults([]);setSearchMessage("");setSearchToken("");setSearchBusy(false);setVersionQuery("");
+    searchRequest.current?.abort();setSelectedKey(key);setSearchResults([]);setSearchMessage("");setSearchToken("");setSearchBusy(false);setVersionQuery("");closeTools();jumpToReading();
   }
   function searchVersion(query:string){
     setVersionQuery(query);
@@ -524,6 +538,7 @@ export default function PassDailyBibleReader() {
   const crossOptions=Object.keys(chapterCrossReferences).map(Number).filter(v=>!verseRange||(v>=verseRange.first&&v<=verseRange.last)).sort((a,b)=>a-b);
   const currentCrossReferences=crossVerse===null?[]:chapterCrossReferences[String(crossVerse)]||[];
   useEffect(()=>{
+    if(!passageReady)return;
     const controller=new AbortController();
     setCrossIndex({key:crossChapterKey,data:{},status:"loading"});
     if(!/^[A-Z0-9]{3}\.\d+$/.test(crossChapterKey))return;
@@ -532,7 +547,7 @@ export default function PassDailyBibleReader() {
       .then(data=>{if(!controller.signal.aborted)setCrossIndex({key:crossChapterKey,data,status:"ready"})})
       .catch(()=>{if(!controller.signal.aborted)setCrossIndex({key:crossChapterKey,data:{},status:"error"})});
     return ()=>controller.abort();
-  },[crossChapterKey]);
+  },[crossChapterKey,passageReady]);
   useEffect(()=>{setCrossVerse(null);setCrossText({});},[bookId,chapterNumber,selectedKey,verseRange]);
   useEffect(()=>{if(crossVerse!==null&&!crossDialog.current?.open)crossDialog.current?.showModal();},[crossVerse]);
   function openCross(verse:number){setCrossText({});setCrossLimit(10);setCrossVerse(verse);}
@@ -571,68 +586,71 @@ export default function PassDailyBibleReader() {
   return (
     <div className="pass-unified-reader">
       <ReadingDayCelebration event={celebrationEvent}/>
-      <div className="pass-reader-toolbar">
-        <div className="pass-version-picker">
-          <label htmlFor="bible-version-select"><span>Bible Translation</span></label>
-          <select id="bible-version-select" value={selectedKey} onChange={event=>changeVersion(event.target.value)} disabled={loadingVersions || translations.length === 0}>
-            {loadingVersions && <option value="">Loading Translations…</option>}
+      <div ref={readerStart} className="pass-reader-start">
+        <div className="pass-reader-toolbar pass-compact-toolbar" aria-label="Choose Bible passage">
+          <label><span>Translation</span><select aria-label="Bible translation" id="bible-version-select" value={selectedKey} onChange={event=>changeVersion(event.target.value)} disabled={loadingVersions||translations.length===0}>
+            {loadingVersions&&<option value="">Loading…</option>}
             {translations.map(item=><option key={item.key} value={item.key}>{item.abbreviation} — {item.title}</option>)}
-          </select>
-          <label htmlFor="bible-version-search" className="pass-version-search-label">Find a Version</label>
-          <input id="bible-version-search" type="search" placeholder="KJV, NIV, NLT, MSG…" value={versionQuery} onChange={e=>searchVersion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();submitVersionSearch()}}} disabled={loadingVersions}/>
-          {versionQuery.trim()&&<div className="pass-version-matches" aria-live="polite">
-            {!filteredTranslations.length?<p>No available version matches. Try its full name or another translation.</p>:<><p>{filteredTranslations.length} matching version{filteredTranslations.length===1?"":"s"} · choose one to open</p>{filteredTranslations.map(item=><button type="button" key={item.key} onClick={()=>changeVersion(item.key)} aria-pressed={selectedKey===item.key}><strong>{item.abbreviation}</strong><span>{item.title}</span><small>{item.provider==="youversion"?"YouVersion":item.provider==="apibible"?"API.Bible":"Open Bible"}</small></button>)}</>}
-          </div>}
+          </select></label>
+          <label><span>Book</span><select aria-label="Bible book" value={bookId} onChange={event=>{goToPassage({bookId:event.target.value,chapter:1})}} disabled={loadingBooks||!books.length}>
+            {books.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
+          </select></label>
+          <label className="pass-chapter-select"><span>Chapter</span><select aria-label="Bible chapter" value={chapterNumber} onChange={event=>changeChapter(Number(event.target.value))} disabled={!selectedBook}>
+            {Array.from({length:selectedBook?.chapters||1},(_,index)=>index+1).map(number=><option key={number} value={number}>{number}</option>)}
+          </select></label>
         </div>
-        <label>
-          <span>Book</span>
-          <select value={bookId} onChange={(event) => { setBookId(event.target.value); setChapterNumber(1); setVerseRange(null); }} disabled={loadingBooks || books.length === 0}>
-            {books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-          </select>
-        </label>
-        <label className="pass-chapter-select">
-          <span>Chapter</span>
-          <select value={chapterNumber} onChange={(event) => {setChapterNumber(Number(event.target.value));setVerseRange(null)}} disabled={!selectedBook}>
-            {Array.from({ length: selectedBook?.chapters || 1 }, (_, index) => index + 1).map((number) => (
-              <option key={number} value={number}>{number}</option>
-            ))}
-          </select>
-        </label>
+        <div className="pass-reader-actions" aria-label="Reader tools">
+          <button type="button" aria-expanded={readerTool==="search"} aria-controls="pass-reader-tool-panel" onClick={()=>toggleTool("search")}>Search</button>
+          <button type="button" aria-expanded={readerTool==="audio"} aria-controls="pass-reader-tool-panel" disabled={!selectedBook} onClick={()=>toggleTool("audio")}>Audio</button>
+          <button type="button" aria-expanded={readerTool==="study"} aria-controls="pass-reader-tool-panel" disabled={!selectedBook} onClick={()=>toggleTool("study")}>Word Study</button>
+          <button type="button" aria-expanded={readerTool==="references"} aria-controls="pass-reader-tool-panel" disabled={!selectedBook} onClick={()=>toggleTool("references")}>References</button>
+        </div>
       </div>
-
-      {apiCatalogueError && <p className="pass-reader-source-note" role="status">{apiCatalogueError}</p>}
-      {selectedTranslation?.provider==="apibible" && <p className="pass-reader-source-note">API.Bible uses anonymous device and session identifiers to report Scripture usage to publishers. PASS Daily does not send your account ID, name or email to the tracker. <a href="https://docs.api.bible/quick-start/licensing-and-access/" target="_blank" rel="noreferrer">About usage reporting</a>.</p>}
+      <div id="pass-reader-tool-panel" className="pass-reader-tool-panel" hidden={!readerTool}>
+        {readerTool==="search"&&<>
       <form className="pass-scripture-search" onSubmit={e=>{e.preventDefault();void searchScripture()}}>
         <label htmlFor="scripture-search">Search Scripture</label>
         <div><input id="scripture-search" type="search" placeholder="John 3:16 or be still and know" maxLength={100} value={scriptureQuery} onChange={e=>{searchRequest.current?.abort();setScriptureQuery(e.target.value);setSearchResults([]);setSearchToken("");setSearchMessage("");setSearchBusy(false)}}/><button type="submit" disabled={searchBusy||loadingBooks||!scriptureQuery.trim()||!selectedTranslation}>{searchBusy?"Searching…":"Search"}</button></div>
         <small>{selectedTranslation?.provider==="ao"?"Reference lookup or search text in the current chapter. For whole-Bible search, choose a YouVersion or API.Bible edition.":"Search a reference, verse, phrase or topic in the selected translation."}</small>
       </form>
       {(searchMessage||searchResults.length>0)&&<div className="pass-scripture-results" aria-live="polite"><p>{searchMessage}</p><div>{searchResults.map(ref=><button key={ref} type="button" onClick={()=>{const p=parseUsfm(ref,books);if(p)goToPassage(p);else setSearchMessage("This result is not supported in the selected edition.")}}>{friendlyReference(ref)}</button>)}</div>{searchToken&&<button type="button" className="pass-more-results" onClick={()=>void searchScripture(true)} disabled={searchBusy}>Load More Results</button>}</div>}
-      {selectedBook&&<KjvAudio key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?.first||"all")+":"+(verseRange?.last||"all")} bookId={bookId.toUpperCase()} bookTitle={selectedBook.title} chapter={chapterNumber} first={verseRange?.first} last={verseRange?.last} bibleId={selectedTranslation?.provider==="youversion"?Number(selectedTranslation.id):1} version={selectedTranslation?.provider==="youversion"?selectedTranslation.abbreviation:"KJV"}/>}
-      {selectedBook && <WordStudy key={bookId+":"+chapterNumber} bookId={bookId.toUpperCase()} bookTitle={selectedBook.title} chapter={chapterNumber} firstVerse={verseRange?.first}/>}
+
+          <div className="pass-version-picker pass-compact-version-search">
+          <label htmlFor="bible-version-search" className="pass-version-search-label">Find a Version</label>
+          <input id="bible-version-search" type="search" placeholder="KJV, NIV, NLT, MSG…" value={versionQuery} onChange={e=>searchVersion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();submitVersionSearch()}}} disabled={loadingVersions}/>
+          {versionQuery.trim()&&<div className="pass-version-matches" aria-live="polite">
+            {!filteredTranslations.length?<p>No available version matches. Try its full name or another translation.</p>:<><p>{filteredTranslations.length} matching version{filteredTranslations.length===1?"":"s"} · choose one to open</p>{filteredTranslations.map(item=><button type="button" key={item.key} onClick={()=>changeVersion(item.key)} aria-pressed={selectedKey===item.key}><strong>{item.abbreviation}</strong><span>{item.title}</span><small>{item.provider==="youversion"?"YouVersion":item.provider==="apibible"?"API.Bible":"Open Bible"}</small></button>)}</>}
+          </div>}
+
+          </div>
+        </>}
+        {readerTool==="audio"&&selectedBook&&<KjvAudio initiallyOpen key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?.first||"all")+":"+(verseRange?.last||"all")} bookId={bookId.toUpperCase()} bookTitle={selectedBook.title} chapter={chapterNumber} first={verseRange?.first} last={verseRange?.last} bibleId={selectedTranslation?.provider==="youversion"?Number(selectedTranslation.id):1} version={selectedTranslation?.provider==="youversion"?selectedTranslation.abbreviation:"KJV"}/>}
+        {readerTool==="study"&&selectedBook && <WordStudy initiallyOpen key={bookId+":"+chapterNumber} bookId={bookId.toUpperCase()} bookTitle={selectedBook.title} chapter={chapterNumber} firstVerse={verseRange?.first}/>}
+                {readerTool==="references"&&<div className="pass-compact-reference-panel">
+          <label htmlFor="pass-cross-verse" style={{fontWeight:600}}>{apiPassage?.format==="html"?"Additional related Scriptures":"Cross-references"}</label>
+          <select id="pass-cross-verse" value="" disabled={!passageReady||!crossOptions.length} onChange={e=>{if(e.target.value)openCross(Number(e.target.value))}}>
+            <option value="">{crossOptions.length?"Choose a verse":crossIndex.key!==crossChapterKey||crossIndex.status==="loading"?"Loading references…":crossIndex.status==="error"?"References unavailable":"No related verses"}</option>
+            {crossOptions.map(v=><option key={v} value={v}>Verse {v} ({chapterCrossReferences[String(v)].length})</option>)}
+          </select>
+        </div>}
+      </div>
       <div className="pass-reader-reading-area">
         <div className="pass-reader-navigation">
           <button type="button" onClick={previousReading} disabled={!selectedBook || (chapterNumber <= 1 && books[0]?.id===bookId)}>← Previous</button>
           <div>
             <p className="eyebrow">{selectedTranslation?selectedTranslation.abbreviation+" · "+selectedTranslation.title:"READ THE WORD"}</p>
-            <h3>{selectedBook?.title || "Preparing Your Bible"} {selectedBook ? chapterNumber : ""}{verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"–"+verseRange.last:""):""}</h3>{verseRange&&<button type="button" onClick={()=>setVerseRange(null)}>Show Whole Chapter</button> }
+            <h3>{selectedBook?.title || "Preparing Your Bible"} {selectedBook ? chapterNumber : ""}{verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"–"+verseRange.last:""):""}</h3>{verseRange&&<button type="button" onClick={()=>{setVerseRange(null);closeTools();jumpToReading()}}>Show Whole Chapter</button> }
           </div>
           <button type="button" onClick={advance} disabled={nextDisabled}>{planNextLabel}</button>
         </div>
 
-        {(loadingVersions || loadingBooks || loadingChapter) && (
-          <div className="pass-reader-message" role="status">Preparing your reading…</div>
+        {passageLoading && (
+          <div className="pass-reader-message" role="status">Loading Scripture…</div>
         )}
         {error && <div className="pass-reader-error" role="alert">{error}</div>}
-        {!loadingChapter&&!loadingBooks&&selectedBook&&<div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",padding:"8px 0 14px"}}>
-          <label htmlFor="pass-cross-verse" style={{fontWeight:600}}>{apiPassage?.format==="html"?"Additional related Scriptures":"Cross-references"}</label>
-          <select id="pass-cross-verse" value="" disabled={!crossOptions.length} onChange={e=>{if(e.target.value)openCross(Number(e.target.value))}}>
-            <option value="">{crossOptions.length?"Choose a verse":crossIndex.key!==crossChapterKey||crossIndex.status==="loading"?"Loading references…":crossIndex.status==="error"?"References unavailable":"No related verses"}</option>
-            {crossOptions.map(v=><option key={v} value={v}>Verse {v} ({chapterCrossReferences[String(v)].length})</option>)}
-          </select>
-        </div>}
 
-        {!loadingChapter && !loadingBooks && selectedTranslation && selectedBook && (yvPassage?.content || apiPassage?.content || chapterData?.chapter?.content) && <BibleStudyTools key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} scope={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} reference={selectedBook.title+" "+chapterNumber+(verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"-"+verseRange.last:""):"")+" ("+selectedTranslation.abbreviation+")"} attribution={String(apiPassage?.copyright||selectedTranslation.attribution||"")} chapterReference={selectedBook.title+" "+chapterNumber} version={selectedTranslation.abbreviation}>
+
+        {passageReady && selectedTranslation && selectedBook && <BibleStudyTools key={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} scope={selectedKey+":"+bookId+":"+chapterNumber+":"+(verseRange?verseRange.first+"-"+verseRange.last:"all")} reference={selectedBook.title+" "+chapterNumber+(verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"-"+verseRange.last:""):"")+" ("+selectedTranslation.abbreviation+")"} attribution={String(apiPassage?.copyright||selectedTranslation.attribution||"")} chapterReference={selectedBook.title+" "+chapterNumber} version={selectedTranslation.abbreviation}>
         {!loadingChapter && yvPassage?.content && selectedTranslation?.provider === "youversion" && (
           <div className="pass-yv-content" data-yv-sdk="" data-slot="yv-bible-renderer" dangerouslySetInnerHTML={{ __html: yvPassage.content }} />
         )}
@@ -661,7 +679,7 @@ export default function PassDailyBibleReader() {
         </BibleStudyTools>}
          {validPlanTask&&<div style={{margin:"20px 0",padding:16,border:"1px solid #d1dfd3",borderRadius:12}}><strong>Reading journey · Day {validPlanTask.day}</strong><p>{finishedDay?assignedRefs.length:assignedRefs.filter(ref=>chapterSync.items[ref]==="1").length}/{assignedRefs.length} assigned passages complete</p><progress value={finishedDay?assignedRefs.length:assignedRefs.filter(ref=>chapterSync.items[ref]==="1").length} max={assignedRefs.length}/>{currentPlanRef&&passageReady&&<div><button type="button" className="button button-primary" disabled={planRead||!planWritable||chapterSync.status==="loading"||planSaving} onClick={markPlanRead}>{planRead?"✓ Reading completed":"Mark as Read"}</button></div>}{finishedDay?<p role="status">✓ Day {validPlanTask.day} complete. Your reading progress is saved.</p>:<p role="status">{planSaving?"Saving completed day…":chapterSync.status==="synced"?"Progress synced":chapterSync.status==="pending"?"Syncing progress…":chapterSync.status==="loading"?"Connecting to your journey…":"Progress saved locally; cloud sync unavailable."}</p>}{planMessage&&!finishedDay&&<p role="status">{planMessage}</p>}{planWritable&&allAssignedRead&&chapterSync.status==="synced"&&!planSaving&&!finishedDay&&<button type="button" onClick={()=>setPlanRetry(n=>n+1)}>Retry saving day</button>}{finishedDay&&assignedPlan&&validPlanTask.day<assignedPlan.days.length&&(()=>{const next=readingReferences(assignedPlan.days[validPlanTask.day].reading)[0];return next?<p><a className="button button-primary" href={"/bible?ref="+encodeURIComponent(next)+"&task="+encodeURIComponent("passdaily-chapter:"+planUid+":"+validPlanTask.id+":"+(validPlanTask.day+1)+":"+next)}>Start Day {validPlanTask.day+1} →</a></p>:null})()}{planWritable&&planIndex<0&&<p><button type="button" onClick={()=>{const ref=assignedRefs.find(ref=>chapterSync.items[ref]!=="1");const target=ref&&parseReference(ref,books);if(target)goToPassage(target)}}>Return to Assigned Reading</button></p>}<a href={"/the-word/my-journey?enrollment="+encodeURIComponent(validPlanTask.id)}>Return to My Reading Journey</a></div>}
         {crossVerse!==null&&<dialog ref={crossDialog} onClose={()=>setCrossVerse(null)} aria-label="Scripture cross-references" style={{position:"fixed",inset:"auto 0 0",margin:"0 auto",width:"min(100%,640px)",maxHeight:"75vh",overflowY:"auto",border:"1px solid #d1dfd3",borderRadius:"24px 24px 0 0",padding:24,background:"#fff",color:"#213b2a"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><h3>{selectedBook?.title} {chapterNumber}:{crossVerse}</h3><button type="button" onClick={()=>crossDialog.current?.close()}>Close</button></div><p>{currentCrossReferences.length} related Scriptures · <a href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">OpenBible.info (CC BY)</a></p>{currentCrossReferences.slice(0,crossLimit).map(ref=><div key={ref} style={{padding:"12px 0",borderTop:"1px solid #ddd"}}><button type="button" onClick={()=>void previewCross(ref)}>{crossLabel(ref)} · Preview KJV</button>{crossText[ref]&&<p>{crossText[ref]}</p>}<a style={{display:"block"}} href={"/bible?ref="+encodeURIComponent(crossLink(ref))} target="_blank" rel="noopener noreferrer">Open passage ↗</a></div>)}{currentCrossReferences.length>crossLimit&&<button type="button" onClick={()=>setCrossLimit(n=>n+10)}>Show more references</button>}</dialog>}
-        {selectedBook&&!loadingChapter&&<nav className="pass-reader-navigation" aria-label="Bottom chapter navigation"><button type="button" disabled={chapterNumber<=1&&books[0]?.id===bookId} onClick={()=>{previousReading();document.querySelector(".pass-reader-reading-area")?.scrollIntoView({block:"start"});}}>← Previous</button><span>{selectedBook.title} {chapterNumber}</span><button type="button" disabled={nextDisabled} onClick={()=>{advance();document.querySelector(".pass-reader-reading-area")?.scrollIntoView({block:"start"});}}>{planNextLabel}</button></nav>}
+        {selectedBook&&passageReady&&<nav className="pass-reader-navigation" aria-label="Bottom chapter navigation"><button type="button" disabled={chapterNumber<=1&&books[0]?.id===bookId} onClick={previousReading}>← Previous</button><span>{selectedBook.title} {chapterNumber}</span><button type="button" disabled={nextDisabled} onClick={advance}>{planNextLabel}</button></nav>}
 
         {selectedTranslation && (
           <div className="pass-reader-attribution">
@@ -676,6 +694,8 @@ export default function PassDailyBibleReader() {
           </div>
         )}
       </div>
+      {apiCatalogueError&&<p className="pass-reader-source-note" role="status">{apiCatalogueError}</p>}
+      {selectedTranslation?.provider==="apibible" && <p className="pass-reader-source-note">API.Bible uses anonymous device and session identifiers to report Scripture usage to publishers. PASS Daily does not send your account ID, name or email to the tracker. <a href="https://docs.api.bible/quick-start/licensing-and-access/" target="_blank" rel="noreferrer">About usage reporting</a>.</p>}
       <p className="pass-reader-source-note">PASS Daily brings Bible editions from approved sources into one reading space. Available translations depend on each edition’s usage permissions.</p>
     </div>
   );
