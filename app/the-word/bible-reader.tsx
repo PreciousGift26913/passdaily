@@ -124,11 +124,12 @@ export default function PassDailyBibleReader() {
   const [planTask,setPlanTask]=useState<{key:string;ref:string;uid:string;scope:string;id:string;day:number}|null>(null);
   const [planUid,setPlanUid]=useState("");
   const [planMessage,setPlanMessage]=useState("");
+  const [navigationMessage,setNavigationMessage]=useState("");
   useEffect(()=>{
     const p=new URLSearchParams(window.location.search),key=p.get("task"),ref=p.get("ref");
     if(!key||!ref||ref.length>150)return;
     const m=key.match(/^passdaily-chapter:([^:]+):((?:individual|group)-[A-Za-z0-9_-]{1,120}):(\d{1,3}):(.+)$/);
-    if(!m||m[4]!==ref||Number(m[3])<1||Number(m[3])>188)return;
+    if(!m||m[4]!==ref||Number(m[3])<1)return; // The active plan validates the actual day, including 365-day plans.
     setPlanTask({key,ref,uid:m[1],scope:"chapter:"+m[2]+":"+m[3],id:m[2],day:Number(m[3])});
     try{return onAuthStateChanged(getFirebaseAuth(),u=>setPlanUid(u?.emailVerified?u.uid:""),()=>setPlanUid(""))}catch{}
   },[]);
@@ -136,15 +137,17 @@ export default function PassDailyBibleReader() {
   const [planSaving,setPlanSaving]=useState(false);
   const localCompletionIntent=useRef<{key:string;day:number}|null>(null);
   const [planRetry,setPlanRetry]=useState(0);
+  const taskEnrollmentId=planTask?.id||"";
+  const taskOwner=planTask?.uid||"";
   useEffect(()=>{
     setPlanEnrollment(null);
-    if(!planTask||planUid!==planTask.uid)return;
-    try{return onSnapshot(doc(getFirebaseDb(),"users",planUid,"enrollments",planTask.id),snap=>{
+    if(!taskEnrollmentId||planUid!==taskOwner)return;
+    try{return onSnapshot(doc(getFirebaseDb(),"users",planUid,"enrollments",taskEnrollmentId),snap=>{
       const d=snap.data(),plan=getPlan(d?.planId);
       if(!d||!plan||plan.kind!=="reading"||!validDate(d.startDate)||!validZone(d.timeZone)||!Number.isInteger(d.completedDays)||d.completedDays<0||d.completedDays>plan.days.length){setPlanEnrollment(null);return;}
       setPlanEnrollment({...d,id:snap.id} as Enrollment);
     },()=>{setPlanEnrollment(null);setPlanMessage("Journey progress could not load. Please return to your journey and retry.");});}catch{setPlanMessage("Journey progress is unavailable.");}
-  },[planTask,planUid]);
+  },[taskEnrollmentId,taskOwner,planUid]);
   const assignedPlan=getPlan(planEnrollment?.planId);
   const assignedDay=assignedPlan?.days.find(d=>d.day===planTask?.day);
   const assignedRefs=useMemo(()=>assignedDay?Array.from(new Set(readingReferences(assignedDay.reading))):[],[assignedDay]);
@@ -465,7 +468,7 @@ export default function PassDailyBibleReader() {
     setPlanMessage("");return true;
   }
   function nextReading(){
-    if(planIndex<0){changeChapter(chapterNumber+1);return;}
+    if(planIndex<0)return;
     if(!passageReady)return;
     if(planWritable&&!planRead&&!markPlanRead())return;
     const next=assignedRefs.find((ref,i)=>i>planIndex&&chapterSync.items[ref]!=="1")||assignedRefs.find((ref,i)=>i!==planIndex&&chapterSync.items[ref]!=="1");
@@ -475,26 +478,81 @@ export default function PassDailyBibleReader() {
     if(planIndex>0){const target=parseReference(assignedRefs[planIndex-1],books);if(target)goToPassage(target);return;}
     changeChapter(chapterNumber-1);
   }
-  const planNextLabel=planIndex>=0&&planWritable&&!planRead?"Mark as Read & Next →":planIndex>=0&&planWritable?"Next Assigned Passage →":"Next →";
-  const nextDisabled=!selectedBook|| (planIndex>=0&&planWritable?(!passageReady||chapterSync.status==="loading"||planSaving||(planRead&&allAssignedRead)):(chapterNumber>=selectedBook.chapters&&books[books.length-1]?.id===bookId));
-  function advance(){if(planIndex>=0&&planWritable)nextReading();else changeChapter(chapterNumber+1);}
+  // A completed plan day never falls through to ordinary chapter navigation.
+  // Use the saved enrollment rather than the displayed chapter to select the next day.
+  const nextPlanDay=finishedDay&&assignedPlan&&planEnrollment
+    ? assignedPlan.days.find(day=>day.day===planEnrollment.completedDays+1):undefined;
+  const nextPlanRef=nextPlanDay?readingReferences(nextPlanDay.reading)[0]:"";
+  const planFinished=finishedDay&&!!assignedPlan&&!!planEnrollment&&planEnrollment.completedDays>=assignedPlan.days.length;
+  const waitingForDaySave=planWritable&&allAssignedRead;
+  const planNextLabel=finishedDay
+    ? (nextPlanDay?"Start Day "+nextPlanDay.day+" →":planFinished?"View My Journey →":"Reading Day Complete")
+    : validPlanTask&&planWritable
+      ? waitingForDaySave
+        ? (chapterSync.status==="local"?"Waiting for Sync…":planSaving||chapterSync.status!=="synced"?"Saving Day "+validPlanTask.day+"…":"Save Day "+validPlanTask.day+" →")
+        : planIndex<0?"Return to Assigned Reading →":!planRead?"Mark as Read & Next →":"Next Assigned Passage →"
+      : validPlanTask?"Reading Not Yet Available":planTask?"Connecting to Journey…":"Next →";
+  const ordinaryNextDisabled=!selectedBook||(chapterNumber>=selectedBook.chapters&&books[books.length-1]?.id===bookId);
+  const nextDisabled=finishedDay
+    ? (!planFinished&&(!nextPlanDay||!nextPlanRef||loadingBooks||!selectedBook||planSaving))
+    : validPlanTask&&planWritable
+      ? waitingForDaySave
+        ? planSaving||chapterSync.status!=="synced"
+        : !selectedBook||!passageReady||chapterSync.status==="loading"||planSaving
+      : !!planTask||ordinaryNextDisabled;
+
+  function returnToAssignedReading(){
+    const reference=assignedRefs.find(ref=>chapterSync.items[ref]!=="1");
+    const target=reference&&parseReference(reference,books);
+    if(target){setNavigationMessage("");goToPassage(target);}
+    else setNavigationMessage("The next assigned passage is unavailable in this edition. Try another translation.");
+  }
+  function startNextPlanDay(){
+    if(!validPlanTask||!planEnrollment||!finishedDay)return;
+    if(planFinished){
+      window.location.assign("/the-word/my-journey?enrollment="+encodeURIComponent(validPlanTask.id));return;
+    }
+    if(!nextPlanDay||!nextPlanRef)return;
+    const target=parseReference(nextPlanRef,books);
+    if(!target){setNavigationMessage("This reading is unavailable in the selected edition. Please choose another Bible translation.");return;}
+    const day=nextPlanDay.day,uid=validPlanTask.uid,id=validPlanTask.id;
+    const key="passdaily-chapter:"+uid+":"+id+":"+day+":"+nextPlanRef;
+    const url="/bible?ref="+encodeURIComponent(nextPlanRef)+"&task="+encodeURIComponent(key);
+    // Keep the current translation and book catalogue; change the tracked task and
+    // its private chapter-sync scope before letting the reader mark any passage.
+    window.history.replaceState(window.history.state,"",url);
+    localCompletionIntent.current=null;
+    setPlanMessage("");setNavigationMessage("");setPlanSaving(false);
+    setPlanTask({key,ref:nextPlanRef,uid,id,day,scope:"chapter:"+id+":"+day});
+    goToPassage(target);
+  }
+  function advance(){
+    if(nextDisabled)return;
+    if(finishedDay){startNextPlanDay();return;}
+    if(validPlanTask&&planWritable){
+      if(waitingForDaySave){setPlanRetry(n=>n+1);return;}
+      if(planIndex<0){returnToAssignedReading();return;}
+      nextReading();return;
+    }
+    if(!planTask)changeChapter(chapterNumber+1);
+  }
   function changeChapter(next: number) {
     if (!selectedBook) return;
     const index=books.findIndex(b=>b.id===bookId);
     if(next<1){const previous=books[index-1];if(!previous)return;setBookId(previous.id);setChapterNumber(previous.chapters);}
     else if(next>selectedBook.chapters){const following=books[index+1];if(!following)return;setBookId(following.id);setChapterNumber(1);}
     else setChapterNumber(next);
-    setVerseRange(null);closeTools();jumpToReading();
+    setVerseRange(null);setNavigationMessage("");closeTools();jumpToReading();
   }
 
   function goToPassage(p:PassageSelection){
-    setBookId(p.bookId);setChapterNumber(p.chapter);setVerseRange(p.first&&p.last?{first:p.first,last:p.last}:null);
+    setBookId(p.bookId);setChapterNumber(p.chapter);setVerseRange(p.first&&p.last?{first:p.first,last:p.last}:null);setNavigationMessage("");
     searchRequest.current?.abort();setSearchBusy(false);setSearchResults([]);setSearchToken("");setSearchMessage("");closeTools();jumpToReading();
   }
   function changeVersion(key:string){
     if (!translations.some(item => item.key === key)) return;
     try { window.localStorage.setItem(VERSION_PREFERENCE_KEY, key); } catch { /* The choice remains available for this session. */ }
-    searchRequest.current?.abort();setSelectedKey(key);setSearchResults([]);setSearchMessage("");setSearchToken("");setSearchBusy(false);setVersionQuery("");closeTools();jumpToReading();
+    searchRequest.current?.abort();setNavigationMessage("");setSelectedKey(key);setSearchResults([]);setSearchMessage("");setSearchToken("");setSearchBusy(false);setVersionQuery("");closeTools();jumpToReading();
   }
   function searchVersion(query:string){
     setVersionQuery(query);
@@ -653,9 +711,10 @@ export default function PassDailyBibleReader() {
             <p className="eyebrow">{selectedTranslation?selectedTranslation.abbreviation+" · "+selectedTranslation.title:"READ THE WORD"}</p>
             <h3>{selectedBook?.title || "Preparing Your Bible"} {selectedBook ? chapterNumber : ""}{verseRange?":"+verseRange.first+(verseRange.last!==verseRange.first?"–"+verseRange.last:""):""}</h3>{verseRange&&<button type="button" onClick={()=>{setVerseRange(null);closeTools();jumpToReading()}}>Show Whole Chapter</button> }
           </div>
-          <button type="button" onClick={advance} disabled={nextDisabled}>{planNextLabel}</button>
+          <button type="button" onClick={advance} disabled={nextDisabled} className={finishedDay?"pass-reader-start-day":undefined}>{planNextLabel}</button>
         </div>
 
+        {navigationMessage&&<p className="pass-reader-message" role="status">{navigationMessage}</p>}
         {passageLoading && (
           <div className="pass-reader-message" role="status">Loading Scripture…</div>
         )}
@@ -689,9 +748,9 @@ export default function PassDailyBibleReader() {
         )}
 
         </BibleStudyTools>}
-         {validPlanTask&&<div style={{margin:"20px 0",padding:16,border:"1px solid #d1dfd3",borderRadius:12}}><strong>Reading journey · Day {validPlanTask.day}</strong><p>{finishedDay?assignedRefs.length:assignedRefs.filter(ref=>chapterSync.items[ref]==="1").length}/{assignedRefs.length} assigned passages complete</p><progress value={finishedDay?assignedRefs.length:assignedRefs.filter(ref=>chapterSync.items[ref]==="1").length} max={assignedRefs.length}/>{currentPlanRef&&passageReady&&<div><button type="button" className="button button-primary" disabled={planRead||!planWritable||chapterSync.status==="loading"||planSaving} onClick={markPlanRead}>{planRead?"✓ Reading completed":"Mark as Read"}</button></div>}{finishedDay?<p role="status">✓ Day {validPlanTask.day} complete. Your reading progress is saved.</p>:<p role="status">{planSaving?"Saving completed day…":chapterSync.status==="synced"?"Progress synced":chapterSync.status==="pending"?"Syncing progress…":chapterSync.status==="loading"?"Connecting to your journey…":"Progress saved locally; cloud sync unavailable."}</p>}{planMessage&&!finishedDay&&<p role="status">{planMessage}</p>}{planWritable&&allAssignedRead&&chapterSync.status==="synced"&&!planSaving&&!finishedDay&&<button type="button" onClick={()=>setPlanRetry(n=>n+1)}>Retry saving day</button>}{finishedDay&&assignedPlan&&validPlanTask.day<assignedPlan.days.length&&(()=>{const next=readingReferences(assignedPlan.days[validPlanTask.day].reading)[0];return next?<p><a className="button button-primary" href={"/bible?ref="+encodeURIComponent(next)+"&task="+encodeURIComponent("passdaily-chapter:"+planUid+":"+validPlanTask.id+":"+(validPlanTask.day+1)+":"+next)}>Start Day {validPlanTask.day+1} →</a></p>:null})()}{planWritable&&planIndex<0&&<p><button type="button" onClick={()=>{const ref=assignedRefs.find(ref=>chapterSync.items[ref]!=="1");const target=ref&&parseReference(ref,books);if(target)goToPassage(target)}}>Return to Assigned Reading</button></p>}<a href={"/the-word/my-journey?enrollment="+encodeURIComponent(validPlanTask.id)}>Return to My Reading Journey</a></div>}
+         {validPlanTask&&<div style={{margin:"20px 0",padding:16,border:"1px solid #d1dfd3",borderRadius:12}}><strong>Reading journey · Day {validPlanTask.day}</strong><p>{finishedDay?assignedRefs.length:assignedRefs.filter(ref=>chapterSync.items[ref]==="1").length}/{assignedRefs.length} assigned passages complete</p><progress value={finishedDay?assignedRefs.length:assignedRefs.filter(ref=>chapterSync.items[ref]==="1").length} max={assignedRefs.length}/>{currentPlanRef&&passageReady&&<div><button type="button" className="button button-primary" disabled={planRead||!planWritable||chapterSync.status==="loading"||planSaving} onClick={markPlanRead}>{planRead?"✓ Reading completed":"Mark as Read"}</button></div>}{finishedDay?<p role="status">✓ Day {validPlanTask.day} complete. Your reading progress is saved.</p>:<p role="status">{planSaving?"Saving completed day…":chapterSync.status==="synced"?"Progress synced":chapterSync.status==="pending"?"Syncing progress…":chapterSync.status==="loading"?"Connecting to your journey…":"Progress saved locally; cloud sync unavailable."}</p>}{planMessage&&!finishedDay&&<p role="status">{planMessage}</p>}{planWritable&&allAssignedRead&&chapterSync.status==="synced"&&!planSaving&&!finishedDay&&<button type="button" onClick={()=>setPlanRetry(n=>n+1)}>Retry saving day</button>}<a href={"/the-word/my-journey?enrollment="+encodeURIComponent(validPlanTask.id)}>Return to My Reading Journey</a></div>}
         {crossVerse!==null&&<dialog ref={crossDialog} onClose={()=>setCrossVerse(null)} aria-label="Scripture cross-references" style={{position:"fixed",inset:"auto 0 0",margin:"0 auto",width:"min(100%,640px)",maxHeight:"75vh",overflowY:"auto",border:"1px solid #d1dfd3",borderRadius:"24px 24px 0 0",padding:24,background:"#fff",color:"#213b2a"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><h3>{selectedBook?.title} {chapterNumber}:{crossVerse}</h3><button type="button" onClick={()=>crossDialog.current?.close()}>Close</button></div><p>{currentCrossReferences.length} related Scriptures · <a href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">OpenBible.info (CC BY)</a></p>{currentCrossReferences.slice(0,crossLimit).map(ref=><div key={ref} style={{padding:"12px 0",borderTop:"1px solid #ddd"}}><button type="button" onClick={()=>void previewCross(ref)}>{crossLabel(ref)} · Preview KJV</button>{crossText[ref]&&<p>{crossText[ref]}</p>}<a style={{display:"block"}} href={"/bible?ref="+encodeURIComponent(crossLink(ref))} target="_blank" rel="noopener noreferrer">Open passage ↗</a></div>)}{currentCrossReferences.length>crossLimit&&<button type="button" onClick={()=>setCrossLimit(n=>n+10)}>Show more references</button>}</dialog>}
-        {selectedBook&&passageReady&&<nav className="pass-reader-navigation" aria-label="Bottom chapter navigation"><button type="button" disabled={chapterNumber<=1&&books[0]?.id===bookId} onClick={previousReading}>← Previous</button><span>{selectedBook.title} {chapterNumber}</span><button type="button" disabled={nextDisabled} onClick={advance}>{planNextLabel}</button></nav>}
+        {selectedBook&&passageReady&&<nav className="pass-reader-navigation" aria-label="Bottom chapter navigation"><button type="button" disabled={chapterNumber<=1&&books[0]?.id===bookId} onClick={previousReading}>← Previous</button><span>{selectedBook.title} {chapterNumber}</span><button type="button" disabled={nextDisabled} onClick={advance} className={finishedDay?"pass-reader-start-day":undefined}>{planNextLabel}</button></nav>}
 
         {selectedTranslation && (
           <div className="pass-reader-attribution">

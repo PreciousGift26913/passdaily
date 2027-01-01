@@ -901,3 +901,7 @@ html:has(.bible-page){scroll-behavior:auto}
   .pass-reader-navigation h3{font-size:20px}
   .pass-reader-navigation button{font-size:11px;padding:7px 4px;min-width:0}
 }
+
+/* The next reading day is a distinct action, not an untracked chapter jump. */
+.pass-reader-navigation button.pass-reader-start-day{background:linear-gradient(145deg,#397a4e,#215536);color:#fff;border:1px solid #2c643f;border-radius:8px;box-shadow:0 2px 5px #234f3226;font-weight:700}
+.pass-reader-navigation button.pass-reader-start-day:focus-visible{outline:2px solid #bb9b49;outline-offset:3px}
