@@ -2,6 +2,7 @@ import {NextRequest} from "next/server";
 import {memberIdentity,memberResponse,memberFailure,MemberError,validId,validUid,inviteableGroup} from "../../../../lib/member-admin-server";
 import {FieldValue} from "firebase-admin/firestore";
 import type {UserRecord} from "firebase-admin/auth";
+import {getPlan} from "../../../the-word/journey-plans";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=30;
@@ -20,13 +21,20 @@ export async function GET(req:NextRequest){
       const page=await auth.listUsers(50,cursor);users=page.users;next=page.pageToken;
     }
     const eligible=users.filter(u=>validUid(u.uid));
-    let enrollment=new Set<string>(),invites=new Set<string>();
+    // Only enrollment identity is projected, never completedDays, reflections or private notes.
+    const membership=await Promise.all(eligible.map(async u=>{
+      const snap=await db.collection("users/"+u.uid+"/enrollments").select("mode","planId","groupId").get();
+      const data=snap.docs.map(d=>{const v=d.data();return {id:d.id,mode:v.mode,planId:v.planId,groupId:v.groupId};});
+      const individualPlans=Array.from(new Set(data.filter(d=>d.mode==="individual"&&getPlan(d.planId)&&d.id==="individual-"+d.planId).map(d=>String(d.planId))));
+      const groupIds=data.filter(d=>d.mode==="group"&&validId(d.groupId)&&getPlan(d.planId)&&d.id==="group-"+d.groupId).map(d=>String(d.groupId));
+      return {individualPlans,hasGroup:groupIds.length>0,enrolled:!!groupId&&groupIds.includes(groupId)};
+    }));
+    let invites=new Set<string>();
     if(groupId&&eligible.length){
-      const docs=await db.getAll(...eligible.map(u=>db.doc("users/"+u.uid+"/enrollments/group-"+groupId)),...eligible.map(u=>db.doc("memberInvitations/"+u.uid+"/groups/"+groupId)));
-      enrollment=new Set(docs.slice(0,eligible.length).filter(d=>d.exists&&d.data()?.mode==="group"&&d.data()?.groupId===groupId).map(d=>d.ref.parent.parent!.id));
-      invites=new Set(docs.slice(eligible.length).filter(d=>d.exists&&d.data()?.status==="pending").map(d=>d.ref.parent.parent!.id));
+      const docs=await db.getAll(...eligible.map(u=>db.doc("memberInvitations/"+u.uid+"/groups/"+groupId)));
+      invites=new Set(docs.filter(d=>d.exists&&d.data()?.status==="pending").map(d=>d.ref.parent.parent!.id));
     }
-    return memberResponse({members:eligible.map(u=>({uid:u.uid,name:u.displayName||"",email:u.email||"",verified:u.emailVerified,disabled:u.disabled,created:u.metadata.creationTime||"",lastSignIn:u.metadata.lastSignInTime||"",enrolled:enrollment.has(u.uid),invited:invites.has(u.uid)})),next:next||null});
+    return memberResponse({members:eligible.map((u,i)=>({uid:u.uid,name:u.displayName||"",email:u.email||"",verified:u.emailVerified,disabled:u.disabled,created:u.metadata.creationTime||"",lastSignIn:u.metadata.lastSignInTime||"",...membership[i],invited:invites.has(u.uid)})),next:next||null});
   }catch(error){return memberFailure(error)}
 }
 export async function POST(req:NextRequest){
