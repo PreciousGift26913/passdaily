@@ -74,8 +74,10 @@
 .frameworkContent h3{font-size:1.08rem;color:#294b32;margin:1rem 0 .3rem}.frameworkContent p{line-height:1.75;margin:.25rem 0 1rem}
 .frameworkRefs{padding:.9rem 1rem;background:#f4f8f1;border-radius:10px;margin:1rem 0}.frameworkRefs ul{display:flex;flex-wrap:wrap;gap:.5rem 1rem;list-style:none;margin:.55rem 0 0;padding:0}
 .frameworkLink{display:inline-block;color:#386b3d;font-weight:650;text-decoration:underline;text-underline-offset:3px;font-size:.9rem}
-.scriptureRef{display:inline;font:inherit;font-weight:650;line-height:inherit;padding:0;border:0;background:transparent;color:#27623b;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;white-space:normal;text-align:left}
-.scriptureRef:hover{color:#173f23;text-decoration-style:solid}.scriptureRef:focus-visible{outline:2px solid #397845;outline-offset:3px;border-radius:3px}
+/* Scripture references are inline text links, including on iOS Safari. */
+button.scriptureRef{display:inline;-webkit-appearance:none;appearance:none;font:inherit;font-weight:650;line-height:inherit;padding:0;margin:0;border:0;border-radius:0;background:none!important;box-shadow:none!important;color:#27623b;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;white-space:normal;text-align:left}
+button.scriptureRef:hover,button.scriptureRef:active{color:#173f23;text-decoration-style:dotted;background:none!important}
+button.scriptureRef:focus-visible{outline:2px solid #397845;outline-offset:3px;border-radius:2px}
 .scriptureTooltip{position:fixed;width:min(360px,calc(100vw - 24px));max-height:280px;overflow:hidden;z-index:10000;background:#fff;color:#24442c;border:1px solid #b7d4ae;box-shadow:0 8px 30px #163d2024;border-radius:12px;padding:1rem;pointer-events:none;line-height:1.5;font-size:.9rem;box-sizing:border-box}
 .scriptureTooltip p{margin:.45rem 0;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}.scriptureTooltip small{display:block;color:#547056}
 .scriptureDialog{width:min(690px,calc(100vw - 24px));max-height:85dvh;margin:auto;padding:0;border:1px solid #c5d9be;border-radius:18px;background:#fff;color:#24442c;box-shadow:0 20px 70px #0e291d47;box-sizing:border-box;overflow:auto}
