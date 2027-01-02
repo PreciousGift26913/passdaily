@@ -52,16 +52,43 @@ export default function AccountPage() {
   }
 
   return (
-    <main className="account-page">
+    <main className={user?"account-page growth-dashboard":"account-page"}>
       <header><Link href="/"><img src={PASS_LOGO_DATA} alt="PASS Daily" /></Link><Link href="/the-word">The Word</Link></header>
-      <section className="account-card">
+      {user ? <div className="growth-shell">
+        <section className="growth-welcome">
+          <div><p className="eyebrow">MY GROWTH</p><h1>{firstName?`Hi ${firstName}`:"Welcome"}.</h1></div>
+          <NotificationLink key={user.uid} user={user}/>
+        </section>
+        {!firstName&&<form className="account-form growth-name" onSubmit={saveName}><label htmlFor="profile-name">What Should We Call You?<input id="profile-name" value={newName} onChange={e=>setNewName(e.target.value)} required maxLength={80} autoComplete="given-name"/></label><button className="button button-primary" disabled={savingName} type="submit">{savingName?"Saving…":"Save My Name"}</button></form>}
+        {nameMessage&&<p role="status" className="account-message">{nameMessage}</p>}
+        <nav className="growth-shortcuts" aria-label="Quick access">
+          <Link href="/bible">Bible Reader <span aria-hidden="true">→</span></Link>
+          <Link href="/daily-verse">Daily Encouragement <span aria-hidden="true">→</span></Link>
+        </nav>
+        <MemberInvitations key={user.uid} user={user}/>
+        <JourneyHub key={user.uid} compact/>
+        <div className="growth-menus">
+          <details className="growth-menu"><summary>Study & Resources</summary><div className="growth-menu-links">
+            <Link href="/the-word#journeys">Explore Reading Plans</Link>
+            <Link href="/lexicon">Bible Lexicon</Link>
+            <Link href="/install">Install PASS Daily</Link>
+            {DISCIPLESHIP_ENABLED&&<Link href="/discipleship">Continue Discipleship</Link>}
+            {process.env.NEXT_PUBLIC_COMMUNITY_ENABLED==="true"&&<Link href="/community">My Community</Link>}
+          </div></details>
+          <details className="growth-menu"><summary>Leadership {director?"& Administration":""}</summary><div className="growth-menu-links">
+            <Link href="/leadership">My Leadership</Link>
+            {director&&<><Link href="/admin">Leadership Dashboard</Link><Link href="/admin/discipleship">Discipleship Review Centre</Link><Link href="/admin/reading-welcome">Preview Salvation Invitation</Link></>}
+          </div></details>
+          <details className="growth-menu"><summary>Account & Settings</summary><div className="growth-settings">
+            <ConnectedSignIn key={user.uid} user={user}/><PushSettings key={"push-"+user.uid} user={user}/>
+            <button className="text-link" type="button" onClick={handleSignOut}>Sign Out</button>
+          </div></details>
+        </div>
+      </div> : <section className="account-card">
         <p className="eyebrow">MY GROWTH</p>
         {loading ? <><h1>Opening Your Journey.</h1><p>Please wait while we check your sign-in.</p></> :
-          user ? <><h1>{firstName?`Hi ${firstName}`:"Welcome"}.</h1><p>Choose a reading journey, view your enrollments and continue your progress.</p>{!firstName&&<form className="account-form" onSubmit={saveName}><label htmlFor="profile-name">What Should We Call You?<input id="profile-name" value={newName} onChange={e=>setNewName(e.target.value)} required maxLength={80} autoComplete="given-name"/></label><button className="button button-primary" disabled={savingName} type="submit">{savingName?"Saving…":"Save My Name"}</button></form>}{nameMessage&&<p role="status" className="account-message">{nameMessage}</p>}<div className="account-links"><NotificationLink key={user.uid} user={user}/><Link href="/daily-verse">Daily Verse →</Link><Link href="/install">Install PASS Daily →</Link><Link href="/lexicon">Bible Lexicon →</Link><Link href="/the-word#journeys">Explore Reading Journeys →</Link><Link href="/bible">Open the Bible Reader →</Link>{DISCIPLESHIP_ENABLED && <Link href="/discipleship">Continue Discipleship →</Link>}{director&&<><Link href="/admin">Leadership Dashboard →</Link><Link href="/admin/discipleship">Discipleship Review Centre →</Link><Link href="/admin/reading-welcome">Preview Salvation Invitation →</Link></>}<Link href="/leadership">My Leadership →</Link>{process.env.NEXT_PUBLIC_COMMUNITY_ENABLED==="true"&&<Link href="/community">My Community →</Link>}<button className="text-link" type="button" onClick={handleSignOut}>Sign Out</button></div><ConnectedSignIn key={user.uid} user={user}/><PushSettings key={"push-"+user.uid} user={user}/></> :
           <><h1>Your Journey, in One Place.</h1><p>Sign in to keep account-backed reading progress together across your devices.</p><div className="account-links"><Link href="/account/sign-in">Sign In</Link><Link href="/account/sign-up">Create a Free Account</Link><Link href="/the-word/old-testament-journey">Continue Reading Without an Account →</Link></div></>}
-      </section>
-      {user && <MemberInvitations key={user.uid} user={user}/>}
-      {user && <JourneyHub compact />}
+      </section>}
       <BrandFooter />
     </main>
   );

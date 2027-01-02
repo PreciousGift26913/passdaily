@@ -23,6 +23,8 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
   const [authReady,setAuthReady]=useState(false);
   const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
   const [enrollmentError,setEnrollmentError]=useState(false);
+  const [enrollmentsReady,setEnrollmentsReady]=useState(false);
+  const [selectedJourney,setSelectedJourney]=useState("");
   const [zone,setZone]=useState("America/Toronto");
   const [start,setStart]=useState("");
   const [groupName,setGroupName]=useState("");
@@ -45,10 +47,10 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
     return ()=>{stopAuth();stopGroups()};
   },[]);
   useEffect(()=>{
-    setEnrollments([]);setEnrollmentError(false);
+    setEnrollments([]);setEnrollmentError(false);setEnrollmentsReady(false);
     if(!user)return;
-    try {return onSnapshot(collection(getFirebaseDb(),"users",user.uid,"enrollments"),s=>setEnrollments(s.docs.map(d=>({...d.data(),id:d.id}) as Enrollment).filter(e=>!!getPlan(e.planId))),()=>setEnrollmentError(true));}
-    catch{setEnrollmentError(true);}
+    try {return onSnapshot(collection(getFirebaseDb(),"users",user.uid,"enrollments"),s=>{setEnrollments(s.docs.map(d=>({...d.data(),id:d.id}) as Enrollment).filter(e=>!!getPlan(e.planId)));setEnrollmentsReady(true)},()=>{setEnrollmentError(true);setEnrollmentsReady(true)});}
+    catch{setEnrollmentError(true);setEnrollmentsReady(true)}
   },[user]);
   async function enroll(plan:JourneyPlan, group?:GroupEdition, reminders=false){
     if(!user || busy || (group&&!groupName.trim()))return;
@@ -76,6 +78,37 @@ export default function JourneyHub({ compact=false }: {compact?:boolean}) {
   const renderEnrollment=(e:Enrollment)=> { const plan=getPlan(e.planId)!;return <div className="journey-enrollment" data-reading-welcome key={e.id}><div><strong>{e.mode==="individual"?plan.title:groups.find(g=>g.id===e.groupId)?.title||plan.title+" · Group"}</strong><p>{e.mode==="individual"?"Individual": "Group"} · {e.completedDays}/{plan.days.length} {plan.kind==="prayer"?"prayer":"reading"} days complete</p><progress max={plan.days.length} value={e.completedDays}/><label className="journey-consent"><input type="checkbox" checked={e.emailReminders} disabled={busy} onChange={()=>void changeReminder(e)}/> {e.mode==="group"?"Email Encouragement Reminders":"Individual email reminder preference (delivery not available yet)"}</label>{user&&e.mode==="group"&&<><ReaderAssignment key={user.uid+e.groupId} uid={user.uid} groupId={e.groupId}/><GroupProfile user={user} groupId={e.groupId}/></>}</div><Link className="button button-primary" href={"/the-word/my-journey?enrollment="+encodeURIComponent(e.id)}>Continue Journey →</Link></div>; };
   function form(plan:JourneyPlan,group?:GroupEdition){
     return <form className="journey-enroll-form" onSubmit={e=>{e.preventDefault();void enroll(plan,group,!!group&&(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="on")}}>{group&&<label>Your Name for Group Accountability<input required maxLength={80} autoComplete="name" value={groupName} onChange={e=>setGroupName(e.target.value)}/></label>}{!group&&<label>Start Date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required min={today(zone)}/></label>}{group?<p>Joining with encouragement includes occasional email reminders at 2 or 7 overdue reading days and scheduled catch-up days, with at least 48 hours between attempts. You can join without reminders or turn them off any time in My Enrolled Journeys. Essential team and role assignments are sent separately.</p>:<p>Individual email reminders are not available yet.</p>}{group&&<p>By joining, you agree to the published schedule and to share your group reading progress with authorized leaders. Your team will be assigned later. Your personal reflections remain private. Your name is shared with authorized leaders regardless of email preference. You may separately enable personal email support in My Enrolled Journeys.</p>}<button type="submit" value="on" className="button button-primary" disabled={busy||enrollmentError}>{busy?"Saving…":group?"Join & Receive Encouragement":"Start My Journey"}</button>{group&&<button type="submit" value="off" className="journey-inline" disabled={busy||enrollmentError}>Join Without Email Encouragement</button>}<button type="button" className="journey-inline" onClick={()=>setChoice(null)}>Cancel</button></form>;
+  }
+  if(compact){
+    const count=(e:Enrollment)=>Math.max(0,Math.min(getPlan(e.planId)!.days.length,Number.isFinite(e.completedDays)?Math.floor(e.completedDays):0));
+    const scheduled=(e:Enrollment)=>validDate(e.startDate)&&validZone(e.timeZone);
+    const rank=(e:Enrollment)=>count(e)>=getPlan(e.planId)!.days.length?2:scheduled(e)&&e.startDate>today(e.timeZone)?1:0;
+    const ordered=[...enrollments].sort((a,b)=>rank(a)-rank(b)||Number(count(b)>0)-Number(count(a)>0)||String(a.startDate).localeCompare(String(b.startDate))||a.id.localeCompare(b.id));
+    const current=ordered.find(e=>e.id===selectedJourney)||ordered[0];
+    const title=(e:Enrollment)=>e.mode==="group"?groups.find(g=>g.id===e.groupId)?.title||getPlan(e.planId)!.title+" · Group":getPlan(e.planId)!.title;
+    const plan=current?getPlan(current.planId)!:null;
+    const completed=current?count(current):0;
+    const total=plan?.days.length||0;
+    const next=plan?.days[completed];
+    const upcoming=!!current&&scheduled(current)&&current.startDate>today(current.timeZone)&&completed===0;
+    const nextDate=current&&next&&scheduled(current)?dateForDay(current.startDate,next.day,plan!.daysPerWeek):null;
+    return <section className="growth-journeys" id="journeys" aria-labelledby="growth-journeys-title">
+      <div className="growth-section-heading"><h2 id="growth-journeys-title">My Journeys</h2><Link href="/the-word#journeys">Explore Plans →</Link></div>
+      {message&&<p role="status" className="journey-alert">{message}</p>}
+      {enrollmentError?<div className="growth-reading-card" role="alert">Your saved progress is temporarily unavailable. Please try refreshing or <Link href="/bible">read the Bible</Link>.</div>:
+        !authReady||!enrollmentsReady?<div className="growth-reading-card" role="status">Loading your journeys…</div>:
+        !current||!plan?<div className="growth-reading-card growth-empty"><h3>Begin Your Journey</h3><p>Choose an individual or group reading plan to track your progress here.</p><Link className="button button-primary" href="/the-word#journeys" data-reading-welcome>Explore Reading Plans →</Link></div>:
+        <>
+          <article className="growth-reading-card" data-reading-welcome>
+            {ordered.length>1&&<label className="growth-journey-picker">Switch journey<select value={current.id} onChange={event=>setSelectedJourney(event.target.value)}>{ordered.map(e=><option key={e.id} value={e.id}>{title(e)}</option>)}</select></label>}
+            <div className="growth-reading-top"><div><p className="growth-reading-mode">{current.mode==="group"?"Group Journey":"Individual Journey"}</p><h3>{title(current)}</h3></div><strong className="growth-percent">{Math.round(completed/Math.max(total,1)*100)}%</strong></div>
+            <progress aria-label="Journey completion" max={total} value={completed}/>
+            <p className="growth-count">{completed} of {total} {plan.kind==="prayer"?"prayer":"reading"} days completed</p>
+            {next?<div className="growth-next"><div><span>{upcoming?"Starts "+displayDate(current.startDate):"Next: Day "+next.day}{!upcoming&&nextDate&&current.mode==="group"?" · "+(nextDate===today(current.timeZone)?"Today":"Scheduled "+displayDate(nextDate)):""}</span><strong>{next.reading}</strong></div><Link className="button button-primary" href={"/the-word/my-journey?enrollment="+encodeURIComponent(current.id)}>{upcoming?"View Journey":completed===0?"Start Journey":"Continue Journey"} →</Link></div>:<div className="growth-next"><div><strong>Journey completed!</strong><span>Well done for staying committed.</span></div><Link className="button button-primary" href={"/the-word/my-journey?enrollment="+encodeURIComponent(current.id)}>Review Journey →</Link></div>}
+          </article>
+          <details className="growth-menu growth-enrollment-details"><summary>All Enrolled Journeys ({ordered.length}) & Preferences</summary><div className="growth-menu-body">{ordered.map(renderEnrollment)}</div></details>
+        </>}
+    </section>;
   }
   return <section className="journey-hub" id="journeys">
     <div className="journey-hub-heading"><div><p className="eyebrow">SCRIPTURE & PRAYER</p><h2>{compact?"My Journeys":"Choose Your Journey"}</h2><p>Read and pray at your own pace or grow alongside a team with a shared schedule and accountability.</p></div>{compact&&<Link href="/the-word#journeys">Explore All Journeys →</Link>}</div>
